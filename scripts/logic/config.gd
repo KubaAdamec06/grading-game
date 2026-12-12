@@ -150,6 +150,10 @@ const ADV_DERIVATIVE_A_MIN: int = 2
 const ADV_DERIVATIVE_A_MAX: int = 6
 const ADV_DERIVATIVE_X_MAX: int = 5
 
+# --- Lessons ---
+## Seconds of play in one lesson; when the bell rings the upgrade shop opens.
+const LESSON_SECONDS: float = 150.0
+
 # --- The class ---
 ## Students sit in rows in front of the teacher's desk.
 const CLASS_ROWS: int = 3

@@ -115,8 +115,6 @@ static func hint_for(action: DeskState.Action, mouse_captured: bool, holding: bo
 			return Strings.HINT_REFILL_COFFEE
 		DeskState.Action.COFFEE_FULL:
 			return Strings.HINT_COFFEE_FULL
-		DeskState.Action.OPEN_SHOP:
-			return Strings.HINT_OPEN_SHOP
 		DeskState.Action.PICK_UP_ADVANCED:
 			return Strings.HINT_PICK_UP_ADVANCED
 	if standing:
@@ -143,6 +141,7 @@ static func play_time(seconds: float) -> String:
 static func year_stats(desk: DeskState) -> PackedStringArray:
 	return PackedStringArray([
 		Strings.END_STAT_GRADED % desk.pile.graded,
+		Strings.END_STAT_LESSONS % desk.lesson.number,
 		Strings.END_STAT_PERFECT % desk.perfect_count,
 		Strings.END_STAT_ACCURACY % desk.accuracy_percent(),
 		Strings.END_STAT_POINTS_EARNED % desk.points_earned,
@@ -217,3 +216,27 @@ static func accusation_text(seat: int, kind: ClassWatch.Cheat) -> String:
 ## The HUD note when `count` cheats got away.
 static func missed_cheat_text(count: int) -> String:
 	return Strings.CHEAT_MISSED_FORMAT % (count * Config.CHEAT_MISSED_PENALTY)
+
+
+## "1:05": minutes and seconds left, rounded up (so 0:00 only once time is really up).
+static func clock(seconds: float) -> String:
+	var total: int = maxi(ceili(seconds), 0)
+	return Strings.CLOCK_FORMAT % [total / 60, total % 60]
+
+
+## The HUD line with the lesson number and how long until the bell.
+static func lesson_hud(lesson: LessonClock) -> String:
+	return Strings.LESSON_HUD_FORMAT % [lesson.number, clock(lesson.seconds_left)]
+
+
+## The shop's title at the bell.
+static func shop_title(lesson: LessonClock) -> String:
+	return Strings.SHOP_TITLE_FORMAT % lesson.number
+
+
+## What happened in the lesson that just ended.
+static func lesson_report(desk: DeskState) -> String:
+	var lesson: LessonClock = desk.lesson
+	return Strings.LESSON_REPORT_FORMAT % [desk.pile.graded - lesson.graded_at_start,
+		desk.points_earned - lesson.earned_at_start, desk.class_watch.caught - lesson.caught_at_start,
+		desk.class_watch.missed - lesson.missed_at_start]

@@ -1,6 +1,6 @@
 class_name Upgrades
 extends RefCounted
-## Upgrades bought from the catalog, in tiers per category, and what they do.
+## Upgrades bought from the shop, in tiers per category, and what they do.
 ## Prices and effects live in Config; names and descriptions in Strings.
 
 enum Category { COFFEE, PENS, STAMPS, KEYS, QUICK_MAFFS }

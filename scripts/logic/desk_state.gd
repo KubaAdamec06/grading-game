@@ -4,14 +4,13 @@ extends RefCounted
 
 ## What the player is looking at.
 enum Target {
-	NONE, UNGRADED_PILE, GRADED_PILE, DRAWER, PEN_CUP, COFFEE_MACHINE, CATALOG, MUG, ADVANCED_PILE,
-	STUDENT,
+	NONE, UNGRADED_PILE, GRADED_PILE, DRAWER, PEN_CUP, COFFEE_MACHINE, MUG, ADVANCED_PILE, STUDENT,
 }
 ## What a click would do (also picks the hint text).
 enum Action {
 	NONE, PICK_UP, PUT_DOWN, HANDS_FULL, PILE_EMPTY, NOTHING_IN_HAND, NOT_FINISHED,
 	OPEN_DRAWER, TAKE_KEY, CLOSE_DRAWER, NEW_PEN, PEN_FULL, REFILL_COFFEE, COFFEE_FULL,
-	OPEN_SHOP, PICK_UP_ADVANCED, WATCH_STUDENT,
+	PICK_UP_ADVANCED, WATCH_STUDENT,
 }
 
 var pile: PileState
@@ -45,7 +44,7 @@ var decisions_right: int = 0
 var decisions_total: int = 0
 ## Seconds of unpaused play (for the end-of-year stats).
 var play_seconds: float = 0.0
-## Upgrades bought from the catalog.
+## Upgrades bought in the shop (it opens when the bell rings).
 var upgrades := Upgrades.new()
 ## The colleague from next door and his advanced tests.
 var colleague := ColleagueVisits.new()
@@ -59,6 +58,10 @@ var bribe_stash: Array[int] = []
 var class_watch: ClassWatch
 ## Cheats that got away since main last showed a note; see take_missed_cheats().
 var _missed_cheats: int = 0
+## The lesson clock; see take_bell().
+var lesson := LessonClock.new()
+## Set when the bell rings; main takes it (once) to open the shop.
+var _bell: bool = false
 
 
 func _init(game_seed: int, total_tests: int = Config.PILE_SIZE) -> void:
@@ -98,8 +101,6 @@ func action_for(target: Target) -> Action:
 			if not upgrades.has_desk_coffee_machine():
 				return Action.NONE
 			return Action.COFFEE_FULL if coffee.is_full() else Action.REFILL_COFFEE
-		Target.CATALOG:
-			return Action.OPEN_SHOP
 		Target.ADVANCED_PILE:
 			if colleague.stack_remaining <= 0:
 				return Action.NONE
@@ -140,6 +141,21 @@ func accuse(seat: int) -> ClassWatch.Cheat:
 	return kind
 
 
+## True once, when the bell has rung (the shop should open).
+func take_bell() -> bool:
+	var bell: bool = _bell
+	_bell = false
+	return bell
+
+
+## After the break: the next lesson starts.
+func start_next_lesson() -> void:
+	if not lesson.ringing:
+		return
+	lesson.start_next(pile.graded, points_earned, class_watch.caught, class_watch.missed)
+	_bell = false
+
+
 ## Cheats that got away since the last call (each already cost points).
 func take_missed_cheats() -> int:
 	var count: int = _missed_cheats
@@ -162,7 +178,8 @@ func accuracy_percent() -> int:
 	return decisions_right * 100 / decisions_total
 
 
-## Advances time by `seconds`: the coffee drains and the wait between marks runs down.
+## Advances time by `seconds`: the coffee drains, the wait between marks runs down, the class
+## gets up to mischief and the lesson runs toward the bell.
 ## Nothing happens while `paused`.
 func tick(seconds: float, paused: bool) -> void:
 	if paused or seconds <= 0.0:
@@ -170,11 +187,16 @@ func tick(seconds: float, paused: bool) -> void:
 	play_seconds += seconds
 	coffee.drain(seconds * upgrades.coffee_drain_multiplier())
 	write_cooldown = maxf(write_cooldown - seconds, 0.0)
+	if lesson.ringing:
+		return  # Break time: the class has gone out.
 	class_watch.tick(seconds)
 	var got_away: int = class_watch.take_missed()
 	if got_away > 0:
 		points = maxi(points - got_away * Config.CHEAT_MISSED_PENALTY, 0)
 		_missed_cheats += got_away
+	if lesson.tick(seconds):
+		_bell = true
+		class_watch.calm_down()
 
 
 ## True while the teacher is still finishing the last mark (tired teachers are slow).
@@ -267,7 +289,7 @@ func is_out_of_ink() -> bool:
 	return not has_ink_to_mark() or not has_ink_to_grade()
 
 
-## True if at least one upgrade in the catalog is affordable right now.
+## True if at least one upgrade in the shop is affordable right now.
 func can_afford_any_upgrade() -> bool:
 	for category in Upgrades.Category.values():
 		var price: int = upgrades.next_price(category)
@@ -367,7 +389,4 @@ func interact(target: Target) -> Action:
 			coffee.refill()
 			cups_drunk += 1
 			return Action.REFILL_COFFEE
-		Action.OPEN_SHOP:
-			# Opening the catalog changes nothing at the desk; the scene shows the shop.
-			return Action.OPEN_SHOP
 	return Action.NONE

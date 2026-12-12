@@ -481,15 +481,13 @@ func test_title_screen_does_not_turn_into_pause() -> void:
 	assert_eq(main.desk_state().play_seconds, 0.0)
 
 
-func test_catalog_and_mug_are_clickable() -> void:
+func test_mug_is_clickable() -> void:
 	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
 	var camera: Camera3D = main.get_node("Player/Camera")
-	for pair in [["Desk/Catalog/Target", DeskState.Target.CATALOG],
-			["Desk/Mug/Target", DeskState.Target.MUG]]:
-		var target: Node3D = main.get_node(pair[0])
-		camera.look_at(target.global_position)
-		await wait_physics_frames(2)
-		assert_eq(main.get("_looked_at"), pair[1], pair[0])
+	camera.look_at(main.get_node("Desk/Mug/Target").global_position)
+	await wait_physics_frames(2)
+	assert_eq(main.get("_looked_at"), DeskState.Target.MUG)
+	assert_false(main.has_node("Desk/Catalog"), "the shop opens at the bell now")
 
 
 func test_shop_opens_buys_and_closes() -> void:
@@ -497,8 +495,13 @@ func test_shop_opens_buys_and_closes() -> void:
 	var shop: ShopPanel = main.get_node("HUD/Shop")
 	var desk: DeskState = main.desk_state()
 	main.start_game()
+	main.open_shop()
+	assert_eq(main.screen(), MenuFlow.Screen.PLAYING, "no shop during a lesson")
+	_ring(main, desk)
+	assert_eq(shop.report_text(), TextFormat.lesson_report(desk))
+	# Cheats that got away during the lesson may have cost points; set them now.
 	desk.points = Config.PEN_UPGRADE_PRICES[0]
-	assert_eq(main.interact(DeskState.Target.CATALOG), DeskState.Action.OPEN_SHOP)
+	shop.refresh(desk)
 	assert_eq(main.screen(), MenuFlow.Screen.SHOP)
 	assert_true(shop.visible)
 	assert_false(main.get_node("Player").is_look_enabled())
@@ -518,6 +521,8 @@ func test_shop_opens_buys_and_closes() -> void:
 	main._unhandled_input(_esc())
 	assert_eq(main.screen(), MenuFlow.Screen.PLAYING)
 	assert_false(shop.visible)
+	assert_eq(desk.lesson.number, 2, "closing the shop starts the next lesson")
+	assert_false(desk.lesson.ringing)
 
 
 func test_shop_does_not_open_from_menus() -> void:
@@ -550,7 +555,7 @@ func test_shop_lists_every_category() -> void:
 	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
 	var shop: ShopPanel = main.get_node("HUD/Shop")
 	main.start_game()
-	main.interact(DeskState.Target.CATALOG)
+	_ring(main, main.desk_state())
 	for category in Upgrades.Category.values():
 		assert_ne(shop.buy_text(category), "", "row for category %d" % category)
 
@@ -681,3 +686,51 @@ func test_desk_things_still_need_arms_reach() -> void:
 	camera.look_at(main.get_node("Desk/UngradedTarget").global_position)
 	await wait_physics_frames(2)
 	assert_eq(main.get("_looked_at"), DeskState.Target.NONE)
+
+
+## Runs the lesson out and rings the bell (tests have no captured mouse, so the game would
+## pause before main hears it).
+func _ring(main: Node3D, desk: DeskState) -> void:
+	desk.tick(desk.lesson.seconds_left, false)
+	main.ring_bell()
+
+
+func test_the_bell_opens_the_break() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var shop: ShopPanel = main.get_node("HUD/Shop")
+	var desk := DeskState.new(5, 100)
+	main.use_desk_state(desk)
+	main.start_game()
+	main.interact(DeskState.Target.UNGRADED_PILE)
+	main.start_marking()
+	# Marking keeps the game from pausing, so main hears the bell itself.
+	desk.tick(desk.lesson.seconds_left, false)
+	await wait_process_frames(2)
+	assert_eq(main.screen(), MenuFlow.Screen.SHOP)
+	assert_true(shop.visible)
+	assert_false(main.get_node("HUD/PaperPanel").visible, "the paper goes down at the bell")
+	assert_true(desk.is_holding(), "but stays in hand")
+	assert_string_contains(main.get_node("HUD/Root/Points").text, TextFormat.lesson_hud(desk.lesson))
+	shop.close_pressed.emit()
+	assert_eq(main.screen(), MenuFlow.Screen.PLAYING)
+	assert_eq(desk.lesson.number, 2)
+	await wait_process_frames(2)
+	assert_ne(main.screen(), MenuFlow.Screen.SHOP, "the bell rang only once")
+
+
+func test_a_bell_during_a_pause_waits_until_resume() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var desk := DeskState.new(5, 100)
+	main.use_desk_state(desk)
+	main.start_game()
+	main.interact(DeskState.Target.UNGRADED_PILE)
+	main.start_marking()
+	desk.lesson.seconds_left = 0.01
+	main.call("_open_menu", MenuFlow.Screen.PAUSED)
+	desk.tick(0.1, false)
+	await wait_process_frames(2)
+	assert_eq(main.screen(), MenuFlow.Screen.PAUSED, "no shop over the pause menu")
+	main.start_game()
+	main.start_marking()
+	await wait_process_frames(2)
+	assert_eq(main.screen(), MenuFlow.Screen.SHOP, "rings once play resumes")

@@ -41,7 +41,6 @@ const HUD_LINE_GAP: float = 8.0
 @onready var _menu: MenuCard = $HUD/Menu
 @onready var _sounds: SoundPlayer = $Sounds
 @onready var _shop: ShopPanel = $HUD/Shop
-@onready var _catalog_title: Label3D = $Desk/Catalog/Title
 ## Which clickable body is which target.
 @onready var _targets: Dictionary = {
 	$Desk/UngradedTarget: DeskState.Target.UNGRADED_PILE,
@@ -49,7 +48,6 @@ const HUD_LINE_GAP: float = 8.0
 	$Desk/Drawer/Target: DeskState.Target.DRAWER,
 	$Desk/PenCup/Target: DeskState.Target.PEN_CUP,
 	$Room/CoffeeCorner/Target: DeskState.Target.COFFEE_MACHINE,
-	$Desk/Catalog/Target: DeskState.Target.CATALOG,
 	$Desk/Mug/Target: DeskState.Target.MUG,
 	$Desk/AdvancedTarget: DeskState.Target.ADVANCED_PILE,
 }
@@ -79,7 +77,6 @@ func _ready() -> void:
 	_graded_label.text = Strings.LABEL_GRADED
 	_advanced_label.text = Strings.LABEL_ADVANCED
 	_coffee_sign.text = Strings.COFFEE_MACHINE_SIGN
-	_catalog_title.text = Strings.CATALOG_COVER
 	_shop.buy_pressed.connect(_on_shop_buy)
 	_shop.close_pressed.connect(close_shop)
 	_paper_panel.mark_chosen.connect(_on_mark_chosen)
@@ -107,6 +104,10 @@ func _process(delta: float) -> void:
 		_open_menu(MenuFlow.Screen.PAUSED)
 	_desk.tick(delta, not MenuFlow.is_time_running(_screen, _marking, captured))
 	_update_class()
+	# The bell waits while a menu is open, so it is never missed.
+	if _screen == MenuFlow.Screen.PLAYING and not _desk.is_year_over() and _desk.take_bell():
+		ring_bell()
+	_update_points_text()
 	if _result_time_left > 0.0:
 		_result_time_left -= delta
 		if _result_time_left <= 0.0:
@@ -156,9 +157,6 @@ func interact(target: DeskState.Target) -> DeskState.Action:
 		return DeskState.Action.WATCH_STUDENT
 	var done: DeskState.Action = _desk.interact(target)
 	_sounds.play(SoundSynth.sound_for_action(done))
-	if done == DeskState.Action.OPEN_SHOP:
-		open_shop()
-		return done
 	if done == DeskState.Action.PUT_DOWN:
 		_show_result(_desk.last_result)
 		if _desk.take_colleague_thanks():
@@ -289,9 +287,19 @@ func screen() -> MenuFlow.Screen:
 	return _screen
 
 
-## Opens the upgrade catalog (time stops while shopping).
+## The bell: the lesson is over. Lowers any paper and opens the break (report and shop).
+## Public so tests can ring it.
+func ring_bell() -> void:
+	if _screen != MenuFlow.Screen.PLAYING:
+		return
+	stop_marking()
+	_sounds.play(SoundSynth.Sound.BELL)
+	open_shop()
+
+
+## Opens the shop (only from the desk, not over a menu, and only between lessons).
 func open_shop() -> void:
-	if _screen != MenuFlow.Screen.PLAYING or _marking:
+	if _screen != MenuFlow.Screen.PLAYING or _marking or not _desk.lesson.ringing:
 		return
 	_screen = MenuFlow.Screen.SHOP
 	_hint.visible = false
@@ -299,11 +307,12 @@ func open_shop() -> void:
 	_shop.show_shop(_desk)
 
 
-## Closes the catalog and goes back to the desk.
+## Closes the shop and starts the next lesson.
 func close_shop() -> void:
 	if _screen != MenuFlow.Screen.SHOP:
 		return
 	_shop.visible = false
+	_desk.start_next_lesson()
 	start_game()
 
 
@@ -394,18 +403,26 @@ func _refresh() -> void:
 		_update_panel_buttons()
 	_ink_bar.value = _desk.pen.fraction()
 	_ink_fill.bg_color = LOW_INK_FILL_COLOR if _desk.pen.is_low() else INK_FILL_COLOR
-	var points_text: String = "%s\n%s" % [Strings.POINTS_FORMAT % _desk.points,
-		Strings.GRADED_COUNT_FORMAT % [_desk.pile.graded, _desk.pile.total]]
+	_update_points_text()
+	_update_coffee()
+
+
+## The points block in the top left (the lesson clock in it changes every second).
+func _update_points_text() -> void:
+	var points_text: String = "%s\n%s\n%s" % [Strings.POINTS_FORMAT % _desk.points,
+		Strings.GRADED_COUNT_FORMAT % [_desk.pile.graded, _desk.pile.total],
+		TextFormat.lesson_hud(_desk.lesson)]
 	if _desk.colleague.is_stack_active():
 		points_text += "\n" + Strings.HUD_ADVANCED_LEFT_FORMAT % (_desk.colleague.stack_remaining
 			+ (1 if _desk.colleague.stack_in_hand else 0))
 	if _desk.can_afford_any_upgrade():
 		points_text += "\n" + Strings.HUD_CAN_BUY
+	if _points_label.text == points_text:
+		return
 	_points_label.text = points_text
 	# The result line sits just under the points block, however many lines that has.
 	_result_label.position.y = _points_label.position.y + _points_label.get_combined_minimum_size().y \
 		+ HUD_LINE_GAP
-	_update_coffee()
 
 
 func _update_panel_buttons() -> void:

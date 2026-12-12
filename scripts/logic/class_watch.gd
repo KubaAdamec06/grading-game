@@ -89,6 +89,15 @@ func accuse(seat: int) -> Cheat:
 	return kind
 
 
+## The bell: everyone stops what they were doing (no penalties) and the next cheat is a
+## fresh wait away.
+func calm_down() -> void:
+	cheats.fill(Cheat.NONE)
+	_time_left.fill(0.0)
+	_started.clear()
+	_next_cheat_in = _roll_interval()
+
+
 ## Seats that started cheating since the last call (for the whisper sound).
 func take_started() -> Array[int]:
 	var started: Array[int] = _started

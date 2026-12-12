@@ -5,7 +5,7 @@ extends RefCounted
 
 enum Sound {
 	NONE, PAPER, PEN, DRAWER, PEN_CLICK, COFFEE, UI_CLICK, YEAR_END, PURCHASE, KNOCK, POCKET,
-	WHISPER, CAUGHT, FALSE_ALARM,
+	WHISPER, CAUGHT, FALSE_ALARM, BELL,
 }
 
 const PCM_MAX: float = 32767.0
@@ -44,6 +44,10 @@ const CAUGHT_NOTES: Array[float] = [659.25, 987.77]
 const FALSE_ALARM_NOTES: Array[float] = [392.0, 293.66]
 const ACCUSE_NOTE_SECONDS: float = 0.1
 const ACCUSE_VOLUME: float = 0.3
+## The school bell: a quick high ring.
+const BELL_NOTES: Array[float] = [1568.0, 1318.5, 1568.0, 1318.5, 1568.0, 1318.5]
+const BELL_NOTE_SECONDS: float = 0.09
+const BELL_VOLUME: float = 0.3
 
 
 ## The sound for something that happened at the desk, or NONE.
@@ -76,6 +80,8 @@ static func samples_for(sound: Sound, mix_rate: int) -> PackedFloat32Array:
 			return tone(PEN_CLICK_TONE[0], PEN_CLICK_TONE[1], PEN_CLICK_TONE[2], mix_rate)
 		Sound.UI_CLICK:
 			return tone(UI_CLICK_TONE[0], UI_CLICK_TONE[1], UI_CLICK_TONE[2], mix_rate)
+		Sound.BELL:
+			return _notes(BELL_NOTES, BELL_NOTE_SECONDS, BELL_VOLUME, mix_rate)
 		Sound.WHISPER:
 			return _noise_recipe(WHISPER_NOISE, mix_rate)
 		Sound.CAUGHT:

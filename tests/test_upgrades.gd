@@ -100,13 +100,6 @@ func test_spending_does_not_lower_points_earned() -> void:
 	assert_eq(desk.points_earned, Config.POINTS_PERFECT_TEST)
 
 
-func test_catalog_opens_the_shop() -> void:
-	var desk := _rich_desk()
-	assert_eq(desk.action_for(DeskState.Target.CATALOG), DeskState.Action.OPEN_SHOP)
-	assert_eq(desk.interact(DeskState.Target.CATALOG), DeskState.Action.OPEN_SHOP)
-	assert_eq(TextFormat.hint_for(DeskState.Action.OPEN_SHOP, true), Strings.HINT_OPEN_SHOP)
-
-
 # --- Coffee ---
 
 func test_coffee_upgrades_slow_the_drain() -> void:

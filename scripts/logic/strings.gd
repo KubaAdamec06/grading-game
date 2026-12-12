@@ -55,7 +55,6 @@ const OUT_OF_INK_NOTE: String = "Out of ink! Lower the test (right-click) and ta
 # --- Coffee ---
 const COFFEE_LABEL: String = "Coffee"
 const COFFEE_MACHINE_SIGN: String = "COFFEE"
-const CATALOG_COVER: String = "CATALOG"
 
 # --- Menus ---
 const GAME_TITLE: String = "Grading Game"
@@ -73,9 +72,10 @@ const PAUSE_TITLE: String = "Paused"
 const PAUSE_SUBTITLE: String = "The tests will wait. So will the coffee."
 
 # --- Upgrades ---
-const SHOP_TITLE: String = "Teacher's Catalog"
+const SHOP_TITLE_FORMAT: String = "Ring! Lesson %d is over"
+const LESSON_REPORT_FORMAT: String = "This lesson: %d tests graded  ·  %d points earned  ·  %d cheaters caught, %d got away"
 const SHOP_SUBTITLE_FORMAT: String = "You have %d points to spend"
-const SHOP_CLOSE: String = "Close"
+const SHOP_CLOSE: String = "Start the next lesson"
 const SHOP_BUY_FORMAT: String = "Buy  ·  %d"
 const SHOP_OWNED_ALL: String = "All owned"
 const SHOP_LEVEL_FORMAT: String = "%s  (%d / %d)"
@@ -121,8 +121,10 @@ const QUICK_MAFFS_UPGRADE_DESCRIPTIONS: PackedStringArray = [
 ]
 ## Shown after a wrong answer once the teacher can see the right one.
 const HINT_RIGHT_ANSWER_FORMAT: String = "(right: %s)"
-const HINT_OPEN_SHOP: String = "Click: open the upgrade catalog"
-const HUD_CAN_BUY: String = "You can afford an upgrade (see the catalog on your desk)"
+const HUD_CAN_BUY: String = "You can afford an upgrade (the shop opens at the bell)"
+const LESSON_HUD_FORMAT: String = "Lesson %d  ·  %s left"
+const CLOCK_FORMAT: String = "%d:%02d"
+const END_STAT_LESSONS: String = "Lessons taught: %d"
 const END_STAT_UPGRADES: String = "Upgrades bought: %d"
 const END_STAT_POINTS_EARNED: String = "Points earned: %d"
 

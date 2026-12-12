@@ -1,7 +1,8 @@
 class_name ShopPanel
 extends ColorRect
-## The upgrade catalog: one row per category with the next tier and a Buy button.
-## Buttons you can't afford are disabled.
+## The break between lessons: what the last lesson brought, then the upgrade shop (one row per
+## category with the next tier and a Buy button; ones you can't afford are disabled) and a
+## button to start the next lesson.
 
 signal buy_pressed(category: Upgrades.Category)
 signal close_pressed
@@ -21,6 +22,8 @@ const BUTTON_FONT_SIZE: int = 20
 const TEXT_MIN_WIDTH: float = 720.0
 const BUY_MIN_WIDTH: float = 140.0
 
+var _title_label: Label
+var _report_label: Label
 var _points_label: Label
 var _rows: VBoxContainer
 var _buy_buttons: Dictionary = {}
@@ -44,7 +47,10 @@ func _ready() -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", ROW_SPACING)
 	card.add_child(column)
-	column.add_child(_label(Strings.SHOP_TITLE, TITLE_FONT_SIZE, INK_COLOR, true))
+	_title_label = _label("", TITLE_FONT_SIZE, INK_COLOR, true)
+	column.add_child(_title_label)
+	_report_label = _label("", POINTS_FONT_SIZE, INK_COLOR, true)
+	column.add_child(_report_label)
 	_points_label = _label("", POINTS_FONT_SIZE, NOTE_COLOR, true)
 	column.add_child(_points_label)
 	column.add_child(HSeparator.new())
@@ -58,8 +64,11 @@ func _ready() -> void:
 	column.add_child(close)
 
 
-## Shows the shop for this desk: points to spend and every category's next tier.
+## Shows the break for this desk: the lesson report, points to spend and every category's
+## next tier.
 func show_shop(desk: DeskState) -> void:
+	_title_label.text = TextFormat.shop_title(desk.lesson)
+	_report_label.text = TextFormat.lesson_report(desk)
 	refresh(desk)
 	visible = true
 
@@ -127,3 +136,8 @@ func _button(text: String) -> Button:
 	button.focus_mode = Control.FOCUS_NONE
 	button.add_theme_font_size_override("font_size", BUTTON_FONT_SIZE)
 	return button
+
+
+## The lesson report line (for tests).
+func report_text() -> String:
+	return _report_label.text
