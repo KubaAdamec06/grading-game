@@ -31,7 +31,8 @@ const INTERACT_LAYER_MASK: int = 1
 @onready var _ink_bar: ProgressBar = $HUD/Root/InkBar
 @onready var _coffee_label: Label = $HUD/Root/CoffeeLabel
 @onready var _coffee_bar: ProgressBar = $HUD/Root/CoffeeBar
-@onready var _end_screen: EndScreen = $HUD/EndScreen
+@onready var _menu: MenuCard = $HUD/Menu
+@onready var _sounds: SoundPlayer = $Sounds
 ## Which clickable body is which target.
 @onready var _targets: Dictionary = {
 	$Desk/UngradedTarget: DeskState.Target.UNGRADED_PILE,
@@ -53,6 +54,10 @@ var _coffee_fill := StyleBoxFlat.new()
 var _result_time_left: float = 0.0
 ## Whether the marking buttons were waiting on a slow (tired) mark last frame.
 var _was_writing: bool = false
+## Which screen the game is on; the game starts at the title screen.
+var _screen: MenuFlow.Screen = MenuFlow.Screen.TITLE
+## What each button of the open menu does, in button order.
+var _menu_choices: Array[MenuFlow.Choice] = []
 
 
 func _ready() -> void:
@@ -66,11 +71,11 @@ func _ready() -> void:
 	_coffee_label.text = Strings.COFFEE_LABEL
 	_ink_bar.add_theme_stylebox_override("fill", _ink_fill)
 	_coffee_bar.add_theme_stylebox_override("fill", _coffee_fill)
-	_end_screen.new_year_pressed.connect(_on_new_year_pressed)
-	_end_screen.quit_pressed.connect(_on_quit_pressed)
+	_menu.button_pressed.connect(_on_menu_button)
 	(_blur.material as ShaderMaterial).set_shader_parameter("max_pixels", Config.COFFEE_BLUR_MAX_PIXELS)
 	_refresh()
 	_update_hud()
+	_open_menu(MenuFlow.Screen.TITLE)
 
 
 func _physics_process(_delta: float) -> void:
@@ -78,10 +83,10 @@ func _physics_process(_delta: float) -> void:
 
 
 func _process(delta: float) -> void:
-	# Time stands still while the mouse is freed with Esc (the closest thing to a pause menu).
-	var paused: bool = _desk.is_year_over() \
-		or (not _marking and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED)
-	_desk.tick(delta, paused)
+	var captured: bool = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	if MenuFlow.should_pause(_screen, _marking, captured):
+		_open_menu(MenuFlow.Screen.PAUSED)
+	_desk.tick(delta, not MenuFlow.is_time_running(_screen, _marking, captured))
 	if _result_time_left > 0.0:
 		_result_time_left -= delta
 		if _result_time_left <= 0.0:
@@ -94,14 +99,17 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _desk.is_year_over():
+	if _screen == MenuFlow.Screen.PAUSED and event.is_action_pressed("ui_cancel"):
+		start_game()
+		get_viewport().set_input_as_handled()
+		return
+	if _screen != MenuFlow.Screen.PLAYING:
 		return
 	if _marking:
 		if event.is_action_pressed("ui_cancel") or _is_press(event, MOUSE_BUTTON_RIGHT):
 			stop_marking()
 			get_viewport().set_input_as_handled()
 		return
-	# A click while the mouse is free only recaptures it (handled by the player).
 	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
 	if _is_press(event, MOUSE_BUTTON_LEFT):
@@ -120,6 +128,7 @@ func interact(target: DeskState.Target) -> DeskState.Action:
 	if _marking or _desk.is_year_over():
 		return DeskState.Action.NONE
 	var done: DeskState.Action = _desk.interact(target)
+	_sounds.play(SoundSynth.sound_for_action(done))
 	if done == DeskState.Action.PUT_DOWN:
 		_show_result(_desk.last_result)
 		if _desk.is_year_over():
@@ -147,7 +156,7 @@ func stop_marking() -> void:
 	if not _marking:
 		return
 	_marking = false
-	_player.set_look_enabled(true)
+	_player.set_look_enabled(_screen == MenuFlow.Screen.PLAYING)
 	_refresh()
 
 
@@ -179,29 +188,67 @@ func desk_state() -> DeskState:
 
 func _on_mark_chosen(index: int, mark: Question.Mark) -> void:
 	if _marking and _desk.mark(index, mark):
+		_sounds.play(SoundSynth.Sound.PEN)
 		_paper_panel.refresh(_desk.held_paper)
 		_refresh()
 
 
 func _on_grade_chosen(grade: int) -> void:
 	if _marking and _desk.write_grade(grade):
+		_sounds.play(SoundSynth.Sound.PEN)
 		_paper_panel.refresh(_desk.held_paper)
 		_refresh()
 
 
 ## The last test is filed: stop the game and show the year's stats.
 func _end_year() -> void:
+	_sounds.play(SoundSynth.Sound.YEAR_END)
+	_open_menu(MenuFlow.Screen.YEAR_OVER)
+
+
+## Leaves the title or pause menu and plays (captures the mouse). Public so tests can use it.
+func start_game() -> void:
+	if _screen == MenuFlow.Screen.YEAR_OVER:
+		return
+	_screen = MenuFlow.Screen.PLAYING
+	_menu.close()
+	_hint.visible = true
+	_player.set_look_enabled(true)
+
+
+func screen() -> MenuFlow.Screen:
+	return _screen
+
+
+## Stops play and shows the menu for `screen_to_show` (title, pause or year over).
+func _open_menu(screen_to_show: MenuFlow.Screen) -> void:
+	_screen = screen_to_show
 	_hint.visible = false
 	_player.set_look_enabled(false)
-	_end_screen.show_stats(TextFormat.year_stats(_desk))
+	_menu_choices = MenuFlow.choices_for(screen_to_show, not OS.has_feature("web"))
+	var labels := PackedStringArray()
+	for choice in _menu_choices:
+		labels.append(MenuFlow.choice_label(choice))
+	match screen_to_show:
+		MenuFlow.Screen.TITLE:
+			_menu.open(Strings.GAME_TITLE, Strings.MENU_TAGLINE, Strings.MENU_CONTROLS, labels)
+		MenuFlow.Screen.PAUSED:
+			_menu.open(Strings.PAUSE_TITLE, Strings.PAUSE_SUBTITLE, Strings.MENU_CONTROLS, labels)
+		MenuFlow.Screen.YEAR_OVER:
+			_menu.open(Strings.END_TITLE, Strings.END_SUBTITLE, TextFormat.year_stats(_desk), labels)
 
 
-func _on_new_year_pressed() -> void:
-	get_tree().reload_current_scene()
-
-
-func _on_quit_pressed() -> void:
-	get_tree().quit()
+func _on_menu_button(index: int) -> void:
+	if index < 0 or index >= _menu_choices.size():
+		return
+	_sounds.play(SoundSynth.Sound.UI_CLICK)
+	match _menu_choices[index]:
+		MenuFlow.Choice.START, MenuFlow.Choice.RESUME:
+			start_game()
+		MenuFlow.Choice.NEW_YEAR:
+			get_tree().reload_current_scene()
+		MenuFlow.Choice.QUIT:
+			get_tree().quit()
 
 
 func _show_result(result: Scoring.Result) -> void:

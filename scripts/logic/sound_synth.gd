@@ -1,0 +1,129 @@
+class_name SoundSynth
+extends RefCounted
+## Placeholder sound effects made from code (no audio files yet): short tones and filtered
+## noise, turned into 16-bit mono PCM. Also decides which sound goes with which action.
+
+enum Sound { NONE, PAPER, PEN, DRAWER, PEN_CLICK, COFFEE, UI_CLICK, YEAR_END }
+
+const PCM_MAX: float = 32767.0
+const BYTES_PER_SAMPLE: int = 2
+## Fade in/out (seconds) so sounds don't start or stop with a click.
+const EDGE_FADE_SECONDS: float = 0.005
+## Seed for noise, so the same sound comes out every time.
+const NOISE_SEED: int = 1234
+
+# Recipes: [seconds, volume, smoothing (0 = harsh hiss, close to 1 = dull rumble)].
+const PAPER_NOISE: Array[float] = [0.18, 0.5, 0.35]
+const PEN_NOISE: Array[float] = [0.09, 0.35, 0.1]
+const DRAWER_NOISE: Array[float] = [0.28, 0.55, 0.85]
+const COFFEE_NOISE: Array[float] = [0.9, 0.35, 0.7]
+# Tones: [frequency Hz, seconds, volume].
+const PEN_CLICK_TONE: Array[float] = [1800.0, 0.03, 0.4]
+const UI_CLICK_TONE: Array[float] = [880.0, 0.06, 0.3]
+## End-of-year chime: a rising C major arpeggio.
+const YEAR_END_NOTES: Array[float] = [523.25, 659.25, 783.99, 1046.5]
+const YEAR_END_NOTE_SECONDS: float = 0.22
+const YEAR_END_VOLUME: float = 0.35
+
+
+## The sound for something that happened at the desk, or NONE.
+static func sound_for_action(action: DeskState.Action) -> Sound:
+	match action:
+		DeskState.Action.PICK_UP, DeskState.Action.PUT_DOWN, DeskState.Action.TAKE_KEY:
+			return Sound.PAPER
+		DeskState.Action.OPEN_DRAWER, DeskState.Action.CLOSE_DRAWER:
+			return Sound.DRAWER
+		DeskState.Action.NEW_PEN:
+			return Sound.PEN_CLICK
+		DeskState.Action.REFILL_COFFEE:
+			return Sound.COFFEE
+	return Sound.NONE
+
+
+## The samples (-1.0 to 1.0) for `sound` at `mix_rate`. Empty for NONE.
+static func samples_for(sound: Sound, mix_rate: int) -> PackedFloat32Array:
+	match sound:
+		Sound.PAPER:
+			return _noise_recipe(PAPER_NOISE, mix_rate)
+		Sound.PEN:
+			return _noise_recipe(PEN_NOISE, mix_rate)
+		Sound.DRAWER:
+			return _noise_recipe(DRAWER_NOISE, mix_rate)
+		Sound.COFFEE:
+			return _noise_recipe(COFFEE_NOISE, mix_rate)
+		Sound.PEN_CLICK:
+			return tone(PEN_CLICK_TONE[0], PEN_CLICK_TONE[1], PEN_CLICK_TONE[2], mix_rate)
+		Sound.UI_CLICK:
+			return tone(UI_CLICK_TONE[0], UI_CLICK_TONE[1], UI_CLICK_TONE[2], mix_rate)
+		Sound.YEAR_END:
+			var chime := PackedFloat32Array()
+			for frequency in YEAR_END_NOTES:
+				chime.append_array(tone(frequency, YEAR_END_NOTE_SECONDS, YEAR_END_VOLUME, mix_rate))
+			return chime
+	return PackedFloat32Array()
+
+
+## A sine tone that fades out over its length.
+static func tone(frequency: float, seconds: float, volume: float, mix_rate: int) -> PackedFloat32Array:
+	var count: int = _sample_count(seconds, mix_rate)
+	var samples := PackedFloat32Array()
+	samples.resize(count)
+	for i in count:
+		var fade_out: float = 1.0 - float(i) / float(count)
+		samples[i] = sin(TAU * frequency * float(i) / float(mix_rate)) * volume * fade_out
+	return _fade_edges(samples, mix_rate)
+
+
+## Low-passed white noise: `smoothing` near 0 hisses, near 1 rumbles. Fades out.
+static func noise(seconds: float, volume: float, smoothing: float, mix_rate: int) -> PackedFloat32Array:
+	var count: int = _sample_count(seconds, mix_rate)
+	var samples := PackedFloat32Array()
+	samples.resize(count)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = NOISE_SEED
+	var keep: float = clampf(smoothing, 0.0, 0.99)
+	var filtered: float = 0.0
+	for i in count:
+		filtered = filtered * keep + rng.randf_range(-1.0, 1.0) * (1.0 - keep)
+		var fade_out: float = 1.0 - float(i) / float(count)
+		samples[i] = filtered * volume * fade_out
+	# Smoothing makes noise quieter; scale back up so the recipe volume means the same thing.
+	return _fade_edges(_normalize(samples, volume), mix_rate)
+
+
+## 16-bit signed little-endian PCM, clamped to the valid range.
+static func to_pcm16(samples: PackedFloat32Array) -> PackedByteArray:
+	var bytes := PackedByteArray()
+	bytes.resize(samples.size() * BYTES_PER_SAMPLE)
+	for i in samples.size():
+		bytes.encode_s16(i * BYTES_PER_SAMPLE, roundi(clampf(samples[i], -1.0, 1.0) * PCM_MAX))
+	return bytes
+
+
+static func _noise_recipe(recipe: Array[float], mix_rate: int) -> PackedFloat32Array:
+	return noise(recipe[0], recipe[1], recipe[2], mix_rate)
+
+
+static func _sample_count(seconds: float, mix_rate: int) -> int:
+	return maxi(roundi(seconds * float(mix_rate)), 0)
+
+
+static func _normalize(samples: PackedFloat32Array, peak: float) -> PackedFloat32Array:
+	var loudest: float = 0.0
+	for sample in samples:
+		loudest = maxf(loudest, absf(sample))
+	if loudest <= 0.0:
+		return samples
+	var scale: float = peak / loudest
+	for i in samples.size():
+		samples[i] *= scale
+	return samples
+
+
+static func _fade_edges(samples: PackedFloat32Array, mix_rate: int) -> PackedFloat32Array:
+	var fade: int = mini(_sample_count(EDGE_FADE_SECONDS, mix_rate), samples.size() / 2)
+	for i in fade:
+		var gain: float = float(i) / float(fade)
+		samples[i] *= gain
+		samples[samples.size() - 1 - i] *= gain
+	return samples

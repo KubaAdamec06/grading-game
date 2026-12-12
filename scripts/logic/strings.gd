@@ -2,7 +2,7 @@ class_name Strings
 extends RefCounted
 ## All player-facing text, in one place so it can be translated later.
 
-const HINT_LOOK: String = "Move the mouse to look around  ·  Space: stand up  ·  Esc frees the mouse"
+const HINT_LOOK: String = "Move the mouse to look around  ·  Space: stand up  ·  Esc: pause"
 const HINT_CLICK_TO_LOOK: String = "Click to look around"
 const LABEL_UNGRADED: String = "To grade"
 const LABEL_GRADED: String = "Graded"
@@ -56,6 +56,21 @@ const OUT_OF_INK_NOTE: String = "Out of ink! Lower the test (right-click) and ta
 const COFFEE_LABEL: String = "Coffee"
 const COFFEE_MACHINE_SIGN: String = "COFFEE"
 
+# --- Menus ---
+const GAME_TITLE: String = "Grading Game"
+const MENU_TAGLINE: String = "One school year. One pile of tests. Plenty of coffee."
+const MENU_CONTROLS: PackedStringArray = [
+	"Mouse: look around  ·  Left click: use",
+	"Right click: hold the test up to mark it",
+	"Space: stand up / sit down  ·  WASD: walk",
+	"Esc: pause",
+]
+const MENU_START: String = "Start grading"
+const MENU_RESUME: String = "Resume"
+const MENU_QUIT: String = "Quit"
+const PAUSE_TITLE: String = "Paused"
+const PAUSE_SUBTITLE: String = "The tests will wait. So will the coffee."
+
 # --- End of the year ---
 const END_TITLE: String = "School's out!"
 const END_SUBTITLE: String = "That was the last test of the school year."
@@ -69,7 +84,6 @@ const END_STAT_TIME: String = "Time spent grading: %s"
 const TIME_HOURS_FORMAT: String = "%d h %02d min"
 const TIME_MINUTES_FORMAT: String = "%d min %02d s"
 const END_BUTTON_NEW_YEAR: String = "Start a new school year"
-const END_BUTTON_QUIT: String = "Quit"
 
 # --- Points ---
 const POINTS_FORMAT: String = "Points: %d"

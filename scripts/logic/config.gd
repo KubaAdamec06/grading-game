@@ -87,6 +87,12 @@ const SIT_DISTANCE: float = 0.9
 const SEATED_EYE_HEIGHT: float = 1.15
 const STANDING_EYE_HEIGHT: float = 1.6
 
+# --- Sound ---
+const SOUND_MIX_RATE: int = 22050
+const SOUND_VOLUME_DB: float = -6.0
+## How many sounds can play at once.
+const SOUND_VOICES: int = 4
+
 # --- Mouse look ---
 ## Radians of turn per pixel of mouse motion.
 const MOUSE_SENSITIVITY: float = 0.0025

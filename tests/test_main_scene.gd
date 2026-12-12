@@ -80,6 +80,7 @@ func test_marking_shows_the_panel_and_marks_the_paper() -> void:
 	var text: Label3D = main.get_node("Player/Camera/HeldPaper/Text")
 	var panel: PaperPanel = main.get_node("HUD/PaperPanel")
 	var player: Teacher = main.get_node("Player")
+	main.start_game()
 
 	assert_false(main.start_marking(), "nothing to mark with empty hands")
 	main.interact(DeskState.Target.UNGRADED_PILE)
@@ -343,17 +344,21 @@ func test_standing_up_does_not_put_the_teacher_inside_furniture() -> void:
 
 func test_filing_the_last_test_shows_the_end_screen() -> void:
 	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
-	var end_screen: EndScreen = main.get_node("HUD/EndScreen")
+	var menu: MenuCard = main.get_node("HUD/Menu")
+	main.start_game()
 	var desk := DeskState.new(7, 2)
 	main.use_desk_state(desk)
-	assert_false(end_screen.visible)
+	assert_false(menu.visible)
 	for i in 2:
 		main.interact(DeskState.Target.UNGRADED_PILE)
 		TestHelpers.grade_perfectly(desk)
 		main.interact(DeskState.Target.GRADED_PILE)
 	assert_true(desk.is_year_over())
-	assert_true(end_screen.visible)
-	assert_eq(end_screen.stats_text(), TextFormat.year_stats(desk))
+	assert_true(menu.visible)
+	assert_eq(main.screen(), MenuFlow.Screen.YEAR_OVER)
+	assert_eq(menu.title_text(), Strings.END_TITLE)
+	assert_eq(menu.lines_text(), TextFormat.year_stats(desk))
+	assert_eq(menu.button_texts()[0], Strings.END_BUTTON_NEW_YEAR)
 	assert_false(main.get_node("Player").is_look_enabled())
 
 
@@ -381,3 +386,96 @@ func test_nothing_can_be_clicked_after_the_year_ends() -> void:
 	desk.coffee.level = 0.5
 	assert_eq(main.interact(DeskState.Target.COFFEE_MACHINE), DeskState.Action.NONE)
 	assert_eq(Input.mouse_mode, Input.MOUSE_MODE_VISIBLE)
+
+
+func test_game_opens_on_the_title_screen() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var menu: MenuCard = main.get_node("HUD/Menu")
+	assert_eq(main.screen(), MenuFlow.Screen.TITLE)
+	assert_true(menu.visible)
+	assert_eq(menu.title_text(), Strings.GAME_TITLE)
+	assert_eq(menu.button_texts()[0], Strings.MENU_START)
+	assert_false(main.get_node("Player").is_look_enabled())
+	var level: float = main.desk_state().coffee.level
+	await wait_process_frames(3)
+	assert_eq(main.desk_state().coffee.level, level, "no coffee drains on the title screen")
+
+	menu.press(0)
+	assert_eq(main.screen(), MenuFlow.Screen.PLAYING)
+	assert_false(menu.visible)
+	assert_true(main.get_node("Player").is_look_enabled())
+
+
+func test_losing_the_mouse_while_playing_pauses() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var menu: MenuCard = main.get_node("HUD/Menu")
+	main.start_game()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	await wait_process_frames(1)
+	assert_eq(main.screen(), MenuFlow.Screen.PAUSED)
+	assert_eq(menu.title_text(), Strings.PAUSE_TITLE)
+	assert_eq(menu.button_texts()[0], Strings.MENU_RESUME)
+	menu.press(0)
+	assert_eq(main.screen(), MenuFlow.Screen.PLAYING)
+	assert_false(menu.visible)
+
+
+func test_marking_does_not_pause() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	main.start_game()
+	main.interact(DeskState.Target.UNGRADED_PILE)
+	main.start_marking()
+	await wait_process_frames(2)
+	assert_eq(main.screen(), MenuFlow.Screen.PLAYING, "the free mouse is for the mark buttons")
+
+
+func test_every_sound_is_built() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var sounds: SoundPlayer = main.get_node("Sounds")
+	for sound in SoundSynth.Sound.values():
+		assert_eq(sounds.has_sound(sound), sound != SoundSynth.Sound.NONE)
+	sounds.play(SoundSynth.Sound.PAPER)
+	sounds.play(SoundSynth.Sound.NONE)
+	pass_test("playing sounds doesn't error")
+
+
+static func _esc() -> InputEventAction:
+	var event := InputEventAction.new()
+	event.action = "ui_cancel"
+	event.pressed = true
+	return event
+
+
+func test_esc_on_the_pause_menu_resumes() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	main.start_game()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	await wait_process_frames(1)
+	assert_eq(main.screen(), MenuFlow.Screen.PAUSED)
+	main._unhandled_input(_esc())
+	assert_eq(main.screen(), MenuFlow.Screen.PLAYING)
+
+
+func test_the_year_over_screen_stays() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var menu: MenuCard = main.get_node("HUD/Menu")
+	var desk := DeskState.new(7, 1)
+	main.use_desk_state(desk)
+	main.start_game()
+	main.interact(DeskState.Target.UNGRADED_PILE)
+	TestHelpers.grade_perfectly(desk)
+	main.interact(DeskState.Target.GRADED_PILE)
+	assert_eq(main.screen(), MenuFlow.Screen.YEAR_OVER)
+	main.start_game()
+	main._unhandled_input(_esc())
+	await wait_process_frames(2)
+	assert_eq(main.screen(), MenuFlow.Screen.YEAR_OVER, "no pause, no resume")
+	assert_eq(menu.title_text(), Strings.END_TITLE)
+
+
+func test_title_screen_does_not_turn_into_pause() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	await wait_process_frames(2)
+	assert_eq(main.screen(), MenuFlow.Screen.TITLE)
+	assert_eq(main.desk_state().play_seconds, 0.0)
