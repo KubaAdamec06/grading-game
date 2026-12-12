@@ -32,4 +32,10 @@ Each milestone is small, tested, reviewed and committed on its own (see CLAUDE.m
 13. **Colleague's advanced class** — a few knocks per year; accept a stack of hard tests for a
     big payout.
 14. **Bribes** — the odd test with something taped inside; a drawer that fills up.
-15. **Ending scene** — a short scene before the stats.
+15. **Pixel art look** — the 3D view renders at low resolution, scaled up with sharp pixels,
+    a small colour palette and light dithering; crisp unsmoothed UI text.
+16. **The class** — a classroom of students in front of the teacher's desk; students try to
+    cheat now and then (peek, phone, note) with a whisper cue; click a cheater to catch them.
+17. **Lessons and the bell** — the year is split into timed lessons; the bell shows a lesson
+    report and the upgrade shop (no more catalog on the desk); next lesson when ready.
+18. **Ending scene** — a short scene before the stats.

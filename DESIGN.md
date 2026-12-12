@@ -10,6 +10,7 @@ A relaxed first-person incremental game: you are a teacher at a desk, grading a 
 - **Progression:** points from accurate grading buy upgrades that make grading faster and easier
 - **Structure:** one continuous run, no prestige, with a clear finish line
 - **Engine:** Godot 4, exported to web (itch.io) and Windows
+- **Art style:** pixel art. The 3D room is rendered at a low resolution and scaled up with sharp pixels and a small colour palette; UI text is crisp and unsmoothed
 
 ## Core loop
 
@@ -21,6 +22,18 @@ The player sits at a desk with the ungraded pile on the left and the graded pile
 4. Move the test to the right pile and collect points.
 
 Upkeep (coffee, pen ink) and occasional events interrupt the loop to keep it varied.
+
+## The class
+
+The teacher's desk faces a class of students sitting at their own desks, writing a test while the teacher grades. Every now and then a student tries to cheat: peeking at a neighbour's paper, checking a phone under the desk, or passing a note. A faint whisper is the only cue.
+
+- Look up from the paper, spot the cheater and click them to catch them (bonus points).
+- A cheat that nobody catches costs some points; accusing an innocent student costs a little too.
+- The class keeps going while you mark, so you have to look up now and then.
+
+### Lessons and the bell
+
+The year is split into lessons of a few minutes each. When the bell rings, a lesson report shows what you graded and who you caught, and the upgrade shop opens: upgrades can only be bought between lessons. The next lesson starts when you are ready. The year still ends when the pile is done.
 
 ## Test types
 
@@ -42,7 +55,7 @@ Two small needs pull the player away from grading now and then.
 
 ## Points and upgrades
 
-Accurate grading earns points: a perfect test pays in full, each wrong mark costs some, and a wrong final grade costs a lot. Points buy upgrades in tiers.
+Accurate grading earns points: a perfect test pays in full, each wrong mark costs some, and a wrong final grade costs a lot. Points buy upgrades in tiers, in the shop that opens after every lesson.
 
 | Category | Upgrade path |
 | --- | --- |
