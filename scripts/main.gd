@@ -31,6 +31,7 @@ const INTERACT_LAYER_MASK: int = 1
 @onready var _ink_bar: ProgressBar = $HUD/Root/InkBar
 @onready var _coffee_label: Label = $HUD/Root/CoffeeLabel
 @onready var _coffee_bar: ProgressBar = $HUD/Root/CoffeeBar
+@onready var _end_screen: EndScreen = $HUD/EndScreen
 ## Which clickable body is which target.
 @onready var _targets: Dictionary = {
 	$Desk/UngradedTarget: DeskState.Target.UNGRADED_PILE,
@@ -65,6 +66,8 @@ func _ready() -> void:
 	_coffee_label.text = Strings.COFFEE_LABEL
 	_ink_bar.add_theme_stylebox_override("fill", _ink_fill)
 	_coffee_bar.add_theme_stylebox_override("fill", _coffee_fill)
+	_end_screen.new_year_pressed.connect(_on_new_year_pressed)
+	_end_screen.quit_pressed.connect(_on_quit_pressed)
 	(_blur.material as ShaderMaterial).set_shader_parameter("max_pixels", Config.COFFEE_BLUR_MAX_PIXELS)
 	_refresh()
 	_update_hud()
@@ -76,7 +79,8 @@ func _physics_process(_delta: float) -> void:
 
 func _process(delta: float) -> void:
 	# Time stands still while the mouse is freed with Esc (the closest thing to a pause menu).
-	var paused: bool = not _marking and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED
+	var paused: bool = _desk.is_year_over() \
+		or (not _marking and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED)
 	_desk.tick(delta, paused)
 	if _result_time_left > 0.0:
 		_result_time_left -= delta
@@ -90,6 +94,8 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _desk.is_year_over():
+		return
 	if _marking:
 		if event.is_action_pressed("ui_cancel") or _is_press(event, MOUSE_BUTTON_RIGHT):
 			stop_marking()
@@ -111,11 +117,13 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Clicks on `target`. Returns what happened. Public so tests can drive the scene.
 func interact(target: DeskState.Target) -> DeskState.Action:
-	if _marking:
+	if _marking or _desk.is_year_over():
 		return DeskState.Action.NONE
 	var done: DeskState.Action = _desk.interact(target)
 	if done == DeskState.Action.PUT_DOWN:
 		_show_result(_desk.last_result)
+		if _desk.is_year_over():
+			_end_year()
 	if done != DeskState.Action.NONE:
 		_refresh()
 	return done
@@ -155,6 +163,12 @@ func toggle_standing() -> bool:
 	return _player.sit_down(_seat_point.global_position)
 
 
+## Swaps in a different desk state (tests use a tiny pile). Call before playing.
+func use_desk_state(desk: DeskState) -> void:
+	_desk = desk
+	_refresh()
+
+
 func is_marking() -> bool:
 	return _marking
 
@@ -173,6 +187,21 @@ func _on_grade_chosen(grade: int) -> void:
 	if _marking and _desk.write_grade(grade):
 		_paper_panel.refresh(_desk.held_paper)
 		_refresh()
+
+
+## The last test is filed: stop the game and show the year's stats.
+func _end_year() -> void:
+	_hint.visible = false
+	_player.set_look_enabled(false)
+	_end_screen.show_stats(TextFormat.year_stats(_desk))
+
+
+func _on_new_year_pressed() -> void:
+	get_tree().reload_current_scene()
+
+
+func _on_quit_pressed() -> void:
+	get_tree().quit()
 
 
 func _show_result(result: Scoring.Result) -> void:

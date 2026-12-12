@@ -56,6 +56,21 @@ const OUT_OF_INK_NOTE: String = "Out of ink! Lower the test (right-click) and ta
 const COFFEE_LABEL: String = "Coffee"
 const COFFEE_MACHINE_SIGN: String = "COFFEE"
 
+# --- End of the year ---
+const END_TITLE: String = "School's out!"
+const END_SUBTITLE: String = "That was the last test of the school year."
+const END_STAT_GRADED: String = "Tests graded: %d"
+const END_STAT_PERFECT: String = "Perfect tests: %d"
+const END_STAT_ACCURACY: String = "Accuracy: %d%%"
+const END_STAT_POINTS: String = "Points: %d"
+const END_STAT_COFFEE: String = "Cups of coffee: %d"
+const END_STAT_PENS: String = "Pens used up: %d"
+const END_STAT_TIME: String = "Time spent grading: %s"
+const TIME_HOURS_FORMAT: String = "%d h %02d min"
+const TIME_MINUTES_FORMAT: String = "%d min %02d s"
+const END_BUTTON_NEW_YEAR: String = "Start a new school year"
+const END_BUTTON_QUIT: String = "Quit"
+
 # --- Points ---
 const POINTS_FORMAT: String = "Points: %d"
 const GRADED_COUNT_FORMAT: String = "Graded: %d / %d"

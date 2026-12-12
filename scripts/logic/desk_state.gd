@@ -34,6 +34,11 @@ var coffee := CoffeeMeter.new()
 var cups_drunk: int = 0
 ## Seconds until the teacher can write the next mark or grade (longer when tired).
 var write_cooldown: float = 0.0
+## Marks and grades written right, out of all written on filed papers (for the accuracy stat).
+var decisions_right: int = 0
+var decisions_total: int = 0
+## Seconds of unpaused play (for the end-of-year stats).
+var play_seconds: float = 0.0
 
 
 func _init(game_seed: int, total_tests: int = Config.PILE_SIZE) -> void:
@@ -71,11 +76,25 @@ func action_for(target: Target) -> Action:
 	return Action.NONE
 
 
+## True once every test of the year has been graded and filed.
+func is_year_over() -> bool:
+	return pile.is_finished()
+
+
+## Whole-percent share of marks and grades written right (rounded down, so 100 means
+## no mistakes at all). 0 before any paper is filed.
+func accuracy_percent() -> int:
+	if decisions_total <= 0:
+		return 0
+	return decisions_right * 100 / decisions_total
+
+
 ## Advances time by `seconds`: the coffee drains and the wait between marks runs down.
 ## Nothing happens while `paused`.
 func tick(seconds: float, paused: bool) -> void:
 	if paused or seconds <= 0.0:
 		return
+	play_seconds += seconds
 	coffee.drain(seconds)
 	write_cooldown = maxf(write_cooldown - seconds, 0.0)
 
@@ -155,6 +174,9 @@ func interact(target: Target) -> Action:
 				points += last_result.points
 				if last_result.is_perfect():
 					perfect_count += 1
+				var marks: int = held_paper.questions.size()
+				decisions_total += marks + 1
+				decisions_right += marks - last_result.wrong_marks + (1 if last_result.grade_right else 0)
 				held_paper = null
 				return Action.PUT_DOWN
 		Action.OPEN_DRAWER:

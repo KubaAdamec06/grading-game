@@ -120,3 +120,25 @@ static func hint_for(action: DeskState.Action, mouse_captured: bool, holding: bo
 	if coffee_low:
 		return Strings.HINT_COFFEE_LOW
 	return Strings.HINT_READ_PAPER if holding else Strings.HINT_LOOK
+
+
+## Play time as "1 h 05 min" (an hour or more) or "12 min 03 s". Negative time counts as 0.
+static func play_time(seconds: float) -> String:
+	var total: int = maxi(floori(seconds), 0)
+	var minutes: int = total / 60
+	if minutes >= 60:
+		return Strings.TIME_HOURS_FORMAT % [minutes / 60, minutes % 60]
+	return Strings.TIME_MINUTES_FORMAT % [minutes, total % 60]
+
+
+## The end-of-year stats, one per line.
+static func year_stats(desk: DeskState) -> PackedStringArray:
+	return PackedStringArray([
+		Strings.END_STAT_GRADED % desk.pile.graded,
+		Strings.END_STAT_PERFECT % desk.perfect_count,
+		Strings.END_STAT_ACCURACY % desk.accuracy_percent(),
+		Strings.END_STAT_POINTS % desk.points,
+		Strings.END_STAT_COFFEE % desk.cups_drunk,
+		Strings.END_STAT_PENS % desk.pens_used,
+		Strings.END_STAT_TIME % play_time(desk.play_seconds),
+	])

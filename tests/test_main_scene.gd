@@ -339,3 +339,45 @@ func test_standing_up_does_not_put_the_teacher_inside_furniture() -> void:
 		"free to step back from the desk")
 	assert_false(player.test_move(player.global_transform, Vector3(0.01, 0, 0)),
 		"free to step sideways")
+
+
+func test_filing_the_last_test_shows_the_end_screen() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var end_screen: EndScreen = main.get_node("HUD/EndScreen")
+	var desk := DeskState.new(7, 2)
+	main.use_desk_state(desk)
+	assert_false(end_screen.visible)
+	for i in 2:
+		main.interact(DeskState.Target.UNGRADED_PILE)
+		TestHelpers.grade_perfectly(desk)
+		main.interact(DeskState.Target.GRADED_PILE)
+	assert_true(desk.is_year_over())
+	assert_true(end_screen.visible)
+	assert_eq(end_screen.stats_text(), TextFormat.year_stats(desk))
+	assert_false(main.get_node("Player").is_look_enabled())
+
+
+func test_time_stops_after_the_year_ends() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var desk := DeskState.new(7, 1)
+	main.use_desk_state(desk)
+	main.interact(DeskState.Target.UNGRADED_PILE)
+	TestHelpers.grade_perfectly(desk)
+	main.interact(DeskState.Target.GRADED_PILE)
+	var level: float = desk.coffee.level
+	var seconds: float = desk.play_seconds
+	await wait_process_frames(3)
+	assert_eq(desk.coffee.level, level)
+	assert_eq(desk.play_seconds, seconds)
+
+
+func test_nothing_can_be_clicked_after_the_year_ends() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var desk := DeskState.new(7, 1)
+	main.use_desk_state(desk)
+	main.interact(DeskState.Target.UNGRADED_PILE)
+	TestHelpers.grade_perfectly(desk)
+	main.interact(DeskState.Target.GRADED_PILE)
+	desk.coffee.level = 0.5
+	assert_eq(main.interact(DeskState.Target.COFFEE_MACHINE), DeskState.Action.NONE)
+	assert_eq(Input.mouse_mode, Input.MOUSE_MODE_VISIBLE)
