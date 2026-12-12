@@ -3,7 +3,7 @@ extends RefCounted
 ## Which screen the game is on (title, playing, paused, year over), what each menu offers,
 ## and when time runs.
 
-enum Screen { PLAYING, TITLE, PAUSED, YEAR_OVER, SHOP, VISIT }
+enum Screen { PLAYING, TITLE, PAUSED, YEAR_OVER, SHOP, VISIT, ENDING }
 enum Choice { START, RESUME, NEW_YEAR, QUIT, ACCEPT, DECLINE }
 
 

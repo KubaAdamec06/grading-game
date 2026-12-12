@@ -87,6 +87,18 @@ func is_seated() -> bool:
 	return _seated
 
 
+## Where the teacher looks: x is the yaw (turn), y the pitch (tilt).
+func look_angles() -> Vector2:
+	return Vector2(_yaw, _pitch)
+
+
+## Turns the view to `yaw` and tilts it to `pitch` (within the usual limits), as if by mouse.
+func look_toward(yaw: float, pitch: float) -> void:
+	_yaw = wrapf(yaw, -PI, PI)
+	_pitch = clampf(pitch, _pitch_min, _pitch_max)
+	_apply_look()
+
+
 ## Turns looking on (captures the mouse) or off (frees it for clicking UI).
 func set_look_enabled(enabled: bool) -> void:
 	_look_enabled = enabled

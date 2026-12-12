@@ -191,3 +191,19 @@ const MOUSE_SENSITIVITY: float = 0.0025
 ## How far the seated player can look down / up, in degrees.
 const LOOK_PITCH_MIN_DEG: float = -80.0
 const LOOK_PITCH_MAX_DEG: float = 70.0
+
+# --- Ending scene ---
+## Each line of the ending scene stays this long (the scene is one line per entry).
+const ENDING_LINE_SECONDS: float = 2.6
+## The bell rings when this line comes up, and the class starts cheering at the next.
+const ENDING_BELL_LINE: int = 1
+const ENDING_CHEER_LINE: int = 2
+## Cheering students hop this high (metres), this fast (radians a second), each a bit out
+## of step with the one before.
+const ENDING_CHEER_HEIGHT: float = 0.16
+const ENDING_CHEER_SPEED: float = 9.0
+const ENDING_CHEER_SEAT_PHASE: float = 0.9
+## Test papers thrown in the air when the cheering starts.
+const ENDING_PAPER_COUNT: int = 36
+## Clicks this soon after the last test is filed don't skip the scene (a quick double click).
+const ENDING_SKIP_DELAY: float = 0.8

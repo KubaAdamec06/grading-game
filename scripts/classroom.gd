@@ -39,6 +39,16 @@ func student(seat: int) -> Student:
 	return _students[seat]
 
 
+## The middle of the class (between the rows), in world space.
+func middle() -> Vector3:
+	return to_global(Vector3(0.0, 0.0, -(Config.CLASS_ROWS - 1) * ROW_SPACING * 0.5))
+
+
+## How far the class reaches from its middle, sideways (x) and front to back (y).
+func half_extents() -> Vector2:
+	return Vector2((Config.CLASS_COLUMNS - 1) * COLUMN_SPACING * 0.5, (Config.CLASS_ROWS - 1) * ROW_SPACING * 0.5)
+
+
 func seat_count() -> int:
 	return _students.size()
 

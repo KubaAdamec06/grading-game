@@ -125,6 +125,11 @@ func set_present(present: bool) -> void:
 		set_cheat(ClassWatch.Cheat.NONE)
 
 
+## Lifts the student `lift` metres off the chair (cheering at the end of the year).
+func cheer(lift: float) -> void:
+	_upper.position.y = HIP_HEIGHT + lift
+
+
 ## Shows `cheat` (ClassWatch.Cheat.NONE: sitting nicely, writing).
 func set_cheat(cheat: ClassWatch.Cheat) -> void:
 	if cheat == _cheat:

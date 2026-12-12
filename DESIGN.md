@@ -109,4 +109,4 @@ Godot 4 fits best because the game is first-person 3D with a small physical spac
 - [ ] Exact size of the pile (500 tests is a placeholder)
 - [ ] Point values for perfect tests, wrong marks and wrong final grades
 - [ ] Upgrade prices and how many tiers each category has
-- [ ] What the ending scene shows besides the stats
+- [x] What the ending scene shows besides the stats (captions, a last bell, the class cheering under flying papers)

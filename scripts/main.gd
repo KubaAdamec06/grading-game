@@ -14,6 +14,13 @@ const WALL_LAYER_MASK: int = 8
 const CARRIED_STACK_SIZE := Vector3(0.32, 0.14, 0.24)
 const CARRIED_STACK_AT := Vector3(0.0, -0.34, -0.48)
 const CARRIED_STACK_COLOR := Color(0.95, 0.95, 0.92)
+## The ending scene: its caption, and the camera tilting to look at the cheering class.
+const ENDING_CAPTION_FONT_SIZE: int = 30
+const ENDING_CAPTION_OUTLINE: int = 8
+const ENDING_CAMERA_PITCH: float = 0.05
+## Facing the class (it sits toward -z of the desk).
+const ENDING_CAMERA_YAW: float = 0.0
+const ENDING_CAPTION_MARGIN: float = 40.0
 ## Gap between the points block and the result line under it.
 const HUD_LINE_GAP: float = 8.0
 
@@ -37,6 +44,12 @@ var _classroom: Classroom
 @onready var _station: Array[Node3D] = [$Desk, $Chair, $SeatPoint, $StandPoint]
 var _station_base: Array[Vector3] = []
 var _carried_stack: MeshInstance3D
+## The end-of-year scene while it plays (null otherwise).
+var _ending: Ending
+var _ending_caption: Label
+## Where the teacher looked when the scene started (yaw, pitch).
+var _ending_start_look := Vector2.ZERO
+var _confetti: PaperConfetti
 @onready var _key_sheet: KeySheet = $Desk/KeySheet
 @onready var _ungraded_label: Label3D = $Desk/UngradedLabel
 @onready var _graded_label: Label3D = $Desk/GradedLabel
@@ -89,6 +102,7 @@ func _ready() -> void:
 		_station_base.append(part.position)
 	_targets[_school.catalog_target()] = DeskState.Target.CATALOG
 	_carried_stack = _make_carried_stack()
+	_ending_caption = _make_ending_caption()
 	_place_station()
 	_ungraded_label.text = Strings.LABEL_UNGRADED
 	_graded_label.text = Strings.LABEL_GRADED
@@ -116,6 +130,8 @@ func _physics_process(_delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	if _screen == MenuFlow.Screen.ENDING:
+		_play_ending(delta)
 	_desk.teacher_present = SchoolLayout.room_at(_player.global_position) == _desk.room
 	var captured: bool = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	if MenuFlow.should_pause(_screen, _marking, captured):
@@ -138,6 +154,12 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _screen == MenuFlow.Screen.ENDING:
+		if _is_press(event, MOUSE_BUTTON_LEFT) or event.is_action_pressed("ui_cancel"):
+			if _ending.can_skip():
+				finish_ending()
+			get_viewport().set_input_as_handled()
+		return
 	if _screen == MenuFlow.Screen.PAUSED and event.is_action_pressed("ui_cancel"):
 		start_game()
 		get_viewport().set_input_as_handled()
@@ -321,10 +343,75 @@ func _on_grade_chosen(grade: int) -> void:
 		_refresh()
 
 
-## The last test is filed: stop the game and show the year's stats.
+## The last test is filed: the ending scene plays, then the year's stats.
 func _end_year() -> void:
 	_sounds.play(SoundSynth.Sound.YEAR_END)
+	stop_marking()
+	_screen = MenuFlow.Screen.ENDING
+	_hint.visible = false
+	_result_label.visible = false
+	_player.set_look_enabled(false)
+	_desk.class_watch.calm_down()
+	_classroom.show_cheats(_desk.class_watch.cheats)
+	_ending = Ending.new()
+	_ending_start_look = _player.look_angles()
+	_ending_caption.visible = true
+	_play_ending(0.0)
+
+
+## Moves the ending scene on by `delta` seconds; shows the stats when it is over.
+func _play_ending(delta: float) -> void:
+	_ending.advance(delta)
+	# "Click: skip" only once a click does skip.
+	var caption: String = "%s\n%s" % [_ending.line(), Strings.ENDING_SKIP] if _ending.can_skip() else _ending.line()
+	if _ending_caption.text != caption:
+		_ending_caption.text = caption
+	if _ending.take_bell():
+		_sounds.play(SoundSynth.Sound.BELL)
+	if _ending.is_cheering() and _confetti == null:
+		_confetti = PaperConfetti.new()
+		add_child(_confetti)
+		_confetti.global_position = _classroom.middle()
+		# Seeded by the pile size: the same throw every year, which is fine for a party.
+		_confetti.throw(Config.ENDING_PAPER_COUNT, _classroom.half_extents(), _desk.pile.total)
+	for seat in _classroom.seat_count():
+		_classroom.student(seat).cheer(_ending.cheer_lift(seat))
+	var turn: float = _ending.progress()
+	_player.look_toward(lerp_angle(_ending_start_look.x, ENDING_CAMERA_YAW, turn),
+		lerpf(_ending_start_look.y, ENDING_CAMERA_PITCH, turn))
+	if _ending.is_over():
+		finish_ending()
+
+
+## Ends (or skips) the ending scene and shows the year's stats. Public so tests can skip it.
+func finish_ending() -> void:
+	if _screen != MenuFlow.Screen.ENDING:
+		return
+	_ending.skip()
+	_ending_caption.visible = false
+	for seat in _classroom.seat_count():
+		_classroom.student(seat).cheer(0.0)
 	_open_menu(MenuFlow.Screen.YEAR_OVER)
+
+
+func is_ending() -> bool:
+	return _screen == MenuFlow.Screen.ENDING
+
+
+func _make_ending_caption() -> Label:
+	var caption := Label.new()
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	caption.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	caption.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	caption.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	caption.offset_bottom = -ENDING_CAPTION_MARGIN
+	caption.add_theme_font_size_override("font_size", ENDING_CAPTION_FONT_SIZE)
+	caption.add_theme_constant_override("outline_size", ENDING_CAPTION_OUTLINE)
+	caption.add_theme_color_override("font_outline_color", Color.BLACK)
+	caption.visible = false
+	_hint.get_parent().add_child(caption)
+	return caption
 
 
 ## Leaves the title or pause menu and plays (captures the mouse). Public so tests can use it.

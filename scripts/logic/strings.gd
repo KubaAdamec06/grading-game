@@ -206,8 +206,16 @@ const HINT_READ_PAPER_BRIBE: String = "Something is taped inside this test!  · 
 const END_STAT_BRIBES: String = "Bribes in the drawer: %d (of %d found)"
 
 # --- End of the year ---
+## The ending scene, one line after another (then the stats).
+const ENDING_LINES: PackedStringArray = [
+	"That was the last test of the school year.",
+	"The bell rings one last time...",
+	"School's out! The class goes wild.",
+	"You lean back and finish your coffee. See you in September!",
+]
+const ENDING_SKIP: String = "Click: skip"
 const END_TITLE: String = "School's out!"
-const END_SUBTITLE: String = "That was the last test of the school year."
+const END_SUBTITLE: String = "Here's how your year went."
 const END_STAT_GRADED: String = "Tests graded: %d"
 const END_STAT_PERFECT: String = "Perfect tests: %d"
 const END_STAT_ACCURACY: String = "Accuracy: %d%%"
