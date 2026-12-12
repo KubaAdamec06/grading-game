@@ -57,6 +57,11 @@ const INTERACT_REACH: float = 1.6
 ## Seconds the result of a filed paper stays on screen.
 const RESULT_SHOW_SECONDS: float = 3.0
 
+# --- Drawer ---
+## How far (metres) the drawer slides out, and how long that takes.
+const DRAWER_OPEN_DISTANCE: float = 0.25
+const DRAWER_SLIDE_SECONDS: float = 0.25
+
 # --- Mouse look ---
 ## Radians of turn per pixel of mouse motion.
 const MOUSE_SENSITIVITY: float = 0.0025

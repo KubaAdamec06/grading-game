@@ -96,3 +96,29 @@ func test_result_text_mistakes() -> void:
 
 func test_hint_for_unfinished_paper() -> void:
 	assert_eq(TextFormat.hint_for(DeskState.Action.NOT_FINISHED, true, true), Strings.HINT_NOT_FINISHED)
+
+
+func test_key_body() -> void:
+	var letters := PackedStringArray(["A", "C"])
+	var lines: PackedStringArray = TextFormat.key_body(1, letters).split("\n")
+	assert_eq(lines[0], Strings.KEY_TITLE_FORMAT % Strings.QUIZ_SUBJECTS[1])
+	assert_eq(lines[2], Strings.KEY_LINE_FORMAT % [1, "A"])
+	assert_eq(lines[3], Strings.KEY_LINE_FORMAT % [2, "C"])
+	assert_eq(TextFormat.key_body(StudentTest.NO_KEY, letters), "")
+	assert_eq(TextFormat.key_body(Strings.QUIZ_SUBJECTS.size(), letters), "")
+
+
+func test_marking_key_text() -> void:
+	var math := _paper()
+	assert_eq(TextFormat.marking_key_text(math, 0, PackedStringArray(["A"])), "", "math has no key card")
+	var quiz := StudentTest.new(StudentTest.Kind.QUIZ, Strings.QUIZ_SUBJECTS[0], "Ben", 0)
+	assert_eq(TextFormat.marking_key_text(quiz, StudentTest.NO_KEY, PackedStringArray()), Strings.KEY_NONE_OUT)
+	var letters := PackedStringArray(["B"])
+	assert_eq(TextFormat.marking_key_text(quiz, 2, letters), TextFormat.key_body(2, letters),
+		"a wrong key is shown as what it is")
+
+
+func test_drawer_hints() -> void:
+	assert_eq(TextFormat.hint_for(DeskState.Action.OPEN_DRAWER, true), Strings.HINT_OPEN_DRAWER)
+	assert_eq(TextFormat.hint_for(DeskState.Action.TAKE_KEY, true, true), Strings.HINT_TAKE_KEY)
+	assert_eq(TextFormat.hint_for(DeskState.Action.CLOSE_DRAWER, true), Strings.HINT_CLOSE_DRAWER)

@@ -47,6 +47,28 @@ static func result_text(result: Scoring.Result) -> String:
 	return Strings.RESULT_SEPARATOR.join(parts)
 
 
+## The text on an answer key sheet: "Answer key: Geography quiz", then "1.   A" per question.
+## Empty if `key_id` isn't a quiz subject.
+static func key_body(key_id: int, letters: PackedStringArray) -> String:
+	if key_id < 0 or key_id >= Strings.QUIZ_SUBJECTS.size():
+		return ""
+	var lines := PackedStringArray([Strings.KEY_TITLE_FORMAT % Strings.QUIZ_SUBJECTS[key_id], ""])
+	for i in letters.size():
+		lines.append(Strings.KEY_LINE_FORMAT % [i + 1, letters[i]])
+	return "\n".join(lines)
+
+
+## What the key card beside a paper shows while marking: nothing for math, the key on the
+## desk for a quiz (whichever subject it is, so a wrong key is visible), or a note that no
+## key is out.
+static func marking_key_text(paper: StudentTest, key_on_desk: int, letters: PackedStringArray) -> String:
+	if paper.kind != StudentTest.Kind.QUIZ:
+		return ""
+	if key_on_desk == StudentTest.NO_KEY:
+		return Strings.KEY_NONE_OUT
+	return key_body(key_on_desk, letters)
+
+
 static func mark_symbol(mark: Question.Mark) -> String:
 	match mark:
 		Question.Mark.CHECK:
@@ -76,4 +98,10 @@ static func hint_for(action: DeskState.Action, mouse_captured: bool, holding: bo
 			return Strings.HINT_NOTHING_IN_HAND
 		DeskState.Action.NOT_FINISHED:
 			return Strings.HINT_NOT_FINISHED
+		DeskState.Action.OPEN_DRAWER:
+			return Strings.HINT_OPEN_DRAWER
+		DeskState.Action.TAKE_KEY:
+			return Strings.HINT_TAKE_KEY
+		DeskState.Action.CLOSE_DRAWER:
+			return Strings.HINT_CLOSE_DRAWER
 	return Strings.HINT_READ_PAPER if holding else Strings.HINT_LOOK

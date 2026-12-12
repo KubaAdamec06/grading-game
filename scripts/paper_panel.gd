@@ -1,12 +1,16 @@
 class_name PaperPanel
 extends CenterContainer
 ## The paper held up close for marking: each answer line has Right / Wrong buttons and shows
-## the teacher's mark. Placeholder 2D UI until the 3D paper can be marked directly.
+## the teacher's mark. For quizzes, the answer key on the desk is shown beside it.
+## Placeholder 2D UI until the 3D paper can be marked directly.
 
 signal mark_chosen(index: int, mark: Question.Mark)
 signal grade_chosen(grade: int)
 
 const PAPER_COLOR := Color(0.97, 0.96, 0.91)
+const KEY_PAPER_COLOR := Color(0.98, 0.93, 0.6)
+const KEY_INK_COLOR := Color(0.3, 0.12, 0.05)
+const SHEET_SPACING: int = 24
 const INK_COLOR := Color(0.1, 0.1, 0.25)
 const CHECK_COLOR := Color(0.1, 0.55, 0.2)
 const CROSS_COLOR := Color(0.8, 0.15, 0.1)
@@ -25,27 +29,36 @@ var _wrong_buttons: Array[Button] = []
 var _grade_buttons: Array[Button] = []
 var _grade_label: Label
 var _rows: VBoxContainer
+var _key_card: PanelContainer
+var _key_label: Label
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var paper := PanelContainer.new()
-	paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var style := StyleBoxFlat.new()
-	style.bg_color = PAPER_COLOR
-	style.set_content_margin_all(PAPER_MARGIN)
-	style.set_corner_radius_all(4)
-	paper.add_theme_stylebox_override("panel", style)
-	add_child(paper)
+	var sheets := HBoxContainer.new()
+	sheets.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sheets.add_theme_constant_override("separation", SHEET_SPACING)
+	add_child(sheets)
+	var paper := _make_sheet(PAPER_COLOR)
+	sheets.add_child(paper)
 	_rows = VBoxContainer.new()
 	_rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_rows.add_theme_constant_override("separation", ROW_SPACING)
 	paper.add_child(_rows)
+	_key_card = _make_sheet(KEY_PAPER_COLOR)
+	sheets.add_child(_key_card)
+	_key_label = _make_label("", TEXT_FONT_SIZE)
+	_key_label.add_theme_color_override("font_color", KEY_INK_COLOR)
+	_key_card.add_child(_key_label)
 	visible = false
 
 
 ## Shows `paper`: grade row, then one row per question. Call refresh() after it changes.
-func show_paper(paper: StudentTest) -> void:
+## `key_text` is shown on a card beside it (the answer key, or a note that none is out);
+## empty hides the card.
+func show_paper(paper: StudentTest, key_text: String = "") -> void:
+	_key_card.visible = not key_text.is_empty()
+	_key_label.text = key_text
 	for child in _rows.get_children():
 		_rows.remove_child(child)
 		child.queue_free()
@@ -70,6 +83,11 @@ func refresh(paper: StudentTest) -> void:
 		if mark != Question.Mark.NONE:
 			_mark_labels[i].add_theme_color_override("font_color",
 				CHECK_COLOR if mark == Question.Mark.CHECK else CROSS_COLOR)
+
+
+## The key card text, or "" when the card is hidden (for tests).
+func key_text() -> String:
+	return _key_label.text if _key_card.visible else ""
 
 
 ## The grade line as shown (for tests).
@@ -132,6 +150,17 @@ func _make_row(question: Question, index: int) -> HBoxContainer:
 	_right_buttons.append(right)
 	_wrong_buttons.append(wrong)
 	return row
+
+
+func _make_sheet(color: Color) -> PanelContainer:
+	var sheet := PanelContainer.new()
+	sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.set_content_margin_all(PAPER_MARGIN)
+	style.set_corner_radius_all(4)
+	sheet.add_theme_stylebox_override("panel", style)
+	return sheet
 
 
 func _make_label(text: String, font_size: int) -> Label:

@@ -147,3 +147,49 @@ func test_grading_and_filing_shows_points() -> void:
 	assert_true(points.text.contains(Strings.GRADED_COUNT_FORMAT % [1, Config.PILE_SIZE]))
 	assert_true(result.visible)
 	assert_eq(result.text, TextFormat.result_text(main.desk_state().last_result))
+
+
+func test_drawer_key_shows_on_desk_and_beside_the_quiz() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var drawer: DeskDrawer = main.get_node("Desk/Drawer")
+	var key_sheet: KeySheet = main.get_node("Desk/KeySheet")
+	var panel: PaperPanel = main.get_node("HUD/PaperPanel")
+	var desk: DeskState = main.desk_state()
+
+	# Paper 0 is math: no key card while marking it.
+	main.interact(DeskState.Target.UNGRADED_PILE)
+	main.start_marking()
+	assert_eq(panel.key_text(), "")
+	main.stop_marking()
+	TestHelpers.finish_paper(desk)
+	main.interact(DeskState.Target.GRADED_PILE)
+
+	# Paper 1 is a quiz: the card says no key is out until one is taken from the drawer.
+	main.interact(DeskState.Target.UNGRADED_PILE)
+	main.start_marking()
+	assert_eq(panel.key_text(), Strings.KEY_NONE_OUT)
+	main.stop_marking()
+
+	assert_false(key_sheet.visible)
+	assert_eq(main.interact(DeskState.Target.DRAWER), DeskState.Action.OPEN_DRAWER)
+	assert_true(drawer.is_open())
+	assert_eq(main.interact(DeskState.Target.DRAWER), DeskState.Action.TAKE_KEY)
+	assert_true(key_sheet.visible)
+	var key_text: String = TextFormat.key_body(desk.key_on_desk, desk.key_on_desk_letters())
+	assert_eq(key_sheet.get_node("Text").text, key_text)
+
+	main.start_marking()
+	assert_eq(panel.key_text(), key_text)
+	main.stop_marking()
+	assert_eq(main.interact(DeskState.Target.DRAWER), DeskState.Action.CLOSE_DRAWER)
+	assert_false(drawer.is_open())
+
+
+func test_crosshair_finds_the_drawer() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var camera: Camera3D = main.get_node("Player/Camera")
+	var target: Node3D = main.get_node("Desk/Drawer/Target")
+	await wait_physics_frames(2)
+	camera.look_at(target.global_position + Vector3(0, 0, 0.2))
+	await wait_physics_frames(2)
+	assert_eq(main.get("_looked_at"), DeskState.Target.DRAWER)

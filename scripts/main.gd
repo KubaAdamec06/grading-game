@@ -10,6 +10,9 @@ extends Node3D
 @onready var _graded_pile: PaperPile = $Desk/GradedPile
 @onready var _ungraded_target: CollisionObject3D = $Desk/UngradedTarget
 @onready var _graded_target: CollisionObject3D = $Desk/GradedTarget
+@onready var _drawer: DeskDrawer = $Desk/Drawer
+@onready var _drawer_target: CollisionObject3D = $Desk/Drawer/Target
+@onready var _key_sheet: KeySheet = $Desk/KeySheet
 @onready var _ungraded_label: Label3D = $Desk/UngradedLabel
 @onready var _graded_label: Label3D = $Desk/GradedLabel
 @onready var _hint: Label = $HUD/Root/Hint
@@ -85,7 +88,8 @@ func start_marking() -> bool:
 	_marking = true
 	_looked_at = DeskState.Target.NONE
 	_player.set_look_enabled(false)
-	_paper_panel.show_paper(_desk.held_paper)
+	_paper_panel.show_paper(_desk.held_paper, TextFormat.marking_key_text(_desk.held_paper,
+		_desk.key_on_desk, _desk.key_on_desk_letters()))
 	_refresh()
 	return true
 
@@ -128,6 +132,8 @@ func _show_result(result: Scoring.Result) -> void:
 func _refresh() -> void:
 	_ungraded_pile.set_count(_desk.pile.ungraded, _desk.pile.total)
 	_graded_pile.set_count(_desk.pile.graded, _desk.pile.total)
+	_drawer.set_open(_desk.drawer_open)
+	_key_sheet.show_key(TextFormat.key_body(_desk.key_on_desk, _desk.key_on_desk_letters()))
 	# While marking, the paper is shown up close in the panel instead of in the hand.
 	_held_paper.show_paper(null if _marking else _desk.held_paper)
 	_paper_panel.visible = _marking
@@ -161,4 +167,6 @@ func _target_under_crosshair() -> DeskState.Target:
 		return DeskState.Target.UNGRADED_PILE
 	if collider == _graded_target:
 		return DeskState.Target.GRADED_PILE
+	if collider == _drawer_target:
+		return DeskState.Target.DRAWER
 	return DeskState.Target.NONE

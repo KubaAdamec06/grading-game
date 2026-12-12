@@ -15,6 +15,9 @@ const HINT_PILE_EMPTY: String = "No tests left to grade"
 const HINT_NOTHING_IN_HAND: String = "Take a test from the left pile first"
 const HINT_READ_PAPER: String = "Right-click: read and mark the test"
 const HINT_NOT_FINISHED: String = "Mark every answer and write the grade first (right-click)"
+const HINT_OPEN_DRAWER: String = "Click: open the drawer (answer keys)"
+const HINT_TAKE_KEY: String = "Click: take out the answer key for this quiz"
+const HINT_CLOSE_DRAWER: String = "Click: close the drawer"
 const HINT_MARKING: String = "Mark each answer right or wrong  ·  Right-click or Esc: lower the test"
 
 # --- Marks ---
@@ -29,6 +32,13 @@ const BUTTON_MARK_WRONG: String = "X  Wrong"
 const PAPER_GRADE_FORMAT: String = "Grade: %d / %d"
 const PAPER_GRADE_EMPTY_FORMAT: String = "Grade: __ / %d"
 const GRADE_BUTTONS_LABEL: String = "Write the grade:"
+
+# --- Answer keys ---
+## Heading of a key sheet; %s is the quiz subject.
+const KEY_TITLE_FORMAT: String = "Answer key: %s"
+## One key line: question number, correct letter.
+const KEY_LINE_FORMAT: String = "%d.   %s"
+const KEY_NONE_OUT: String = "No answer key out.\nOpen the desk drawer and\ntake out this quiz's key."
 
 # --- Points ---
 const POINTS_FORMAT: String = "Points: %d"
