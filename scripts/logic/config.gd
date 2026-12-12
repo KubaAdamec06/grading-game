@@ -8,6 +8,30 @@ const PILE_SIZE: int = 500
 ## Most paper sheets drawn for a pile; a full pile shows this many.
 const PILE_MAX_VISIBLE_SHEETS: int = 60
 
+# --- Student tests (the papers) ---
+const QUESTIONS_PER_TEST: int = 5
+## Chance that a student answers any one question correctly.
+const STUDENT_CORRECT_CHANCE: float = 0.7
+## Choices per multiple-choice question (A, B, C, D).
+const QUIZ_CHOICES: int = 4
+
+# --- Math difficulty ---
+## Progress through the pile (0..1) at which each math tier unlocks:
+## 0 = tiny sums (2+2), 1 = add/subtract within 20, 2 = times tables,
+## 3 = two-digit add/subtract, 4 = fractions of a number (1/3 of 12). Keep values ascending.
+const MATH_TIER_UNLOCK_PROGRESS: Array[float] = [0.0, 0.1, 0.3, 0.5, 0.7]
+const MATH_TINY_MAX: int = 5
+const MATH_SMALL_MAX: int = 20
+const MATH_TIMES_MIN: int = 2
+const MATH_TIMES_MAX: int = 10
+const MATH_TWO_DIGIT_MIN: int = 10
+const MATH_TWO_DIGIT_MAX: int = 99
+const MATH_FRACTION_DENOM_MIN: int = 2
+const MATH_FRACTION_DENOM_MAX: int = 5
+const MATH_FRACTION_MULTIPLE_MAX: int = 12
+## A wrong student answer is off by 1 up to this much.
+const MATH_WRONG_MAX_OFFSET: int = 3
+
 # --- Paper (metres) ---
 const PAPER_WIDTH: float = 0.21
 const PAPER_LENGTH: float = 0.297
