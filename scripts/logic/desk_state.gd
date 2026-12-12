@@ -3,19 +3,22 @@ extends RefCounted
 ## The teacher's desk: the piles, the paper in hand, and what clicking on things does.
 
 ## What the player is looking at.
-enum Target { NONE, UNGRADED_PILE, GRADED_PILE, DRAWER, PEN_CUP, COFFEE_MACHINE }
+enum Target { NONE, UNGRADED_PILE, GRADED_PILE, DRAWER, PEN_CUP, COFFEE_MACHINE, CATALOG, MUG }
 ## What a click would do (also picks the hint text).
 enum Action {
 	NONE, PICK_UP, PUT_DOWN, HANDS_FULL, PILE_EMPTY, NOTHING_IN_HAND, NOT_FINISHED,
 	OPEN_DRAWER, TAKE_KEY, CLOSE_DRAWER, NEW_PEN, PEN_FULL, REFILL_COFFEE, COFFEE_FULL,
+	OPEN_SHOP,
 }
 
 var pile: PileState
 var generator: TestGenerator
 ## The paper in hand, or null.
 var held_paper: StudentTest = null
-## Points earned so far (never negative).
+## Points to spend (never negative). Buying upgrades lowers it.
 var points: int = 0
+## All points ever earned (for the end-of-year stats).
+var points_earned: int = 0
 ## How the last filed paper was scored, or null before the first one.
 var last_result: Scoring.Result = null
 ## Papers filed with every mark and the grade right.
@@ -39,6 +42,8 @@ var decisions_right: int = 0
 var decisions_total: int = 0
 ## Seconds of unpaused play (for the end-of-year stats).
 var play_seconds: float = 0.0
+## Upgrades bought from the catalog.
+var upgrades := Upgrades.new()
 
 
 func _init(game_seed: int, total_tests: int = Config.PILE_SIZE) -> void:
@@ -73,6 +78,12 @@ func action_for(target: Target) -> Action:
 			return Action.PEN_FULL if pen.is_full() else Action.NEW_PEN
 		Target.COFFEE_MACHINE:
 			return Action.COFFEE_FULL if coffee.is_full() else Action.REFILL_COFFEE
+		Target.MUG:
+			if not upgrades.has_desk_coffee_machine():
+				return Action.NONE
+			return Action.COFFEE_FULL if coffee.is_full() else Action.REFILL_COFFEE
+		Target.CATALOG:
+			return Action.OPEN_SHOP
 	return Action.NONE
 
 
@@ -95,7 +106,7 @@ func tick(seconds: float, paused: bool) -> void:
 	if paused or seconds <= 0.0:
 		return
 	play_seconds += seconds
-	coffee.drain(seconds)
+	coffee.drain(seconds * upgrades.coffee_drain_multiplier())
 	write_cooldown = maxf(write_cooldown - seconds, 0.0)
 
 
@@ -123,12 +134,16 @@ func _needs_key() -> bool:
 ## used) if the hand is empty, the pen is too dry, or the mark isn't accepted
 ## (see StudentTest.set_mark). Also refused while the last mark is still being written.
 func mark(index: int, new_mark: Question.Mark) -> bool:
-	if not is_holding() or is_writing() or not pen.can_write(Config.INK_PER_MARK):
+	var cost: int = upgrades.ink_per_mark()
+	if not is_holding() or is_writing() or not _can_pay(cost):
 		return false
 	if not held_paper.set_mark(index, new_mark):
 		return false
-	pen.use(Config.INK_PER_MARK)
-	write_cooldown = coffee.write_delay()
+	_pay(cost)
+	_start_write_wait()
+	# The auto-stamp keeps the grade in step with the marks once every answer is marked.
+	if upgrades.has_auto_grade() and held_paper.is_fully_marked():
+		held_paper.set_grade(held_paper.check_count())
 	return true
 
 
@@ -136,26 +151,67 @@ func mark(index: int, new_mark: Question.Mark) -> bool:
 ## used) if the hand is empty, the pen is too dry, or the grade isn't accepted
 ## (see StudentTest.set_grade). Also refused while the last mark is still being written.
 func write_grade(grade: int) -> bool:
-	if not is_holding() or is_writing() or not pen.can_write(Config.INK_PER_GRADE):
+	var cost: int = upgrades.ink_per_grade()
+	if not is_holding() or is_writing() or not _can_pay(cost):
 		return false
 	if not held_paper.set_grade(grade):
 		return false
-	pen.use(Config.INK_PER_GRADE)
-	write_cooldown = coffee.write_delay()
+	_pay(cost)
+	_start_write_wait()
 	return true
 
 
 func has_ink_to_mark() -> bool:
-	return pen.can_write(Config.INK_PER_MARK)
+	return _can_pay(upgrades.ink_per_mark())
 
 
 func has_ink_to_grade() -> bool:
-	return pen.can_write(Config.INK_PER_GRADE)
+	return _can_pay(upgrades.ink_per_grade())
 
 
 ## True when the pen can't make a mark or write a grade (either one blocks finishing a paper).
 func is_out_of_ink() -> bool:
 	return not has_ink_to_mark() or not has_ink_to_grade()
+
+
+## True if at least one upgrade in the catalog is affordable right now.
+func can_afford_any_upgrade() -> bool:
+	for category in Upgrades.Category.values():
+		var price: int = upgrades.next_price(category)
+		if price >= 0 and points >= price:
+			return true
+	return false
+
+
+## Buys the next tier in `category` if there are enough points. Returns true if bought.
+func buy_upgrade(category: Upgrades.Category) -> bool:
+	var price: int = upgrades.next_price(category)
+	if price < 0 or points < price:
+		return false
+	points -= price
+	upgrades.buy(category)
+	if category == Upgrades.Category.PENS and pen.capacity < upgrades.pen_capacity():
+		# The new cartridge comes full: a free bigger pen.
+		pen = InkPen.new(upgrades.pen_capacity())
+	return true
+
+
+## True if `cost` ink can be paid: by this pen, or by a spare from the pen holder.
+func _can_pay(cost: int) -> bool:
+	return pen.can_write(cost) or (upgrades.has_auto_spare_pen() and upgrades.pen_capacity() >= cost)
+
+
+## Uses `cost` ink for a write that was accepted, swapping in a spare first if this pen is
+## too dry (only after acceptance, so a refused write never wastes a pen).
+func _pay(cost: int) -> void:
+	if not pen.can_write(cost):
+		pen = InkPen.new(upgrades.pen_capacity())
+		pens_used += 1
+	pen.use(cost)
+
+
+func _start_write_wait() -> void:
+	write_cooldown = coffee.write_delay() * upgrades.write_delay_multiplier()
 
 
 ## Clicks on `target`. Returns the action that actually happened (NONE if nothing did).
@@ -172,6 +228,7 @@ func interact(target: Target) -> Action:
 				# Score exactly once, as the paper leaves the hand.
 				last_result = Scoring.score(held_paper)
 				points += last_result.points
+				points_earned += last_result.points
 				if last_result.is_perfect():
 					perfect_count += 1
 				var marks: int = held_paper.questions.size()
@@ -191,11 +248,14 @@ func interact(target: Target) -> Action:
 			return Action.CLOSE_DRAWER
 		Action.NEW_PEN:
 			# Swap for a fresh pen; the old one (and any ink left in it) is put aside.
-			pen = InkPen.new()
+			pen = InkPen.new(upgrades.pen_capacity())
 			pens_used += 1
 			return Action.NEW_PEN
 		Action.REFILL_COFFEE:
 			coffee.refill()
 			cups_drunk += 1
 			return Action.REFILL_COFFEE
+		Action.OPEN_SHOP:
+			# Opening the catalog changes nothing at the desk; the scene shows the shop.
+			return Action.OPEN_SHOP
 	return Action.NONE

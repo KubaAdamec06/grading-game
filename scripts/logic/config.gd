@@ -87,6 +87,28 @@ const SIT_DISTANCE: float = 0.9
 const SEATED_EYE_HEIGHT: float = 1.15
 const STANDING_EYE_HEIGHT: float = 1.6
 
+# --- Upgrades ---
+# Each category: a price per tier, and its effects indexed by the level owned (0 = none),
+# so every effect array has one more entry than its price array.
+const COFFEE_UPGRADE_PRICES: Array[int] = [40, 120, 300, 600]
+## Coffee drain speed by coffee level (better beans, bigger mug, thermos, desk machine).
+const COFFEE_DRAIN_MULTIPLIERS: Array[float] = [1.0, 0.75, 0.55, 0.4, 0.4]
+## From this coffee level on, the mug on the desk refills itself: click it, no walking.
+const COFFEE_DESK_MACHINE_LEVEL: int = 4
+const PEN_UPGRADE_PRICES: Array[int] = [30, 100, 250]
+## Pen ink by pen level (more ink, faster writing, spare pens in reach).
+const PEN_INK_CAPACITIES: Array[int] = [PEN_INK_CAPACITY, PEN_INK_CAPACITY * 2,
+	PEN_INK_CAPACITY * 2, PEN_INK_CAPACITY * 2]
+## The tired wait after each mark, scaled by pen level.
+const PEN_WRITE_DELAY_MULTIPLIERS: Array[float] = [1.0, 1.0, 0.4, 0.4]
+## From this pen level on, an empty pen is swapped for a spare automatically.
+const PEN_AUTO_SPARE_LEVEL: int = 3
+const STAMP_UPGRADE_PRICES: Array[int] = [80, 200, 450]
+## Stamp levels: marks stop using ink, then grades, then the grade stamps itself.
+const STAMP_FREE_MARKS_LEVEL: int = 1
+const STAMP_FREE_GRADE_LEVEL: int = 2
+const STAMP_AUTO_GRADE_LEVEL: int = 3
+
 # --- Sound ---
 const SOUND_MIX_RATE: int = 22050
 const SOUND_VOLUME_DB: float = -6.0

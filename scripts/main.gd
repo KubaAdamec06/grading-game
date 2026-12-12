@@ -33,6 +33,8 @@ const INTERACT_LAYER_MASK: int = 1
 @onready var _coffee_bar: ProgressBar = $HUD/Root/CoffeeBar
 @onready var _menu: MenuCard = $HUD/Menu
 @onready var _sounds: SoundPlayer = $Sounds
+@onready var _shop: ShopPanel = $HUD/Shop
+@onready var _catalog_title: Label3D = $Desk/Catalog/Title
 ## Which clickable body is which target.
 @onready var _targets: Dictionary = {
 	$Desk/UngradedTarget: DeskState.Target.UNGRADED_PILE,
@@ -40,6 +42,8 @@ const INTERACT_LAYER_MASK: int = 1
 	$Desk/Drawer/Target: DeskState.Target.DRAWER,
 	$Desk/PenCup/Target: DeskState.Target.PEN_CUP,
 	$Room/CoffeeCorner/Target: DeskState.Target.COFFEE_MACHINE,
+	$Desk/Catalog/Target: DeskState.Target.CATALOG,
+	$Desk/Mug/Target: DeskState.Target.MUG,
 }
 
 var _desk := DeskState.new(randi())
@@ -64,6 +68,9 @@ func _ready() -> void:
 	_ungraded_label.text = Strings.LABEL_UNGRADED
 	_graded_label.text = Strings.LABEL_GRADED
 	_coffee_sign.text = Strings.COFFEE_MACHINE_SIGN
+	_catalog_title.text = Strings.CATALOG_COVER
+	_shop.buy_pressed.connect(_on_shop_buy)
+	_shop.close_pressed.connect(close_shop)
 	_paper_panel.mark_chosen.connect(_on_mark_chosen)
 	_paper_panel.grade_chosen.connect(_on_grade_chosen)
 	_result_label.visible = false
@@ -103,6 +110,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		start_game()
 		get_viewport().set_input_as_handled()
 		return
+	if _screen == MenuFlow.Screen.SHOP and event.is_action_pressed("ui_cancel"):
+		close_shop()
+		get_viewport().set_input_as_handled()
+		return
 	if _screen != MenuFlow.Screen.PLAYING:
 		return
 	if _marking:
@@ -129,6 +140,9 @@ func interact(target: DeskState.Target) -> DeskState.Action:
 		return DeskState.Action.NONE
 	var done: DeskState.Action = _desk.interact(target)
 	_sounds.play(SoundSynth.sound_for_action(done))
+	if done == DeskState.Action.OPEN_SHOP:
+		open_shop()
+		return done
 	if done == DeskState.Action.PUT_DOWN:
 		_show_result(_desk.last_result)
 		if _desk.is_year_over():
@@ -220,6 +234,32 @@ func screen() -> MenuFlow.Screen:
 	return _screen
 
 
+## Opens the upgrade catalog (time stops while shopping).
+func open_shop() -> void:
+	if _screen != MenuFlow.Screen.PLAYING or _marking:
+		return
+	_screen = MenuFlow.Screen.SHOP
+	_hint.visible = false
+	_player.set_look_enabled(false)
+	_shop.show_shop(_desk)
+
+
+## Closes the catalog and goes back to the desk.
+func close_shop() -> void:
+	if _screen != MenuFlow.Screen.SHOP:
+		return
+	_shop.visible = false
+	start_game()
+
+
+func _on_shop_buy(category: Upgrades.Category) -> void:
+	if _screen != MenuFlow.Screen.SHOP or not _desk.buy_upgrade(category):
+		return
+	_sounds.play(SoundSynth.Sound.PURCHASE)
+	_shop.refresh(_desk)
+	_refresh()
+
+
 ## Stops play and shows the menu for `screen_to_show` (title, pause or year over).
 func _open_menu(screen_to_show: MenuFlow.Screen) -> void:
 	_screen = screen_to_show
@@ -269,8 +309,11 @@ func _refresh() -> void:
 		_update_panel_buttons()
 	_ink_bar.value = _desk.pen.fraction()
 	_ink_fill.bg_color = LOW_INK_FILL_COLOR if _desk.pen.is_low() else INK_FILL_COLOR
-	_points_label.text = "%s\n%s" % [Strings.POINTS_FORMAT % _desk.points,
+	var points_text: String = "%s\n%s" % [Strings.POINTS_FORMAT % _desk.points,
 		Strings.GRADED_COUNT_FORMAT % [_desk.pile.graded, _desk.pile.total]]
+	if _desk.can_afford_any_upgrade():
+		points_text += "\n" + Strings.HUD_CAN_BUY
+	_points_label.text = points_text
 	_update_coffee()
 
 

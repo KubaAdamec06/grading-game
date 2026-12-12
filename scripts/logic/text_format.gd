@@ -113,6 +113,8 @@ static func hint_for(action: DeskState.Action, mouse_captured: bool, holding: bo
 			return Strings.HINT_REFILL_COFFEE
 		DeskState.Action.COFFEE_FULL:
 			return Strings.HINT_COFFEE_FULL
+		DeskState.Action.OPEN_SHOP:
+			return Strings.HINT_OPEN_SHOP
 	if standing:
 		return Strings.HINT_SIT if near_chair else Strings.HINT_WALK
 	if out_of_ink:
@@ -137,8 +139,30 @@ static func year_stats(desk: DeskState) -> PackedStringArray:
 		Strings.END_STAT_GRADED % desk.pile.graded,
 		Strings.END_STAT_PERFECT % desk.perfect_count,
 		Strings.END_STAT_ACCURACY % desk.accuracy_percent(),
-		Strings.END_STAT_POINTS % desk.points,
+		Strings.END_STAT_POINTS_EARNED % desk.points_earned,
+		Strings.END_STAT_UPGRADES % desk.upgrades.total_bought(),
 		Strings.END_STAT_COFFEE % desk.cups_drunk,
 		Strings.END_STAT_PENS % desk.pens_used,
 		Strings.END_STAT_TIME % play_time(desk.play_seconds),
 	])
+
+
+## "Coffee  (1 / 4)": the category and how many tiers are owned.
+static func shop_level_line(category: Upgrades.Category, upgrades: Upgrades) -> String:
+	return Strings.SHOP_LEVEL_FORMAT % [Strings.UPGRADE_CATEGORY_NAMES[category],
+		upgrades.level(category), upgrades.max_level(category)]
+
+
+## What the next tier is and does, or a note that the category is complete.
+static func shop_next_line(category: Upgrades.Category, upgrades: Upgrades) -> String:
+	if upgrades.is_maxed(category):
+		return Strings.SHOP_MAXED
+	var tier: int = upgrades.level(category)
+	return Strings.SHOP_NEXT_FORMAT % [Upgrades.names(category)[tier],
+		Upgrades.descriptions(category)[tier]]
+
+
+static func shop_buy_label(category: Upgrades.Category, upgrades: Upgrades) -> String:
+	if upgrades.is_maxed(category):
+		return Strings.SHOP_OWNED_ALL
+	return Strings.SHOP_BUY_FORMAT % upgrades.next_price(category)

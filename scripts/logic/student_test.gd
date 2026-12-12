@@ -54,6 +54,15 @@ func marked_count() -> int:
 	return count
 
 
+## How many answers the teacher marked right (√), which is the grade those marks give.
+func check_count() -> int:
+	var count: int = 0
+	for question in questions:
+		if question.mark == Question.Mark.CHECK:
+			count += 1
+	return count
+
+
 func is_fully_marked() -> bool:
 	return marked_count() == questions.size()
 

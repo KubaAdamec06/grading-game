@@ -3,7 +3,7 @@ extends RefCounted
 ## Placeholder sound effects made from code (no audio files yet): short tones and filtered
 ## noise, turned into 16-bit mono PCM. Also decides which sound goes with which action.
 
-enum Sound { NONE, PAPER, PEN, DRAWER, PEN_CLICK, COFFEE, UI_CLICK, YEAR_END }
+enum Sound { NONE, PAPER, PEN, DRAWER, PEN_CLICK, COFFEE, UI_CLICK, YEAR_END, PURCHASE }
 
 const PCM_MAX: float = 32767.0
 const BYTES_PER_SAMPLE: int = 2
@@ -24,6 +24,10 @@ const UI_CLICK_TONE: Array[float] = [880.0, 0.06, 0.3]
 const YEAR_END_NOTES: Array[float] = [523.25, 659.25, 783.99, 1046.5]
 const YEAR_END_NOTE_SECONDS: float = 0.22
 const YEAR_END_VOLUME: float = 0.35
+## Purchase: a quick two-note "ka-ching".
+const PURCHASE_NOTES: Array[float] = [1318.5, 1760.0]
+const PURCHASE_NOTE_SECONDS: float = 0.08
+const PURCHASE_VOLUME: float = 0.3
 
 
 ## The sound for something that happened at the desk, or NONE.
@@ -56,10 +60,9 @@ static func samples_for(sound: Sound, mix_rate: int) -> PackedFloat32Array:
 		Sound.UI_CLICK:
 			return tone(UI_CLICK_TONE[0], UI_CLICK_TONE[1], UI_CLICK_TONE[2], mix_rate)
 		Sound.YEAR_END:
-			var chime := PackedFloat32Array()
-			for frequency in YEAR_END_NOTES:
-				chime.append_array(tone(frequency, YEAR_END_NOTE_SECONDS, YEAR_END_VOLUME, mix_rate))
-			return chime
+			return _notes(YEAR_END_NOTES, YEAR_END_NOTE_SECONDS, YEAR_END_VOLUME, mix_rate)
+		Sound.PURCHASE:
+			return _notes(PURCHASE_NOTES, PURCHASE_NOTE_SECONDS, PURCHASE_VOLUME, mix_rate)
 	return PackedFloat32Array()
 
 
@@ -98,6 +101,15 @@ static func to_pcm16(samples: PackedFloat32Array) -> PackedByteArray:
 	for i in samples.size():
 		bytes.encode_s16(i * BYTES_PER_SAMPLE, roundi(clampf(samples[i], -1.0, 1.0) * PCM_MAX))
 	return bytes
+
+
+## Tones played one after another.
+static func _notes(frequencies: Array[float], seconds: float, volume: float,
+		mix_rate: int) -> PackedFloat32Array:
+	var samples := PackedFloat32Array()
+	for frequency in frequencies:
+		samples.append_array(tone(frequency, seconds, volume, mix_rate))
+	return samples
 
 
 static func _noise_recipe(recipe: Array[float], mix_rate: int) -> PackedFloat32Array:

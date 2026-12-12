@@ -479,3 +479,49 @@ func test_title_screen_does_not_turn_into_pause() -> void:
 	await wait_process_frames(2)
 	assert_eq(main.screen(), MenuFlow.Screen.TITLE)
 	assert_eq(main.desk_state().play_seconds, 0.0)
+
+
+func test_catalog_and_mug_are_clickable() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var camera: Camera3D = main.get_node("Player/Camera")
+	for pair in [["Desk/Catalog/Target", DeskState.Target.CATALOG],
+			["Desk/Mug/Target", DeskState.Target.MUG]]:
+		var target: Node3D = main.get_node(pair[0])
+		camera.look_at(target.global_position)
+		await wait_physics_frames(2)
+		assert_eq(main.get("_looked_at"), pair[1], pair[0])
+
+
+func test_shop_opens_buys_and_closes() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var shop: ShopPanel = main.get_node("HUD/Shop")
+	var desk: DeskState = main.desk_state()
+	main.start_game()
+	desk.points = Config.PEN_UPGRADE_PRICES[0]
+	assert_eq(main.interact(DeskState.Target.CATALOG), DeskState.Action.OPEN_SHOP)
+	assert_eq(main.screen(), MenuFlow.Screen.SHOP)
+	assert_true(shop.visible)
+	assert_false(main.get_node("Player").is_look_enabled())
+	assert_true(shop.is_buy_enabled(Upgrades.Category.PENS))
+	assert_false(shop.is_buy_enabled(Upgrades.Category.STAMPS), "too expensive")
+
+	shop.press_buy(Upgrades.Category.PENS)
+	assert_eq(desk.upgrades.level(Upgrades.Category.PENS), 1)
+	assert_eq(desk.points, 0)
+	assert_false(shop.is_buy_enabled(Upgrades.Category.PENS), "refreshed after buying")
+	assert_eq(shop.buy_text(Upgrades.Category.PENS), TextFormat.shop_buy_label(Upgrades.Category.PENS, desk.upgrades))
+
+	var level: float = desk.coffee.level
+	await wait_process_frames(3)
+	assert_eq(desk.coffee.level, level, "time stops while shopping")
+
+	main._unhandled_input(_esc())
+	assert_eq(main.screen(), MenuFlow.Screen.PLAYING)
+	assert_false(shop.visible)
+
+
+func test_shop_does_not_open_from_menus() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	main.open_shop()
+	assert_eq(main.screen(), MenuFlow.Screen.TITLE)
+	assert_false(main.get_node("HUD/Shop").visible)

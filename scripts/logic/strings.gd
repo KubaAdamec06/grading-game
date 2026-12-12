@@ -55,6 +55,7 @@ const OUT_OF_INK_NOTE: String = "Out of ink! Lower the test (right-click) and ta
 # --- Coffee ---
 const COFFEE_LABEL: String = "Coffee"
 const COFFEE_MACHINE_SIGN: String = "COFFEE"
+const CATALOG_COVER: String = "CATALOG"
 
 # --- Menus ---
 const GAME_TITLE: String = "Grading Game"
@@ -71,13 +72,51 @@ const MENU_QUIT: String = "Quit"
 const PAUSE_TITLE: String = "Paused"
 const PAUSE_SUBTITLE: String = "The tests will wait. So will the coffee."
 
+# --- Upgrades ---
+const SHOP_TITLE: String = "Teacher's Catalog"
+const SHOP_SUBTITLE_FORMAT: String = "You have %d points to spend"
+const SHOP_CLOSE: String = "Close"
+const SHOP_BUY_FORMAT: String = "Buy  ·  %d"
+const SHOP_OWNED_ALL: String = "All owned"
+const SHOP_LEVEL_FORMAT: String = "%s  (%d / %d)"
+const SHOP_NEXT_FORMAT: String = "Next: %s. %s"
+const SHOP_MAXED: String = "Nothing left to buy here."
+const UPGRADE_CATEGORY_NAMES: PackedStringArray = ["Coffee", "Pens", "Stamps"]
+## Each category: a name and a description per tier, in the order they are bought.
+const COFFEE_UPGRADE_NAMES: PackedStringArray = [
+	"Better beans", "Bigger mug", "Thermos", "Desk coffee machine",
+]
+const COFFEE_UPGRADE_DESCRIPTIONS: PackedStringArray = [
+	"Coffee lasts longer",
+	"Coffee lasts even longer",
+	"Coffee stays good for ages",
+	"Click the mug on your desk to refill. No more walking",
+]
+const PEN_UPGRADE_NAMES: PackedStringArray = ["Fat cartridge", "Smooth nib", "Pen holder"]
+const PEN_UPGRADE_DESCRIPTIONS: PackedStringArray = [
+	"Pens hold twice the ink",
+	"Write much faster when tired",
+	"An empty pen is swapped for a spare by itself",
+]
+const STAMP_UPGRADE_NAMES: PackedStringArray = [
+	"Check and cross stamps", "Grade stamp", "Auto-stamp",
+]
+const STAMP_UPGRADE_DESCRIPTIONS: PackedStringArray = [
+	"Marking answers uses no ink",
+	"Writing the grade uses no ink",
+	"Stamps the grade from your marks (so a wrong mark means a wrong grade too)",
+]
+const HINT_OPEN_SHOP: String = "Click: open the upgrade catalog"
+const HUD_CAN_BUY: String = "You can afford an upgrade (see the catalog on your desk)"
+const END_STAT_UPGRADES: String = "Upgrades bought: %d"
+const END_STAT_POINTS_EARNED: String = "Points earned: %d"
+
 # --- End of the year ---
 const END_TITLE: String = "School's out!"
 const END_SUBTITLE: String = "That was the last test of the school year."
 const END_STAT_GRADED: String = "Tests graded: %d"
 const END_STAT_PERFECT: String = "Perfect tests: %d"
 const END_STAT_ACCURACY: String = "Accuracy: %d%%"
-const END_STAT_POINTS: String = "Points: %d"
 const END_STAT_COFFEE: String = "Cups of coffee: %d"
 const END_STAT_PENS: String = "Pens used up: %d"
 const END_STAT_TIME: String = "Time spent grading: %s"

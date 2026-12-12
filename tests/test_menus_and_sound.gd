@@ -102,3 +102,9 @@ func test_sounds_for_actions() -> void:
 	assert_eq(SoundSynth.sound_for_action(DeskState.Action.NONE), SoundSynth.Sound.NONE)
 	assert_eq(SoundSynth.sound_for_action(DeskState.Action.HANDS_FULL), SoundSynth.Sound.NONE,
 		"refusals are silent")
+
+
+func test_shop_screen_has_no_menu_buttons_stops_time_and_never_pauses() -> void:
+	assert_eq(MenuFlow.choices_for(MenuFlow.Screen.SHOP, true).size(), 0)
+	assert_false(MenuFlow.should_pause(MenuFlow.Screen.SHOP, false, false))
+	assert_false(MenuFlow.is_time_running(MenuFlow.Screen.SHOP, false, true))

@@ -3,11 +3,11 @@ extends RefCounted
 ## Which screen the game is on (title, playing, paused, year over), what each menu offers,
 ## and when time runs.
 
-enum Screen { PLAYING, TITLE, PAUSED, YEAR_OVER }
+enum Screen { PLAYING, TITLE, PAUSED, YEAR_OVER, SHOP }
 enum Choice { START, RESUME, NEW_YEAR, QUIT }
 
 
-## The buttons a menu screen offers, in order. `can_quit` is false on web, where a browser
+## The buttons a menu screen offers, in order. The shop has its own panel, so it gets none. `can_quit` is false on web, where a browser
 ## tab can't be closed from inside the game. Empty while playing.
 static func choices_for(screen: Screen, can_quit: bool) -> Array[Choice]:
 	var choices: Array[Choice] = []

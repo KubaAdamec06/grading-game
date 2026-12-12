@@ -22,4 +22,14 @@ Each milestone is small, tested, reviewed and committed on its own (see CLAUDE.m
    (tests graded, accuracy, coffees, pens).
 10. **Polish + exports** — main menu/pause, sounds, Web and Windows export presets.
 
-Later (after MVP): upgrades shop, colleague's advanced class event, bribes, ending scene.
+## After the MVP
+
+11. **Upgrades I** — an upgrade catalog on the desk to spend points; Coffee (slower drain,
+    bigger mug, thermos, desk coffee machine), Pens (more ink, faster writing, automatic
+    spare pen), Stamps (no ink for marks, no ink for grades, automatic grade).
+12. **Upgrades II** — Keys (key always at hand, see-through overlay) and Quick Maffs (hint
+    flash, highlight wrong answers, show the right answer).
+13. **Colleague's advanced class** — a few knocks per year; accept a stack of hard tests for a
+    big payout.
+14. **Bribes** — the odd test with something taped inside; a drawer that fills up.
+15. **Ending scene** — a short scene before the stats.
