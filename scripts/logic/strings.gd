@@ -2,7 +2,7 @@ class_name Strings
 extends RefCounted
 ## All player-facing text, in one place so it can be translated later.
 
-const HINT_LOOK: String = "Move the mouse to look around  ·  Esc frees the mouse"
+const HINT_LOOK: String = "Move the mouse to look around  ·  Space: stand up  ·  Esc frees the mouse"
 const HINT_CLICK_TO_LOOK: String = "Click to look around"
 const LABEL_UNGRADED: String = "To grade"
 const LABEL_GRADED: String = "Graded"
@@ -21,6 +21,11 @@ const HINT_CLOSE_DRAWER: String = "Click: close the drawer"
 const HINT_NEW_PEN: String = "Click: take a fresh pen"
 const HINT_PEN_FULL: String = "Your pen is still full of ink"
 const HINT_OUT_OF_INK: String = "Your pen is out of ink! Take a fresh one from the cup"
+const HINT_REFILL_COFFEE: String = "Click: refill your coffee"
+const HINT_COFFEE_FULL: String = "Your mug is already full"
+const HINT_COFFEE_LOW: String = "You need coffee! Space: stand up, then walk to the coffee machine"
+const HINT_WALK: String = "WASD: walk  ·  Space (next to your chair): sit down"
+const HINT_SIT: String = "Space: sit back down"
 const HINT_MARKING: String = "Mark each answer right or wrong  ·  Right-click or Esc: lower the test"
 
 # --- Marks ---
@@ -46,6 +51,10 @@ const KEY_NONE_OUT: String = "No answer key out.\nOpen the desk drawer and\ntake
 # --- Ink ---
 const INK_LABEL: String = "Ink"
 const OUT_OF_INK_NOTE: String = "Out of ink! Lower the test (right-click) and take a fresh pen from the cup."
+
+# --- Coffee ---
+const COFFEE_LABEL: String = "Coffee"
+const COFFEE_MACHINE_SIGN: String = "COFFEE"
 
 # --- Points ---
 const POINTS_FORMAT: String = "Points: %d"

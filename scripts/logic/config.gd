@@ -23,6 +23,16 @@ const INK_PER_GRADE: int = 1
 ## At or below this fraction the ink meter warns that the pen is running low.
 const PEN_INK_LOW_FRACTION: float = 0.2
 
+# --- Coffee ---
+## Coffee lost per second of play: a full mug lasts 1 / this seconds (4 minutes).
+const COFFEE_DRAIN_PER_SECOND: float = 1.0 / 240.0
+## At or below this level the teacher gets tired: blurry view, slower marking.
+const COFFEE_LOW_LEVEL: float = 0.3
+## Wait after each mark or grade when the mug is completely empty (scales with tiredness).
+const COFFEE_SLOW_WRITE_DELAY_MAX: float = 0.6
+## How strong the blur gets on an empty mug, in screen pixels.
+const COFFEE_BLUR_MAX_PIXELS: float = 6.0
+
 # --- Points ---
 ## A perfectly graded paper: every mark right and the right final grade.
 const POINTS_PERFECT_TEST: int = 10
@@ -69,6 +79,13 @@ const RESULT_SHOW_SECONDS: float = 3.0
 ## How far (metres) the drawer slides out, and how long that takes.
 const DRAWER_OPEN_DISTANCE: float = 0.25
 const DRAWER_SLIDE_SECONDS: float = 0.25
+
+# --- Walking ---
+const WALK_SPEED: float = 2.2
+## How close to the chair (metres) the teacher must be to sit back down.
+const SIT_DISTANCE: float = 0.9
+const SEATED_EYE_HEIGHT: float = 1.15
+const STANDING_EYE_HEIGHT: float = 1.6
 
 # --- Mouse look ---
 ## Radians of turn per pixel of mouse motion.

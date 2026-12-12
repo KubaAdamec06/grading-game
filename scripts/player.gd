@@ -1,7 +1,9 @@
-class_name SeatedPlayer
-extends Node3D
-## Seated first-person player: the body turns left/right (yaw), the camera tilts up/down (pitch).
-## Esc frees the mouse; a left click captures it again. Looking can be switched off (marking).
+class_name Teacher
+extends CharacterBody3D
+## The first-person teacher. Seated at the desk by default; can stand up and walk (WASD) to
+## the coffee machine and sit back down. The body turns left/right (yaw), the camera tilts
+## up/down (pitch). Esc frees the mouse; a left click captures it again. Looking can be
+## switched off while marking.
 
 @onready var _camera: Camera3D = $Camera
 
@@ -14,12 +16,14 @@ var _pitch_min: float = deg_to_rad(Config.LOOK_PITCH_MIN_DEG)
 var _pitch_max: float = deg_to_rad(Config.LOOK_PITCH_MAX_DEG)
 ## False while the player is busy with something else (marking a paper): no look, no capture.
 var _look_enabled: bool = true
+var _seated: bool = true
 
 
 func _ready() -> void:
 	_yaw = wrapf(rotation.y, -PI, PI)
 	_pitch = clampf(_camera.rotation.x, _pitch_min, _pitch_max)
 	_apply_look()
+	_set_eye_height()
 	_capture_mouse()
 
 
@@ -49,6 +53,40 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 
+func _physics_process(_delta: float) -> void:
+	var can_walk: bool = not _seated and _look_enabled \
+		and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	velocity = MoveMath.walk_velocity(_walk_input(), _yaw, Config.WALK_SPEED) if can_walk \
+		else Vector3.ZERO
+	if not _seated:
+		move_and_slide()
+
+
+## Stands up at `stand_position` (next to the chair). False if already standing.
+func stand_up(stand_position: Vector3) -> bool:
+	if not _seated:
+		return false
+	_seated = false
+	global_position = stand_position
+	_set_eye_height()
+	return true
+
+
+## Sits down at `seat_position`. False if already seated.
+func sit_down(seat_position: Vector3) -> bool:
+	if _seated:
+		return false
+	_seated = true
+	velocity = Vector3.ZERO
+	global_position = seat_position
+	_set_eye_height()
+	return true
+
+
+func is_seated() -> bool:
+	return _seated
+
+
 ## Turns looking on (captures the mouse) or off (frees it for clicking UI).
 func set_look_enabled(enabled: bool) -> void:
 	_look_enabled = enabled
@@ -65,6 +103,17 @@ func is_look_enabled() -> bool:
 func _apply_look() -> void:
 	rotation.y = _yaw
 	_camera.rotation.x = _pitch
+
+
+func _set_eye_height() -> void:
+	_camera.position.y = Config.SEATED_EYE_HEIGHT if _seated else Config.STANDING_EYE_HEIGHT
+
+
+## WASD as a 2D vector: x = right, y = back.
+static func _walk_input() -> Vector2:
+	return Vector2(
+		float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)),
+		float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W)))
 
 
 func _capture_mouse() -> void:

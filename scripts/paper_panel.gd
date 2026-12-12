@@ -100,13 +100,14 @@ func refresh(paper: StudentTest) -> void:
 
 
 ## Without enough ink, the Right/Wrong buttons (or the grade buttons) stop working and a
-## note says why.
-func set_ink(can_mark: bool, can_grade: bool) -> void:
+## note says why. While `busy` (a tired teacher still writing the last mark) every button
+## waits, without a note.
+func set_ink(can_mark: bool, can_grade: bool, busy: bool = false) -> void:
 	_ink_note.visible = not can_mark or not can_grade
 	for button in _right_buttons + _wrong_buttons:
-		button.disabled = not can_mark
+		button.disabled = not can_mark or busy
 	for button in _grade_buttons:
-		button.disabled = not can_grade
+		button.disabled = not can_grade or busy
 
 
 func is_out_of_ink_shown() -> bool:

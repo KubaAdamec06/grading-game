@@ -1,51 +1,71 @@
 extends Node3D
-## The desk scene: owns the desk state, handles clicks on the piles and marking, and keeps
-## the piles, the paper in hand and the HUD in sync.
+## The classroom scene: owns the desk state, handles clicks, marking, standing up and sitting
+## down, and keeps the 3D objects and the HUD in sync with the state.
 
 const INK_FILL_COLOR := Color(0.2, 0.35, 0.85)
 const LOW_INK_FILL_COLOR := Color(0.9, 0.25, 0.2)
+const COFFEE_FILL_COLOR := Color(0.55, 0.33, 0.15)
+const LOW_COFFEE_FILL_COLOR := Color(0.9, 0.25, 0.2)
+## Physics layer of things the crosshair can click (walls and furniture are on layer 2).
+const INTERACT_LAYER_MASK: int = 1
 
-@onready var _player: SeatedPlayer = $Player
+@onready var _player: Teacher = $Player
 @onready var _camera: Camera3D = $Player/Camera
+@onready var _seat_point: Marker3D = $SeatPoint
+@onready var _stand_point: Marker3D = $StandPoint
 @onready var _held_paper: HeldPaper = $Player/Camera/HeldPaper
 @onready var _paper_panel: PaperPanel = $HUD/PaperPanel
 @onready var _ungraded_pile: PaperPile = $Desk/UngradedPile
 @onready var _graded_pile: PaperPile = $Desk/GradedPile
-@onready var _ungraded_target: CollisionObject3D = $Desk/UngradedTarget
-@onready var _graded_target: CollisionObject3D = $Desk/GradedTarget
 @onready var _drawer: DeskDrawer = $Desk/Drawer
-@onready var _drawer_target: CollisionObject3D = $Desk/Drawer/Target
 @onready var _key_sheet: KeySheet = $Desk/KeySheet
 @onready var _ungraded_label: Label3D = $Desk/UngradedLabel
 @onready var _graded_label: Label3D = $Desk/GradedLabel
+@onready var _coffee_sign: Label3D = $Room/CoffeeCorner/Sign
+@onready var _blur: ColorRect = $Effects/Blur
 @onready var _hint: Label = $HUD/Root/Hint
 @onready var _crosshair: Control = $HUD/Root/Center/Crosshair
 @onready var _points_label: Label = $HUD/Root/Points
 @onready var _result_label: Label = $HUD/Root/Result
 @onready var _ink_label: Label = $HUD/Root/InkLabel
 @onready var _ink_bar: ProgressBar = $HUD/Root/InkBar
-@onready var _pen_cup_target: CollisionObject3D = $Desk/PenCup/Target
+@onready var _coffee_label: Label = $HUD/Root/CoffeeLabel
+@onready var _coffee_bar: ProgressBar = $HUD/Root/CoffeeBar
+## Which clickable body is which target.
+@onready var _targets: Dictionary = {
+	$Desk/UngradedTarget: DeskState.Target.UNGRADED_PILE,
+	$Desk/GradedTarget: DeskState.Target.GRADED_PILE,
+	$Desk/Drawer/Target: DeskState.Target.DRAWER,
+	$Desk/PenCup/Target: DeskState.Target.PEN_CUP,
+	$Room/CoffeeCorner/Target: DeskState.Target.COFFEE_MACHINE,
+}
 
 var _desk := DeskState.new(randi())
 ## What the crosshair points at, updated every physics frame.
 var _looked_at: DeskState.Target = DeskState.Target.NONE
 ## True while the paper is held up close for marking (mouse free, no looking around).
 var _marking: bool = false
-## The ink meter's fill; turns red when the pen runs low.
+## Meter fills; they turn red when running low.
 var _ink_fill := StyleBoxFlat.new()
+var _coffee_fill := StyleBoxFlat.new()
 ## Seconds the last result ("+10 points  ·  Perfect!") stays on screen.
 var _result_time_left: float = 0.0
+## Whether the marking buttons were waiting on a slow (tired) mark last frame.
+var _was_writing: bool = false
 
 
 func _ready() -> void:
 	_ungraded_label.text = Strings.LABEL_UNGRADED
 	_graded_label.text = Strings.LABEL_GRADED
+	_coffee_sign.text = Strings.COFFEE_MACHINE_SIGN
 	_paper_panel.mark_chosen.connect(_on_mark_chosen)
 	_paper_panel.grade_chosen.connect(_on_grade_chosen)
 	_result_label.visible = false
 	_ink_label.text = Strings.INK_LABEL
-	_ink_fill.bg_color = INK_FILL_COLOR
+	_coffee_label.text = Strings.COFFEE_LABEL
 	_ink_bar.add_theme_stylebox_override("fill", _ink_fill)
+	_coffee_bar.add_theme_stylebox_override("fill", _coffee_fill)
+	(_blur.material as ShaderMaterial).set_shader_parameter("max_pixels", Config.COFFEE_BLUR_MAX_PIXELS)
 	_refresh()
 	_update_hud()
 
@@ -55,10 +75,16 @@ func _physics_process(_delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	# Time stands still while the mouse is freed with Esc (the closest thing to a pause menu).
+	var paused: bool = not _marking and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED
+	_desk.tick(delta, paused)
 	if _result_time_left > 0.0:
 		_result_time_left -= delta
 		if _result_time_left <= 0.0:
 			_result_label.visible = false
+	if _marking and _desk.is_writing() != _was_writing:
+		_update_panel_buttons()
+	_update_coffee()
 	# The target and the mouse capture (alt-tab, browser) can change any frame.
 	_update_hud()
 
@@ -77,6 +103,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif _is_press(event, MOUSE_BUTTON_RIGHT):
 		start_marking()
+		get_viewport().set_input_as_handled()
+	elif _is_key_press(event, KEY_SPACE):
+		toggle_standing()
 		get_viewport().set_input_as_handled()
 
 
@@ -114,6 +143,18 @@ func stop_marking() -> void:
 	_refresh()
 
 
+## Seated: stand up next to the chair. Standing: sit down, if close enough to the chair.
+## Returns true if the teacher stood up or sat down. Not while marking.
+func toggle_standing() -> bool:
+	if _marking:
+		return false
+	if _player.is_seated():
+		return _player.stand_up(_stand_point.global_position)
+	if not _is_near_chair():
+		return false
+	return _player.sit_down(_seat_point.global_position)
+
+
 func is_marking() -> bool:
 	return _marking
 
@@ -149,20 +190,39 @@ func _refresh() -> void:
 	_held_paper.show_paper(null if _marking else _desk.held_paper)
 	_paper_panel.visible = _marking
 	if _marking:
-		_paper_panel.set_ink(_desk.has_ink_to_mark(), _desk.has_ink_to_grade())
+		_update_panel_buttons()
 	_ink_bar.value = _desk.pen.fraction()
 	_ink_fill.bg_color = LOW_INK_FILL_COLOR if _desk.pen.is_low() else INK_FILL_COLOR
 	_points_label.text = "%s\n%s" % [Strings.POINTS_FORMAT % _desk.points,
 		Strings.GRADED_COUNT_FORMAT % [_desk.pile.graded, _desk.pile.total]]
+	_update_coffee()
+
+
+func _update_panel_buttons() -> void:
+	_was_writing = _desk.is_writing()
+	_paper_panel.set_ink(_desk.has_ink_to_mark(), _desk.has_ink_to_grade(), _was_writing)
+
+
+func _update_coffee() -> void:
+	_coffee_bar.value = _desk.coffee.level
+	_coffee_fill.bg_color = LOW_COFFEE_FILL_COLOR if _desk.coffee.is_low() else COFFEE_FILL_COLOR
+	var blur: float = _desk.coffee.tiredness()
+	_blur.visible = blur > 0.0
+	(_blur.material as ShaderMaterial).set_shader_parameter("amount", blur)
 
 
 func _update_hud() -> void:
 	var captured: bool = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	_crosshair.visible = captured and not _marking
 	var text: String = TextFormat.hint_for(_desk.action_for(_looked_at), captured,
-		_desk.is_holding(), _marking, _desk.is_out_of_ink())
+		_desk.is_holding(), _marking, _desk.is_out_of_ink(), _desk.coffee.is_low(),
+		not _player.is_seated(), _is_near_chair())
 	if _hint.text != text:
 		_hint.text = text
+
+
+func _is_near_chair() -> bool:
+	return MoveMath.can_sit(_player.global_position, _seat_point.global_position, Config.SIT_DISTANCE)
 
 
 static func _is_press(event: InputEvent, button_index: MouseButton) -> bool:
@@ -170,20 +230,17 @@ static func _is_press(event: InputEvent, button_index: MouseButton) -> bool:
 	return button != null and button.pressed and button.button_index == button_index
 
 
+static func _is_key_press(event: InputEvent, key: Key) -> bool:
+	var key_event := event as InputEventKey
+	return key_event != null and key_event.pressed and not key_event.echo \
+		and key_event.physical_keycode == key
+
+
 func _target_under_crosshair() -> DeskState.Target:
 	var from: Vector3 = _camera.global_position
 	var to: Vector3 = from - _camera.global_basis.z * Config.INTERACT_REACH
-	var query := PhysicsRayQueryParameters3D.create(from, to)
+	var query := PhysicsRayQueryParameters3D.create(from, to, INTERACT_LAYER_MASK, [_player.get_rid()])
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
 		return DeskState.Target.NONE
-	var collider: Object = hit["collider"]
-	if collider == _ungraded_target:
-		return DeskState.Target.UNGRADED_PILE
-	if collider == _graded_target:
-		return DeskState.Target.GRADED_PILE
-	if collider == _drawer_target:
-		return DeskState.Target.DRAWER
-	if collider == _pen_cup_target:
-		return DeskState.Target.PEN_CUP
-	return DeskState.Target.NONE
+	return _targets.get(hit["collider"], DeskState.Target.NONE)

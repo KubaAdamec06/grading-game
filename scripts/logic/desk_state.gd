@@ -3,11 +3,11 @@ extends RefCounted
 ## The teacher's desk: the piles, the paper in hand, and what clicking on things does.
 
 ## What the player is looking at.
-enum Target { NONE, UNGRADED_PILE, GRADED_PILE, DRAWER, PEN_CUP }
+enum Target { NONE, UNGRADED_PILE, GRADED_PILE, DRAWER, PEN_CUP, COFFEE_MACHINE }
 ## What a click would do (also picks the hint text).
 enum Action {
 	NONE, PICK_UP, PUT_DOWN, HANDS_FULL, PILE_EMPTY, NOTHING_IN_HAND, NOT_FINISHED,
-	OPEN_DRAWER, TAKE_KEY, CLOSE_DRAWER, NEW_PEN, PEN_FULL,
+	OPEN_DRAWER, TAKE_KEY, CLOSE_DRAWER, NEW_PEN, PEN_FULL, REFILL_COFFEE, COFFEE_FULL,
 }
 
 var pile: PileState
@@ -28,6 +28,12 @@ var key_on_desk: int = StudentTest.NO_KEY
 var pen := InkPen.new()
 ## Fresh pens taken from the cup (for the end-of-year stats).
 var pens_used: int = 0
+## How awake the teacher is.
+var coffee := CoffeeMeter.new()
+## Mugs refilled at the machine (for the end-of-year stats).
+var cups_drunk: int = 0
+## Seconds until the teacher can write the next mark or grade (longer when tired).
+var write_cooldown: float = 0.0
 
 
 func _init(game_seed: int, total_tests: int = Config.PILE_SIZE) -> void:
@@ -60,7 +66,23 @@ func action_for(target: Target) -> Action:
 			return Action.CLOSE_DRAWER
 		Target.PEN_CUP:
 			return Action.PEN_FULL if pen.is_full() else Action.NEW_PEN
+		Target.COFFEE_MACHINE:
+			return Action.COFFEE_FULL if coffee.is_full() else Action.REFILL_COFFEE
 	return Action.NONE
+
+
+## Advances time by `seconds`: the coffee drains and the wait between marks runs down.
+## Nothing happens while `paused`.
+func tick(seconds: float, paused: bool) -> void:
+	if paused or seconds <= 0.0:
+		return
+	coffee.drain(seconds)
+	write_cooldown = maxf(write_cooldown - seconds, 0.0)
+
+
+## True while the teacher is still finishing the last mark (tired teachers are slow).
+func is_writing() -> bool:
+	return write_cooldown > 0.0
 
 
 ## The answer key lying on the desk (one letter per question), or empty if none is out.
@@ -80,25 +102,27 @@ func _needs_key() -> bool:
 
 ## Marks question `index` of the paper in hand, using ink. Returns false (no change, no ink
 ## used) if the hand is empty, the pen is too dry, or the mark isn't accepted
-## (see StudentTest.set_mark).
+## (see StudentTest.set_mark). Also refused while the last mark is still being written.
 func mark(index: int, new_mark: Question.Mark) -> bool:
-	if not is_holding() or not pen.can_write(Config.INK_PER_MARK):
+	if not is_holding() or is_writing() or not pen.can_write(Config.INK_PER_MARK):
 		return false
 	if not held_paper.set_mark(index, new_mark):
 		return false
 	pen.use(Config.INK_PER_MARK)
+	write_cooldown = coffee.write_delay()
 	return true
 
 
 ## Writes the final grade on the paper in hand, using ink. Returns false (no change, no ink
 ## used) if the hand is empty, the pen is too dry, or the grade isn't accepted
-## (see StudentTest.set_grade).
+## (see StudentTest.set_grade). Also refused while the last mark is still being written.
 func write_grade(grade: int) -> bool:
-	if not is_holding() or not pen.can_write(Config.INK_PER_GRADE):
+	if not is_holding() or is_writing() or not pen.can_write(Config.INK_PER_GRADE):
 		return false
 	if not held_paper.set_grade(grade):
 		return false
 	pen.use(Config.INK_PER_GRADE)
+	write_cooldown = coffee.write_delay()
 	return true
 
 
@@ -148,4 +172,8 @@ func interact(target: Target) -> Action:
 			pen = InkPen.new()
 			pens_used += 1
 			return Action.NEW_PEN
+		Action.REFILL_COFFEE:
+			coffee.refill()
+			cups_drunk += 1
+			return Action.REFILL_COFFEE
 	return Action.NONE

@@ -79,7 +79,7 @@ func test_marking_shows_the_panel_and_marks_the_paper() -> void:
 	var hand: HeldPaper = main.get_node("Player/Camera/HeldPaper")
 	var text: Label3D = main.get_node("Player/Camera/HeldPaper/Text")
 	var panel: PaperPanel = main.get_node("HUD/PaperPanel")
-	var player: SeatedPlayer = main.get_node("Player")
+	var player: Teacher = main.get_node("Player")
 
 	assert_false(main.start_marking(), "nothing to mark with empty hands")
 	main.interact(DeskState.Target.UNGRADED_PILE)
@@ -241,3 +241,101 @@ func test_drawer_keys_only_show_when_open() -> void:
 	main.interact(DeskState.Target.DRAWER)
 	await wait_seconds(Config.DRAWER_SLIDE_SECONDS + 0.1)
 	assert_false(keys.visible, "hidden once the drawer has slid shut")
+
+
+func test_stand_up_walk_and_sit_down() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var player: Teacher = main.get_node("Player")
+	var camera: Camera3D = main.get_node("Player/Camera")
+	var seat: Marker3D = main.get_node("SeatPoint")
+	var stand: Marker3D = main.get_node("StandPoint")
+	assert_true(player.is_seated())
+	assert_almost_eq(camera.position.y, Config.SEATED_EYE_HEIGHT, 0.0001)
+
+	assert_true(main.toggle_standing())
+	assert_false(player.is_seated())
+	assert_almost_eq(player.global_position.distance_to(stand.global_position), 0.0, 0.0001)
+	assert_almost_eq(camera.position.y, Config.STANDING_EYE_HEIGHT, 0.0001)
+
+	player.global_position = seat.global_position + Vector3(3, 0, 0)
+	assert_false(main.toggle_standing(), "too far from the chair to sit")
+	assert_false(player.is_seated())
+
+	player.global_position = seat.global_position + Vector3(0.5, 0, 0)
+	assert_true(main.toggle_standing())
+	assert_true(player.is_seated())
+	assert_almost_eq(player.global_position.distance_to(seat.global_position), 0.0, 0.0001)
+	assert_almost_eq(camera.position.y, Config.SEATED_EYE_HEIGHT, 0.0001)
+
+
+func test_cannot_stand_up_while_marking() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	main.interact(DeskState.Target.UNGRADED_PILE)
+	main.start_marking()
+	assert_false(main.toggle_standing())
+	assert_true(main.get_node("Player").is_seated())
+
+
+func test_walls_stop_the_teacher() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var player: Teacher = main.get_node("Player")
+	main.toggle_standing()
+	await wait_physics_frames(2)
+	player.global_position = Vector3(2.0, 0, 1.5)
+	await wait_physics_frames(2)
+	player.velocity = Vector3(5, 0, 0)
+	for i in 60:
+		player.move_and_slide()
+	assert_lt(player.global_position.x, 3.0, "the right wall is at x = 3")
+
+
+func test_coffee_machine_is_clickable_and_refills() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var player: Teacher = main.get_node("Player")
+	var camera: Camera3D = main.get_node("Player/Camera")
+	var machine: Node3D = main.get_node("Room/CoffeeCorner/Target")
+	var desk: DeskState = main.desk_state()
+	main.toggle_standing()
+	player.global_position = machine.global_position + Vector3(-1.0, 0, 0)
+	player.global_position.y = 0.0
+	await wait_physics_frames(2)
+	camera.look_at(machine.global_position)
+	await wait_physics_frames(2)
+	assert_eq(main.get("_looked_at"), DeskState.Target.COFFEE_MACHINE)
+	desk.coffee.level = 0.1
+	assert_eq(main.interact(DeskState.Target.COFFEE_MACHINE), DeskState.Action.REFILL_COFFEE)
+	assert_true(desk.coffee.is_full())
+
+
+func test_desk_body_does_not_block_clicking_the_drawer() -> void:
+	# Walls and furniture are on a different physics layer than the clickable targets.
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var camera: Camera3D = main.get_node("Player/Camera")
+	var target: Node3D = main.get_node("Desk/Drawer/Target")
+	await wait_physics_frames(2)
+	camera.look_at(target.global_position + Vector3(0, 0, 0.2))
+	await wait_physics_frames(2)
+	assert_eq(main.get("_looked_at"), DeskState.Target.DRAWER)
+
+
+func test_low_coffee_blurs_the_view() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var blur: ColorRect = main.get_node("Effects/Blur")
+	var desk: DeskState = main.desk_state()
+	await wait_process_frames(1)
+	assert_false(blur.visible)
+	desk.coffee.level = 0.0
+	await wait_process_frames(1)
+	assert_true(blur.visible)
+	assert_eq((blur.material as ShaderMaterial).get_shader_parameter("amount"), 1.0)
+
+
+func test_standing_up_does_not_put_the_teacher_inside_furniture() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var player: Teacher = main.get_node("Player")
+	main.toggle_standing()
+	await wait_physics_frames(2)
+	assert_false(player.test_move(player.global_transform, Vector3(0, 0, 0.01)),
+		"free to step back from the desk")
+	assert_false(player.test_move(player.global_transform, Vector3(0.01, 0, 0)),
+		"free to step sideways")
