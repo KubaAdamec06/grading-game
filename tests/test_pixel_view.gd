@@ -3,10 +3,10 @@ extends GutTest
 const MAIN_SCENE: PackedScene = preload("res://scenes/main.tscn")
 
 
-func test_pixel_scale_is_whole_and_keeps_about_240_rows() -> void:
-	assert_eq(PixelView.pixel_scale_for(Vector2i(1280, 720)), 3)
-	assert_eq(PixelView.pixel_scale_for(Vector2i(1920, 1080)), 4)
-	assert_eq(PixelView.pixel_scale_for(Vector2i(2560, 1440)), 6)
+func test_pixel_scale_is_whole_and_keeps_enough_rows() -> void:
+	assert_eq(PixelView.pixel_scale_for(Vector2i(1280, 720)), 2)
+	assert_eq(PixelView.pixel_scale_for(Vector2i(1920, 1080)), 3)
+	assert_eq(PixelView.pixel_scale_for(Vector2i(2560, 1440)), 4)
 	assert_eq(PixelView.pixel_scale_for(Vector2i(100, 50)), 1, "never zero")
 
 

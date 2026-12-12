@@ -312,7 +312,8 @@ pixel_size = 0.002
 alpha_cut = 1
 modulate = Color(0.45, 0.25, 0.1, 1)
 font_size = 48
-outline_size = 0
+outline_modulate = Color(0.45, 0.25, 0.1, 1)
+outline_size = 4
 
 [node name="Body" type="StaticBody3D" parent="Room/CoffeeCorner" unique_id=1123764423]
 collision_layer = 2
@@ -383,7 +384,8 @@ pixel_size = 0.001
 alpha_cut = 1
 modulate = Color(0.15, 0.1, 0.05, 1)
 font_size = 48
-outline_size = 0
+outline_modulate = Color(0.15, 0.1, 0.05, 1)
+outline_size = 4
 
 [node name="AdvancedPile" type="Node3D" parent="Desk" unique_id=507560321]
 transform = Transform3D(0.9800666, 0, -0.19866933, 0, 1, 0, 0.19866933, 0, 0.9800666, 0.2, 0.75, -0.2)
@@ -398,7 +400,8 @@ pixel_size = 0.001
 alpha_cut = 1
 modulate = Color(0.55, 0.1, 0.1, 1)
 font_size = 40
-outline_size = 0
+outline_modulate = Color(0.55, 0.1, 0.1, 1)
+outline_size = 4
 
 [node name="AdvancedTarget" type="StaticBody3D" parent="Desk" unique_id=1234788166]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0.8, -0.2)
@@ -413,7 +416,8 @@ pixel_size = 0.001
 alpha_cut = 1
 modulate = Color(0.15, 0.1, 0.05, 1)
 font_size = 48
-outline_size = 0
+outline_modulate = Color(0.15, 0.1, 0.05, 1)
+outline_size = 4
 
 [node name="UngradedTarget" type="StaticBody3D" parent="Desk" unique_id=1039674332]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.42, 0.9, -0.04)

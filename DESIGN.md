@@ -10,7 +10,7 @@ A relaxed first-person incremental game: you are a teacher at a desk, grading a 
 - **Progression:** points from accurate grading buy upgrades that make grading faster and easier
 - **Structure:** one continuous run, no prestige, with a clear finish line
 - **Engine:** Godot 4, exported to web (itch.io) and Windows
-- **Art style:** pixel art. The 3D room is rendered at a low resolution and scaled up with sharp pixels and a small colour palette; UI text is crisp and unsmoothed
+- **Art style:** pixel art. The 3D room is rendered at a low resolution (about 360 rows) and scaled up with sharp pixels and a small colour palette; UI text stays smooth so it is easy to read
 
 ## Core loop
 

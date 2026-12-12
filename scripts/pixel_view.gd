@@ -6,8 +6,8 @@ extends CanvasLayer
 ## physics, raycasts and the HUD are unchanged.
 
 ## At least this many rows of world pixels, whatever the window size. Each world pixel is a whole
-## number of screen pixels wide (so nothing shimmers): 3 at 720p, 4 at 1080p, 6 at 1440p.
-const TARGET_ROWS: int = 240
+## number of screen pixels wide (so nothing shimmers): 2 at 720p, 3 at 1080p, 4 at 1440p.
+const TARGET_ROWS: int = 360
 ## Colour steps per channel and dither strength for the palette shader.
 const COLOR_LEVELS: float = 8.0
 const DITHER_STRENGTH: float = 0.3
