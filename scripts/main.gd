@@ -1,9 +1,11 @@
 extends Node3D
-## The desk scene: owns the desk state, handles clicks on the piles, and keeps the piles,
-## the paper in hand and the HUD in sync.
+## The desk scene: owns the desk state, handles clicks on the piles and marking, and keeps
+## the piles, the paper in hand and the HUD in sync.
 
+@onready var _player: SeatedPlayer = $Player
 @onready var _camera: Camera3D = $Player/Camera
 @onready var _held_paper: HeldPaper = $Player/Camera/HeldPaper
+@onready var _paper_panel: PaperPanel = $HUD/PaperPanel
 @onready var _ungraded_pile: PaperPile = $Desk/UngradedPile
 @onready var _graded_pile: PaperPile = $Desk/GradedPile
 @onready var _ungraded_target: CollisionObject3D = $Desk/UngradedTarget
@@ -16,17 +18,20 @@ extends Node3D
 var _desk := DeskState.new(randi())
 ## What the crosshair points at, updated every physics frame.
 var _looked_at: DeskState.Target = DeskState.Target.NONE
+## True while the paper is held up close for marking (mouse free, no looking around).
+var _marking: bool = false
 
 
 func _ready() -> void:
 	_ungraded_label.text = Strings.LABEL_UNGRADED
 	_graded_label.text = Strings.LABEL_GRADED
+	_paper_panel.mark_chosen.connect(_on_mark_chosen)
 	_refresh()
 	_update_hud()
 
 
 func _physics_process(_delta: float) -> void:
-	_looked_at = _target_under_crosshair()
+	_looked_at = DeskState.Target.NONE if _marking else _target_under_crosshair()
 
 
 func _process(_delta: float) -> void:
@@ -35,40 +40,87 @@ func _process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _marking:
+		if event.is_action_pressed("ui_cancel") or _is_press(event, MOUSE_BUTTON_RIGHT):
+			stop_marking()
+			get_viewport().set_input_as_handled()
+		return
 	# A click while the mouse is free only recaptures it (handled by the player).
 	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
-	if event is InputEventMouseButton:
-		var button := event as InputEventMouseButton
-		if button.pressed and button.button_index == MOUSE_BUTTON_LEFT:
-			interact(_looked_at)
-			get_viewport().set_input_as_handled()
+	if _is_press(event, MOUSE_BUTTON_LEFT):
+		interact(_looked_at)
+		get_viewport().set_input_as_handled()
+	elif _is_press(event, MOUSE_BUTTON_RIGHT):
+		start_marking()
+		get_viewport().set_input_as_handled()
 
 
 ## Clicks on `target`. Returns what happened. Public so tests can drive the scene.
 func interact(target: DeskState.Target) -> DeskState.Action:
+	if _marking:
+		return DeskState.Action.NONE
 	var done: DeskState.Action = _desk.interact(target)
 	if done != DeskState.Action.NONE:
 		_refresh()
 	return done
 
 
+## Holds the paper up close and frees the mouse for the mark buttons. False if the hand is empty.
+func start_marking() -> bool:
+	if _marking or not _desk.is_holding():
+		return false
+	_marking = true
+	_looked_at = DeskState.Target.NONE
+	_player.set_look_enabled(false)
+	_paper_panel.show_paper(_desk.held_paper)
+	_refresh()
+	return true
+
+
+## Lowers the paper again and goes back to looking around.
+func stop_marking() -> void:
+	if not _marking:
+		return
+	_marking = false
+	_player.set_look_enabled(true)
+	_refresh()
+
+
+func is_marking() -> bool:
+	return _marking
+
+
 func desk_state() -> DeskState:
 	return _desk
+
+
+func _on_mark_chosen(index: int, mark: Question.Mark) -> void:
+	if _marking and _desk.mark(index, mark):
+		_paper_panel.refresh_marks(_desk.held_paper)
+		_refresh()
 
 
 func _refresh() -> void:
 	_ungraded_pile.set_count(_desk.pile.ungraded, _desk.pile.total)
 	_graded_pile.set_count(_desk.pile.graded, _desk.pile.total)
-	_held_paper.show_paper(_desk.held_paper)
+	# While marking, the paper is shown up close in the panel instead of in the hand.
+	_held_paper.show_paper(null if _marking else _desk.held_paper)
+	_paper_panel.visible = _marking
 
 
 func _update_hud() -> void:
 	var captured: bool = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
-	_crosshair.visible = captured
-	var text: String = TextFormat.hint_for(_desk.action_for(_looked_at), captured)
+	_crosshair.visible = captured and not _marking
+	var text: String = TextFormat.hint_for(_desk.action_for(_looked_at), captured,
+		_desk.is_holding(), _marking)
 	if _hint.text != text:
 		_hint.text = text
+
+
+static func _is_press(event: InputEvent, button_index: MouseButton) -> bool:
+	var button := event as InputEventMouseButton
+	return button != null and button.pressed and button.button_index == button_index
 
 
 func _target_under_crosshair() -> DeskState.Target:

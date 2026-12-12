@@ -71,3 +71,50 @@ func test_crosshair_finds_the_piles() -> void:
 	camera.look_at(camera.global_position + Vector3(0, 1, -1))
 	await wait_physics_frames(2)
 	assert_eq(main.get("_looked_at"), DeskState.Target.NONE)
+
+
+func test_marking_shows_the_panel_and_marks_the_paper() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var hand: HeldPaper = main.get_node("Player/Camera/HeldPaper")
+	var text: Label3D = main.get_node("Player/Camera/HeldPaper/Text")
+	var panel: PaperPanel = main.get_node("HUD/PaperPanel")
+	var player: SeatedPlayer = main.get_node("Player")
+
+	assert_false(main.start_marking(), "nothing to mark with empty hands")
+	main.interact(DeskState.Target.UNGRADED_PILE)
+	assert_true(main.start_marking())
+	assert_true(main.is_marking())
+	assert_true(panel.visible)
+	assert_false(hand.visible, "the paper is shown up close instead")
+	assert_false(player.is_look_enabled())
+
+	panel.press(0, Question.Mark.CHECK)
+	panel.press(1, Question.Mark.CROSS)
+	var paper: StudentTest = main.desk_state().held_paper
+	assert_eq(paper.questions[0].mark, Question.Mark.CHECK)
+	assert_eq(paper.questions[1].mark, Question.Mark.CROSS)
+	assert_eq(panel.mark_text(0), Strings.MARK_CHECK)
+	assert_eq(panel.mark_text(1), Strings.MARK_CROSS)
+	assert_eq(panel.mark_text(2), "")
+
+	assert_eq(main.interact(DeskState.Target.GRADED_PILE), DeskState.Action.NONE, "can't file while marking")
+
+	main.stop_marking()
+	assert_false(main.is_marking())
+	assert_false(panel.visible)
+	assert_true(hand.visible)
+	assert_true(player.is_look_enabled())
+	assert_eq(text.text, TextFormat.paper_body(paper), "marks show on the paper in hand")
+
+
+func test_new_paper_gets_fresh_panel_rows() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var panel: PaperPanel = main.get_node("HUD/PaperPanel")
+	main.interact(DeskState.Target.UNGRADED_PILE)
+	main.start_marking()
+	panel.press(0, Question.Mark.CROSS)
+	main.stop_marking()
+	main.interact(DeskState.Target.GRADED_PILE)
+	main.interact(DeskState.Target.UNGRADED_PILE)
+	main.start_marking()
+	assert_eq(panel.mark_text(0), "", "the next paper starts unmarked")

@@ -36,6 +36,14 @@ func action_for(target: Target) -> Action:
 	return Action.NONE
 
 
+## Marks question `index` of the paper in hand. Returns false (no change) if the hand is
+## empty or the mark isn't accepted (see StudentTest.set_mark).
+func mark(index: int, new_mark: Question.Mark) -> bool:
+	if not is_holding():
+		return false
+	return held_paper.set_mark(index, new_mark)
+
+
 ## Clicks on `target`. Returns the action that actually happened (PICK_UP, PUT_DOWN or NONE).
 func interact(target: Target) -> Action:
 	match action_for(target):

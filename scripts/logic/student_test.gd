@@ -29,3 +29,35 @@ func correct_count() -> int:
 		if question.is_student_correct():
 			count += 1
 	return count
+
+
+## Puts the teacher's mark on question `index`. Returns false (no change) for a bad index,
+## Mark.NONE, or the same mark again.
+func set_mark(index: int, new_mark: Question.Mark) -> bool:
+	if index < 0 or index >= questions.size() or new_mark == Question.Mark.NONE:
+		return false
+	if questions[index].mark == new_mark:
+		return false
+	questions[index].mark = new_mark
+	return true
+
+
+func marked_count() -> int:
+	var count: int = 0
+	for question in questions:
+		if question.is_marked():
+			count += 1
+	return count
+
+
+func is_fully_marked() -> bool:
+	return marked_count() == questions.size()
+
+
+## Marked questions where the teacher's mark is wrong (unmarked ones don't count).
+func wrong_mark_count() -> int:
+	var count: int = 0
+	for question in questions:
+		if question.is_marked() and not question.is_mark_right():
+			count += 1
+	return count
