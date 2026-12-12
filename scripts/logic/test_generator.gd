@@ -14,6 +14,8 @@ const KEY_SEED_SALT: int = -7919
 ## Keeps advanced tests apart from the normal pile's random numbers.
 const ADVANCED_SEED_SALT: int = 104729
 const PERCENT_DIVISOR: int = 100
+## Keeps bribes apart from the papers' own random numbers (so adding them changed no paper).
+const BRIBE_SEED_SALT: int = 15485863
 ## How many tiers below the hardest unlocked one can still show up on a paper.
 const TIER_MIX_WIDTH: int = 1
 const FIRST_LETTER_CODE: int = 65  # "A"
@@ -67,9 +69,23 @@ func generate(index: int) -> StudentTest:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = mix_seed(_seed, index)
 	var student_name: String = Strings.STUDENT_NAMES[rng.randi_range(0, Strings.STUDENT_NAMES.size() - 1)]
+	var test: StudentTest
 	if kind_for_index(index) == StudentTest.Kind.MATH:
-		return _generate_math(rng, student_name, progress_for_index(index, _total))
-	return _generate_quiz(rng, student_name)
+		test = _generate_math(rng, student_name, progress_for_index(index, _total))
+	else:
+		test = _generate_quiz(rng, student_name)
+	test.bribe = bribe_for_index(index)
+	return test
+
+
+## What is taped inside paper `index` of the pile (Strings.BRIBE_ITEMS index), or
+## StudentTest.NO_BRIBE. Uses its own random numbers, so the paper itself is unchanged.
+func bribe_for_index(index: int) -> int:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = mix_seed(_seed + BRIBE_SEED_SALT, index)
+	if rng.randf() >= Config.BRIBE_CHANCE:
+		return StudentTest.NO_BRIBE
+	return rng.randi_range(0, Strings.BRIBE_ITEMS.size() - 1)
 
 
 ## Test `index` of the advanced stack the colleague brings on visit `visit` (0-based).

@@ -23,6 +23,7 @@ const HUD_LINE_GAP: float = 8.0
 @onready var _advanced_label: Label3D = $Desk/AdvancedLabel
 @onready var _advanced_shape: CollisionShape3D = $Desk/AdvancedTarget/Shape
 @onready var _drawer: DeskDrawer = $Desk/Drawer
+@onready var _stash: BribeStash = $Desk/Drawer/Stash
 @onready var _key_sheet: KeySheet = $Desk/KeySheet
 @onready var _ungraded_label: Label3D = $Desk/UngradedLabel
 @onready var _graded_label: Label3D = $Desk/GradedLabel
@@ -80,6 +81,7 @@ func _ready() -> void:
 	_shop.close_pressed.connect(close_shop)
 	_paper_panel.mark_chosen.connect(_on_mark_chosen)
 	_paper_panel.grade_chosen.connect(_on_grade_chosen)
+	_paper_panel.pocket_pressed.connect(_on_pocket_pressed)
 	_result_label.visible = false
 	_ink_label.text = Strings.INK_LABEL
 	_coffee_label.text = Strings.COFFEE_LABEL
@@ -174,8 +176,18 @@ func start_marking() -> bool:
 	_player.set_look_enabled(false)
 	_paper_panel.show_paper(_desk.held_paper, TextFormat.marking_key_text(_desk.held_paper,
 		_desk.marking_key_id(), _desk.marking_key_letters()), _desk.marking_hint())
+	_paper_panel.show_bribe(TextFormat.bribe_text(_desk.held_paper), _desk.held_paper.bribe_pocketed)
 	_refresh()
 	return true
+
+
+## "Pocket it": the bribe goes into the desk drawer.
+func _on_pocket_pressed() -> void:
+	if not _desk.pocket_bribe():
+		return
+	_sounds.play(SoundSynth.Sound.POCKET)
+	_paper_panel.show_bribe(TextFormat.bribe_text(_desk.held_paper), true)
+	_refresh()
 
 
 ## Lowers the paper again and goes back to looking around.
@@ -342,6 +354,7 @@ func _refresh() -> void:
 	if stack_left > 0:
 		_advanced_pile.set_count(stack_left, _desk.colleague.stack_total)
 	_drawer.set_open(_desk.drawer_open)
+	_stash.set_items(_desk.bribe_stash)
 	# With the key clipboard, the quiz's own key lies on the desk.
 	_key_sheet.show_key(TextFormat.key_body(_desk.marking_key_id(), _desk.marking_key_letters()))
 	# While marking, the paper is shown up close in the panel instead of in the hand.
@@ -383,7 +396,7 @@ func _update_hud() -> void:
 	_crosshair.visible = captured and not _marking
 	var text: String = TextFormat.hint_for(_desk.action_for(_looked_at), captured,
 		_desk.is_holding(), _marking, _desk.is_out_of_ink(), _desk.coffee.is_low(),
-		not _player.is_seated(), _is_near_chair())
+		not _player.is_seated(), _is_near_chair(), _desk.has_unpocketed_bribe())
 	if _hint.text != text:
 		_hint.text = text
 

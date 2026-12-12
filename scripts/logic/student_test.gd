@@ -8,6 +8,8 @@ enum Kind { MATH, QUIZ }
 const NO_KEY: int = -1
 ## No final grade written yet.
 const NO_GRADE: int = -1
+## `bribe` when nothing is taped inside.
+const NO_BRIBE: int = -1
 
 var kind: Kind
 var title: String
@@ -19,6 +21,10 @@ var key_id: int = NO_KEY
 var written_grade: int = NO_GRADE
 ## A test from the colleague's advanced class: worth more, mistakes cost more.
 var is_advanced: bool = false
+## What is taped inside (an index into Strings.BRIBE_ITEMS), or NO_BRIBE. No effect on grading.
+var bribe: int = NO_BRIBE
+## True once the teacher put the bribe in the desk drawer.
+var bribe_pocketed: bool = false
 
 
 func _init(test_kind: Kind, test_title: String, name_of_student: String, test_key_id: int = NO_KEY) -> void:

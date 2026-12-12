@@ -150,6 +150,12 @@ const ADV_DERIVATIVE_A_MIN: int = 2
 const ADV_DERIVATIVE_A_MAX: int = 6
 const ADV_DERIVATIVE_X_MAX: int = 5
 
+# --- Bribes ---
+## Chance that a test in the pile has something taped inside (about 20 a year).
+const BRIBE_CHANCE: float = 0.04
+## How many pocketed bribes the drawer shows (more still count, they just pile up unseen).
+const BRIBE_STASH_MAX_VISIBLE: int = 32
+
 # --- Sound ---
 const SOUND_MIX_RATE: int = 22050
 const SOUND_VOLUME_DB: float = -6.0

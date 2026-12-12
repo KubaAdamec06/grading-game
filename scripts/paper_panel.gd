@@ -6,6 +6,7 @@ extends CenterContainer
 
 signal mark_chosen(index: int, mark: Question.Mark)
 signal grade_chosen(grade: int)
+signal pocket_pressed
 
 const PAPER_COLOR := Color(0.97, 0.96, 0.91)
 const KEY_PAPER_COLOR := Color(0.98, 0.93, 0.6)
@@ -33,6 +34,13 @@ const FIRST_QUESTION_ROW: int = 3
 const FONT_COLOR: StringName = &"font_color"
 ## Room for "(right: 12)" on every row, so the buttons line up whether it shows or not.
 const HINT_ANSWER_MIN_WIDTH: float = 130.0
+## The sticky note with a bribe taped to it.
+const BRIBE_NOTE_COLOR := Color(1.0, 0.78, 0.85)
+const BRIBE_INK_COLOR := Color(0.35, 0.1, 0.2)
+const BRIBE_SPACING: int = 14
+## The sticky note is narrow so it fits beside the paper; its text wraps.
+const BRIBE_NOTE_WIDTH: float = 250.0
+const BRIBE_FONT_SIZE: int = 18
 
 var _mark_labels: Array[Label] = []
 var _right_buttons: Array[Button] = []
@@ -43,6 +51,9 @@ var _rows: VBoxContainer
 var _key_card: PanelContainer
 var _key_label: Label
 var _ink_note: Label
+var _bribe_card: PanelContainer
+var _bribe_label: Label
+var _pocket_button: Button
 ## Per question: whether a hint points it out, and the right answer shown (if any).
 var _hinted: Array[bool] = []
 var _hint_answers: PackedStringArray = []
@@ -68,13 +79,22 @@ func _ready() -> void:
 	_ink_note.visible = false
 	column.add_child(_ink_note)
 	var paper := _make_sheet(PAPER_COLOR)
+	paper.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	sheets.add_child(paper)
 	_rows = VBoxContainer.new()
 	_rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_rows.add_theme_constant_override("separation", ROW_SPACING)
 	paper.add_child(_rows)
+	# Beside the paper: the answer key card, and under it a sticky note if a bribe is taped in.
+	var side := VBoxContainer.new()
+	side.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	side.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	side.add_theme_constant_override("separation", SHEET_SPACING)
+	sheets.add_child(side)
 	_key_card = _make_sheet(KEY_PAPER_COLOR)
-	sheets.add_child(_key_card)
+	side.add_child(_key_card)
+	_bribe_card = _make_bribe_card()
+	side.add_child(_bribe_card)
 	_key_label = _make_label("", TEXT_FONT_SIZE)
 	_key_label.add_theme_color_override(FONT_COLOR, KEY_INK_COLOR)
 	_key_card.add_child(_key_label)
@@ -126,6 +146,46 @@ func refresh(paper: StudentTest) -> void:
 func answer_color(index: int) -> Color:
 	var row: HBoxContainer = _rows.get_child(index + FIRST_QUESTION_ROW)
 	return (row.get_child(0) as Label).get_theme_color(FONT_COLOR)
+
+
+## Shows what is taped inside the paper (empty `text` hides the note) and whether it was
+## already pocketed.
+func show_bribe(text: String, pocketed: bool) -> void:
+	_bribe_card.visible = not text.is_empty()
+	_bribe_label.text = text
+	_pocket_button.disabled = pocketed
+	_pocket_button.text = Strings.BRIBE_POCKETED if pocketed else Strings.BRIBE_POCKET
+
+
+func is_bribe_shown() -> bool:
+	return _bribe_card.visible
+
+
+## Presses "Pocket it", as a click would (for tests). Does nothing once pocketed.
+func press_pocket() -> void:
+	if _bribe_card.visible and not _pocket_button.disabled:
+		_pocket_button.pressed.emit()
+
+
+func _make_bribe_card() -> PanelContainer:
+	var card := _make_sheet(BRIBE_NOTE_COLOR)
+	var row := VBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", BRIBE_SPACING)
+	card.add_child(row)
+	_bribe_label = _make_label("", BRIBE_FONT_SIZE)
+	_bribe_label.add_theme_color_override(FONT_COLOR, BRIBE_INK_COLOR)
+	_bribe_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_bribe_label.custom_minimum_size.x = BRIBE_NOTE_WIDTH
+	row.add_child(_bribe_label)
+	_pocket_button = Button.new()
+	_pocket_button.focus_mode = Control.FOCUS_NONE
+	_pocket_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_pocket_button.add_theme_font_size_override("font_size", BRIBE_FONT_SIZE)
+	_pocket_button.pressed.connect(func() -> void: pocket_pressed.emit())
+	row.add_child(_pocket_button)
+	card.visible = false
+	return card
 
 
 ## True if an upgrade points out answer `index` as wrong (for tests).

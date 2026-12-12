@@ -11,6 +11,7 @@
 [ext_resource type="Script" uid="uid://d1hytatcenarm" path="res://scripts/menu_card.gd" id="9_menu"]
 [ext_resource type="Script" uid="uid://bbc4uawl3jyoj" path="res://scripts/sound_player.gd" id="10_sound"]
 [ext_resource type="Script" uid="uid://j2x3thnpodjj" path="res://scripts/shop_panel.gd" id="11_shop"]
+[ext_resource type="Script" path="res://scripts/bribe_stash.gd" id="12_stash"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 
@@ -426,6 +427,9 @@ mesh = SubResource("mesh_handle")
 [node name="Keys" type="MeshInstance3D" parent="Desk/Drawer" unique_id=1269946640]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.052, 0)
 mesh = SubResource("mesh_key_paper")
+
+[node name="Stash" type="Node3D" parent="Desk/Drawer"]
+script = ExtResource("12_stash")
 
 [node name="Target" type="StaticBody3D" parent="Desk/Drawer" unique_id=616051604]
 

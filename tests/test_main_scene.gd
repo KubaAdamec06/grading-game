@@ -610,3 +610,32 @@ func test_advanced_pile_is_clickable_only_with_a_stack() -> void:
 	main.call("_refresh")
 	await wait_physics_frames(2)
 	assert_eq(main.get("_looked_at"), DeskState.Target.ADVANCED_PILE)
+
+
+func test_pocketing_a_bribe_fills_the_drawer() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var panel: PaperPanel = main.get_node("HUD/PaperPanel")
+	var stash: BribeStash = main.get_node("Desk/Drawer/Stash")
+	var desk := DeskState.new(5, 500)
+	main.use_desk_state(desk)
+	main.start_game()
+	while true:
+		main.interact(DeskState.Target.UNGRADED_PILE)
+		if desk.held_paper.bribe != StudentTest.NO_BRIBE:
+			break
+		TestHelpers.grade_perfectly(desk)
+		main.interact(DeskState.Target.GRADED_PILE)
+	main.start_marking()
+	assert_true(panel.is_bribe_shown())
+	panel.press_pocket()
+	assert_eq(desk.bribe_stash.size(), 1)
+	assert_eq(stash.shown_count(), 1)
+	assert_false(stash.visible, "hidden while the drawer is shut")
+	panel.press_pocket()
+	assert_eq(desk.bribe_stash.size(), 1, "the button is spent")
+	main.stop_marking()
+	TestHelpers.grade_perfectly(desk)
+	main.interact(DeskState.Target.GRADED_PILE)
+	main.interact(DeskState.Target.UNGRADED_PILE)
+	main.start_marking()
+	assert_eq(panel.is_bribe_shown(), desk.held_paper.bribe != StudentTest.NO_BRIBE)

@@ -3,7 +3,9 @@ extends RefCounted
 ## Placeholder sound effects made from code (no audio files yet): short tones and filtered
 ## noise, turned into 16-bit mono PCM. Also decides which sound goes with which action.
 
-enum Sound { NONE, PAPER, PEN, DRAWER, PEN_CLICK, COFFEE, UI_CLICK, YEAR_END, PURCHASE, KNOCK }
+enum Sound {
+	NONE, PAPER, PEN, DRAWER, PEN_CLICK, COFFEE, UI_CLICK, YEAR_END, PURCHASE, KNOCK, POCKET,
+}
 
 const PCM_MAX: float = 32767.0
 const BYTES_PER_SAMPLE: int = 2
@@ -32,6 +34,8 @@ const PURCHASE_VOLUME: float = 0.3
 const KNOCK_NOISE: Array[float] = [0.09, 0.8, 0.93]
 const KNOCK_GAP_SECONDS: float = 0.12
 const KNOCK_COUNT: int = 2
+## Pocketing a bribe: a short high clink.
+const POCKET_TONE: Array[float] = [2093.0, 0.07, 0.3]
 
 
 ## The sound for something that happened at the desk, or NONE.
@@ -64,6 +68,8 @@ static func samples_for(sound: Sound, mix_rate: int) -> PackedFloat32Array:
 			return tone(PEN_CLICK_TONE[0], PEN_CLICK_TONE[1], PEN_CLICK_TONE[2], mix_rate)
 		Sound.UI_CLICK:
 			return tone(UI_CLICK_TONE[0], UI_CLICK_TONE[1], UI_CLICK_TONE[2], mix_rate)
+		Sound.POCKET:
+			return tone(POCKET_TONE[0], POCKET_TONE[1], POCKET_TONE[2], mix_rate)
 		Sound.YEAR_END:
 			return _notes(YEAR_END_NOTES, YEAR_END_NOTE_SECONDS, YEAR_END_VOLUME, mix_rate)
 		Sound.PURCHASE:

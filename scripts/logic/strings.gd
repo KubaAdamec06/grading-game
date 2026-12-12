@@ -152,6 +152,35 @@ const ADV_POWER_FORMAT: String = "%d^%d ="
 const ADV_DERIVATIVE_FORMAT: String = "d/dx of %dx^2 at x = %d:"
 const END_STAT_ADVANCED: String = "Advanced tests graded for Mr. Novak: %d"
 
+# --- Bribes ---
+## What can be taped inside a test, and the note that comes with each (same order).
+const BRIBE_ITEMS: PackedStringArray = [
+	"a crumpled $5 bill",
+	"a chocolate bar",
+	"a slightly squashed cupcake",
+	"a shiny red apple",
+	"a coupon for a free car wash",
+	"a drawing of you as a superhero",
+	"two movie tickets",
+	"a friendship bracelet",
+]
+const BRIBE_NOTES: PackedStringArray = [
+	"For the extra credit. You know the one.",
+	"Brain food! Please don't mark question 3 wrong.",
+	"My mom made it. She says I studied very hard.",
+	"Classic, right?",
+	"It's my dad's. He doesn't know.",
+	"You are the best teacher in the universe (please).",
+	"They were for last week but it's the thought that counts.",
+	"I made it in maths class. Don't tell anyone.",
+]
+const BRIBE_FOUND_FORMAT: String = "Taped inside: %s"
+const BRIBE_NOTE_FORMAT: String = "\"%s\"  - %s"
+const BRIBE_POCKET: String = "Pocket it"
+const BRIBE_POCKETED: String = "In the drawer"
+const HINT_READ_PAPER_BRIBE: String = "Something is taped inside this test!  ·  Right-click: take a look"
+const END_STAT_BRIBES: String = "Bribes in the drawer: %d (of %d found)"
+
 # --- End of the year ---
 const END_TITLE: String = "School's out!"
 const END_SUBTITLE: String = "That was the last test of the school year."

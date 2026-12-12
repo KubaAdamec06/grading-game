@@ -50,6 +50,10 @@ var upgrades := Upgrades.new()
 var colleague := ColleagueVisits.new()
 ## Set when his last advanced test is filed (he leaves a coffee); see take_colleague_thanks().
 var _colleague_thanks: bool = false
+## Papers that came with something taped inside, and what the teacher pocketed (the kinds,
+## in order: the drawer stash). Bribes change nothing else.
+var bribes_found: int = 0
+var bribe_stash: Array[int] = []
 
 
 func _init(game_seed: int, total_tests: int = Config.PILE_SIZE) -> void:
@@ -100,6 +104,20 @@ func action_for(target: Target) -> Action:
 ## True once every test of the year has been graded and filed (the colleague's too).
 func is_year_over() -> bool:
 	return pile.is_finished() and not colleague.is_stack_active() and not colleague.pending
+
+
+## True if the paper in hand has something taped inside that is still there.
+func has_unpocketed_bribe() -> bool:
+	return is_holding() and held_paper.bribe != StudentTest.NO_BRIBE and not held_paper.bribe_pocketed
+
+
+## Puts the bribe from the paper in hand into the desk drawer. False if there is none.
+func pocket_bribe() -> bool:
+	if not has_unpocketed_bribe():
+		return false
+	held_paper.bribe_pocketed = true
+	bribe_stash.append(held_paper.bribe)
+	return true
 
 
 ## True once, right after the colleague's last advanced test is filed (he left a coffee).
@@ -278,6 +296,8 @@ func interact(target: Target) -> Action:
 			var index: int = pile.taken_count()
 			if pile.pick_up():
 				held_paper = generator.generate(index)
+				if held_paper.bribe != StudentTest.NO_BRIBE:
+					bribes_found += 1
 				return Action.PICK_UP
 		Action.PICK_UP_ADVANCED:
 			var stack_index: int = colleague.take()

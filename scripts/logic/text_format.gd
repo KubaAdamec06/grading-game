@@ -81,7 +81,7 @@ static func mark_symbol(mark: Question.Mark) -> String:
 ## The hint at the bottom of the screen.
 static func hint_for(action: DeskState.Action, mouse_captured: bool, holding: bool = false,
 		marking: bool = false, out_of_ink: bool = false, coffee_low: bool = false,
-		standing: bool = false, near_chair: bool = false) -> String:
+		standing: bool = false, near_chair: bool = false, bribe_inside: bool = false) -> String:
 	if marking:
 		return Strings.HINT_MARKING
 	if not mouse_captured:
@@ -123,7 +123,9 @@ static func hint_for(action: DeskState.Action, mouse_captured: bool, holding: bo
 		return Strings.HINT_OUT_OF_INK
 	if coffee_low:
 		return Strings.HINT_COFFEE_LOW
-	return Strings.HINT_READ_PAPER if holding else Strings.HINT_LOOK
+	if holding:
+		return Strings.HINT_READ_PAPER_BRIBE if bribe_inside else Strings.HINT_READ_PAPER
+	return Strings.HINT_LOOK
 
 
 ## Play time as "1 h 05 min" (an hour or more) or "12 min 03 s". Negative time counts as 0.
@@ -144,6 +146,7 @@ static func year_stats(desk: DeskState) -> PackedStringArray:
 		Strings.END_STAT_POINTS_EARNED % desk.points_earned,
 		Strings.END_STAT_UPGRADES % desk.upgrades.total_bought(),
 		Strings.END_STAT_ADVANCED % desk.colleague.graded_total,
+		Strings.END_STAT_BRIBES % [desk.bribe_stash.size(), desk.bribes_found],
 		Strings.END_STAT_COFFEE % desk.cups_drunk,
 		Strings.END_STAT_PENS % desk.pens_used,
 		Strings.END_STAT_TIME % play_time(desk.play_seconds),
@@ -189,3 +192,11 @@ static func colleague_offer() -> PackedStringArray:
 		Strings.COLLEAGUE_OFFER_FORMAT % [Config.ADVANCED_STACK_SIZE, Config.ADVANCED_POINTS_PERFECT],
 		Strings.COLLEAGUE_HELP_NOTE,
 	])
+
+
+## What is taped inside `paper` and its note, or empty if nothing is.
+static func bribe_text(paper: StudentTest) -> String:
+	if paper.bribe == StudentTest.NO_BRIBE:
+		return ""
+	return "%s\n%s" % [Strings.BRIBE_FOUND_FORMAT % Strings.BRIBE_ITEMS[paper.bribe],
+		Strings.BRIBE_NOTE_FORMAT % [Strings.BRIBE_NOTES[paper.bribe], paper.student_name]]
