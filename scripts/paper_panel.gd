@@ -1,8 +1,9 @@
 class_name PaperPanel
 extends CenterContainer
-## The paper held up close for marking: each answer line has Right / Wrong buttons and shows
-## the teacher's mark. For quizzes, the answer key on the desk is shown beside it.
-## Placeholder 2D UI until the 3D paper can be marked directly.
+## The paper held up close for marking. The teacher draws on it with the mouse: a check or a
+## cross in the box by each answer, the letter grade in the grade box. After a short pause
+## the drawing is read (StrokeRecognizer) and becomes the mark; what can't be read stays as
+## a smudge. Drawing uses ink as it goes. For quizzes, the answer key is shown beside it.
 
 signal mark_chosen(index: int, mark: Question.Mark)
 signal grade_chosen(grade: int)
@@ -22,15 +23,20 @@ const TITLE_FONT_SIZE: int = 28
 const TEXT_FONT_SIZE: int = 22
 const MARK_FONT_SIZE: int = 30
 const ANSWER_MIN_WIDTH: float = 300.0
-const MARK_MIN_WIDTH: float = 48.0
+const MARK_MIN_WIDTH: float = 36.0
+## The boxes drawn in: one by each answer, a bigger one for the grade.
+const MARK_BOX_SIZE := Vector2(110.0, 46.0)
+const GRADE_BOX_SIZE := Vector2(110.0, 60.0)
+const BOX_BORDER_COLOR := Color(0.55, 0.55, 0.65)
+const BOX_BORDER_WIDTH: int = 2
+const SCALE_FONT_SIZE: int = 16
 const ROW_SPACING: int = 14
-const GRADE_BUTTON_MIN_WIDTH: float = 36.0
 ## Wrong answers pointed out by an upgrade (Quick Maffs, see-through key).
 const HINT_COLOR := Color(0.85, 0.2, 0.15)
 const HINT_ANSWER_COLOR := Color(0.15, 0.45, 0.2)
 const SHEET_CORNER_RADIUS: int = 4
-## Rows above the questions in the paper: title, name, grade.
-const FIRST_QUESTION_ROW: int = 3
+## Rows above the questions in the paper: title, name, grade box, grade scale.
+const FIRST_QUESTION_ROW: int = 4
 const FONT_COLOR: StringName = &"font_color"
 ## Room for "(right: 12)" on every row, so the buttons line up whether it shows or not.
 const HINT_ANSWER_MIN_WIDTH: float = 130.0
@@ -43,9 +49,27 @@ const BRIBE_NOTE_WIDTH: float = 250.0
 const BRIBE_FONT_SIZE: int = 18
 
 var _mark_labels: Array[Label] = []
-var _right_buttons: Array[Button] = []
-var _wrong_buttons: Array[Button] = []
-var _grade_buttons: Array[Button] = []
+## Uses ink for a length of line: (length: float, for_grade: bool) -> float drawn. Set by main.
+var draw_ink: Callable
+## Whether a stroke may start: (for_grade: bool) -> bool. Set by main.
+var can_draw: Callable
+## Whether the hand is still writing the last mark (tired): () -> bool. Set by main. Marks read
+## meanwhile wait their turn.
+var is_busy: Callable
+## Marks read but not handed over yet (a tired hand): x is the box (InkStroke region), y the
+## mark (Question.Mark) or the letter.
+var _queued: Array[Vector2i] = []
+var _out_of_ink: bool = false
+var _canvas: InkCanvas
+var _paper: StudentTest
+## The question rows and the grade row: where each mark is drawn.
+var _question_rows: Array[Control] = []
+var _grade_row: Control
+## The stroke being drawn, and the finished ones waiting to be read as one mark.
+var _stroke: InkStroke
+var _pending: Array[InkStroke] = []
+## Seconds since the pen was last lifted while strokes wait to be read (-1: none waiting).
+var _since_lift: float = -1.0
 var _grade_label: Label
 var _rows: VBoxContainer
 var _key_card: PanelContainer
@@ -85,6 +109,12 @@ func _ready() -> void:
 	_rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_rows.add_theme_constant_override("separation", ROW_SPACING)
 	paper.add_child(_rows)
+	_canvas = InkCanvas.new()
+	# PASS: right-clicks still reach main (to lower the paper); left drags are taken here.
+	_canvas.mouse_filter = Control.MOUSE_FILTER_PASS
+	_canvas.mouse_default_cursor_shape = Control.CURSOR_CROSS
+	_canvas.gui_input.connect(_on_canvas_input)
+	paper.add_child(_canvas)
 	# Beside the paper: the answer key card, and under it a sticky note if a bribe is taped in.
 	var side := VBoxContainer.new()
 	side.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -117,15 +147,29 @@ func show_paper(paper: StudentTest, key_text: String = "",
 		_rows.remove_child(child)
 		child.queue_free()
 	_mark_labels.clear()
-	_right_buttons.clear()
-	_wrong_buttons.clear()
-	_grade_buttons.clear()
+	_question_rows.clear()
+	# Normally main has finished the last paper's drawing; anything left is just ink.
+	for stroke in _pending:
+		stroke.smudge = true
+	_stroke = null
+	_pending.clear()
+	_queued.clear()
+	_since_lift = -1.0
+	_paper = paper
+	_canvas.current = null
+	_canvas.strokes = paper.strokes
+	_canvas.queue_redraw()
 	_rows.add_child(_make_label(paper.title, TITLE_FONT_SIZE))
 	_rows.add_child(_make_label(Strings.PAPER_NAME_FORMAT % paper.student_name, TEXT_FONT_SIZE))
-	_rows.add_child(_make_grade_row(paper.questions.size()))
+	_grade_row = _make_grade_row()
+	_rows.add_child(_grade_row)
+	var scale := _make_label(TextFormat.grade_scale(paper.questions.size()), SCALE_FONT_SIZE)
+	_rows.add_child(scale)
 	var flashing: Array[Label] = []
 	for i in paper.questions.size():
-		_rows.add_child(_make_row(paper.questions[i], i, hint, flashing))
+		var row := _make_row(paper.questions[i], i, hint, flashing)
+		_rows.add_child(row)
+		_question_rows.append(row)
 	if not flashing.is_empty():
 		_flash(flashing)
 	refresh(paper)
@@ -211,19 +255,26 @@ static func _set_label_colors(color: Color, labels: Array[Label]) -> void:
 			label.add_theme_color_override(FONT_COLOR, color)
 
 
-## Without enough ink, the Right/Wrong buttons (or the grade buttons) stop working and a
-## note says why. While `busy` (a tired teacher still writing the last mark) every button
-## waits, without a note.
-func set_ink(can_mark: bool, can_grade: bool, busy: bool = false) -> void:
-	_ink_note.visible = not can_mark or not can_grade
-	for button in _right_buttons + _wrong_buttons:
-		button.disabled = not can_mark or busy
-	for button in _grade_buttons:
-		button.disabled = not can_grade or busy
+## Without enough ink a note says why the pen won't write. (Whether a stroke may start at
+## all is asked through `can_draw`; a tired teacher's pen waits without a note.)
+func set_ink(can_mark: bool, can_grade: bool, _busy: bool = false) -> void:
+	_out_of_ink = not can_mark or not can_grade
+	_update_note()
+
+
+## Out of ink comes first; else a note while a tired hand keeps marks waiting.
+func _update_note() -> void:
+	var waiting: bool = not _queued.is_empty()
+	_ink_note.visible = _out_of_ink or waiting
+	_ink_note.text = Strings.OUT_OF_INK_NOTE if _out_of_ink else Strings.TIRED_PEN_NOTE
 
 
 func is_out_of_ink_shown() -> bool:
-	return _ink_note.visible
+	return _ink_note.visible and _out_of_ink
+
+
+func is_tired_note_shown() -> bool:
+	return _ink_note.visible and not _out_of_ink
 
 
 ## The key card text, or "" when the card is hidden (for tests).
@@ -236,10 +287,10 @@ func grade_text() -> String:
 	return _grade_label.text
 
 
-## Presses the grade button for `grade` (for tests).
+## As if the letter `grade` was drawn in the grade box and read (for tests; no ink used).
 func press_grade(grade: int) -> void:
-	if grade >= 0 and grade < _grade_buttons.size():
-		_grade_buttons[grade].pressed.emit()
+	if visible and LetterGrade.is_valid(grade):
+		grade_chosen.emit(grade)
 
 
 ## The text shown as question `index`'s mark (for tests).
@@ -247,29 +298,20 @@ func mark_text(index: int) -> String:
 	return _mark_labels[index].text if index >= 0 and index < _mark_labels.size() else ""
 
 
-## Presses question `index`'s Right or Wrong button (for tests).
+## As if `mark` was drawn by question `index` and read (for tests; no ink used).
 func press(index: int, mark: Question.Mark) -> void:
-	var buttons: Array[Button] = _right_buttons if mark == Question.Mark.CHECK else _wrong_buttons
-	if index >= 0 and index < buttons.size():
-		buttons[index].pressed.emit()
+	if visible and index >= 0 and index < _question_rows.size():
+		mark_chosen.emit(index, mark)
 
 
-## "Grade: __ / 5   Write the grade: [0] [1] ... [5]"
-func _make_grade_row(question_count: int) -> HBoxContainer:
+## "Grade: B" and the box the letter is drawn in.
+func _make_grade_row() -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_grade_label = _make_label("", TEXT_FONT_SIZE)
 	_grade_label.custom_minimum_size.x = ANSWER_MIN_WIDTH
 	row.add_child(_grade_label)
-	row.add_child(_make_label(Strings.GRADE_BUTTONS_LABEL, TEXT_FONT_SIZE))
-	for grade in question_count + 1:
-		var button := Button.new()
-		button.text = str(grade)
-		button.focus_mode = Control.FOCUS_NONE
-		button.custom_minimum_size.x = GRADE_BUTTON_MIN_WIDTH
-		button.pressed.connect(func() -> void: grade_chosen.emit(grade))
-		row.add_child(button)
-		_grade_buttons.append(button)
+	row.add_child(_make_box(GRADE_BOX_SIZE))
 	return row
 
 
@@ -293,17 +335,12 @@ func _make_row(question: Question, index: int, hint: Upgrades.Hint,
 		shown.custom_minimum_size.x = HINT_ANSWER_MIN_WIDTH
 		shown.add_theme_color_override(FONT_COLOR, HINT_ANSWER_COLOR)
 		row.add_child(shown)
+	row.add_child(_make_box(MARK_BOX_SIZE))
 	var mark_label := _make_label("", MARK_FONT_SIZE)
 	mark_label.custom_minimum_size.x = MARK_MIN_WIDTH
 	mark_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	row.add_child(mark_label)
 	_mark_labels.append(mark_label)
-	var right := _make_button(Strings.BUTTON_MARK_RIGHT, index, Question.Mark.CHECK)
-	var wrong := _make_button(Strings.BUTTON_MARK_WRONG, index, Question.Mark.CROSS)
-	row.add_child(right)
-	row.add_child(wrong)
-	_right_buttons.append(right)
-	_wrong_buttons.append(wrong)
 	return row
 
 
@@ -327,9 +364,190 @@ func _make_label(text: String, font_size: int) -> Label:
 	return label
 
 
-func _make_button(text: String, index: int, mark: Question.Mark) -> Button:
-	var button := Button.new()
-	button.text = text
-	button.focus_mode = Control.FOCUS_NONE
-	button.pressed.connect(func() -> void: mark_chosen.emit(index, mark))
-	return button
+## An empty box with a thin border, to draw a mark in.
+func _make_box(box_size: Vector2) -> Panel:
+	var box := Panel.new()
+	box.custom_minimum_size = box_size
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color.TRANSPARENT
+	style.border_color = BOX_BORDER_COLOR
+	style.set_border_width_all(BOX_BORDER_WIDTH)
+	box.add_theme_stylebox_override("panel", style)
+	return box
+
+
+# --- Drawing ---
+
+func _process(delta: float) -> void:
+	if _since_lift >= 0.0:
+		_since_lift += delta
+		if _since_lift >= Config.STROKE_GROUP_SECONDS:
+			read_drawing()
+	_hand_over(false)
+
+
+func _on_canvas_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		var button := event as InputEventMouseButton
+		if button.pressed:
+			begin_stroke(button.position)
+		else:
+			end_stroke()
+		_canvas.accept_event()
+	elif event is InputEventMouseMotion and _stroke != null:
+		draw_to((event as InputEventMouseMotion).position)
+		_canvas.accept_event()
+
+
+## Puts the pen down at `at` (canvas pixels). Does nothing without a paper, while tired or
+## without ink.
+func begin_stroke(at: Vector2) -> void:
+	if _paper == null or _stroke != null:
+		return
+	var region: int = region_at(at)
+	if not _pending.is_empty() and region != _pending[0].region:
+		read_drawing()  # A new box: the last mark is done.
+	var for_grade: bool = region == InkStroke.GRADE_REGION
+	if not can_draw.is_valid() or not can_draw.call(for_grade):
+		return
+	_stroke = InkStroke.new(at, region)
+	_since_lift = -1.0
+	_canvas.current = _stroke
+	_canvas.queue_redraw()
+
+
+## Moves the pen to `to`, using ink. The line stops where the pen runs dry.
+func draw_to(to: Vector2) -> void:
+	if _stroke == null:
+		return
+	var last: Vector2 = _stroke.points[_stroke.points.size() - 1]
+	var length: float = last.distance_to(to)
+	if length <= 0.0:
+		return
+	var drawn: float = draw_ink.call(length, _stroke.region == InkStroke.GRADE_REGION) if draw_ink.is_valid() else 0.0
+	if drawn < length:
+		_stroke.points.append(last.lerp(to, drawn / length))
+		end_stroke()
+		return
+	_stroke.points.append(to)
+	_canvas.queue_redraw()
+
+
+## Lifts the pen. A real stroke (not a tap) waits a moment for the rest of its mark.
+func end_stroke() -> void:
+	if _stroke == null:
+		return
+	var stroke: InkStroke = _stroke
+	_stroke = null
+	_canvas.current = null
+	if stroke.length() >= Config.STROKE_MIN_LENGTH:
+		_paper.strokes.append(stroke)
+		_pending.append(stroke)
+	if not _pending.is_empty():
+		_since_lift = 0.0
+	_canvas.queue_redraw()
+
+
+## Reads the strokes drawn since the last mark: a check or cross by an answer, a letter in
+## the grade box. The new mark replaces whatever was drawn in that box before; anything
+## that can't be read is left as a smudge.
+func read_drawing() -> void:
+	_since_lift = -1.0
+	if _pending.is_empty() or _paper == null:
+		return
+	var drawing: Array[PackedVector2Array] = []
+	var bounds := Rect2(_pending[0].points[0], Vector2.ZERO)
+	for stroke in _pending:
+		drawing.append(stroke.points)
+		for point in stroke.points:
+			bounds = bounds.expand(point)
+	# The box the drawing mostly sits in, not where it happened to start.
+	var region: int = region_at(bounds.get_center())
+	var allowed: Array[StrokeRecognizer.Shape] = StrokeRecognizer.GRADE_SHAPES \
+		if region == InkStroke.GRADE_REGION else StrokeRecognizer.MARK_SHAPES
+	# Outside the boxes, or too small to count (tiny marks would save ink): a smudge.
+	var too_small: bool = maxf(bounds.size.x, bounds.size.y) < Config.STROKE_MIN_DRAWING_SIZE
+	var shape: StrokeRecognizer.Shape = StrokeRecognizer.Shape.NONE \
+		if region == InkStroke.NO_REGION or too_small else StrokeRecognizer.recognize(drawing, allowed)
+	var read: Array[InkStroke] = _pending.duplicate()
+	_pending.clear()
+	if shape == StrokeRecognizer.Shape.NONE:
+		for stroke in read:
+			stroke.smudge = true
+	else:
+		var kept: Array[InkStroke] = []
+		for stroke in _paper.strokes:
+			if stroke.smudge or stroke.region != region or read.has(stroke):
+				kept.append(stroke)
+		for stroke in read:
+			stroke.region = region
+		_paper.strokes = kept
+		_canvas.strokes = kept
+		var value: int = StrokeRecognizer.letter_for(shape) if region == InkStroke.GRADE_REGION \
+			else StrokeRecognizer.mark_for(shape)
+		_queued.append(Vector2i(region, value))
+		_hand_over(false)
+	_canvas.queue_redraw()
+
+
+## Hands the marks read so far to main, one at a time while a tired hand is writing (or all
+## at once if `now`).
+func _hand_over(now: bool) -> void:
+	while not _queued.is_empty():
+		if not now and is_busy.is_valid() and is_busy.call():
+			break
+		var next: Vector2i = _queued.pop_front()
+		if next.x == InkStroke.GRADE_REGION:
+			grade_chosen.emit(next.y)
+		else:
+			mark_chosen.emit(next.x, next.y as Question.Mark)
+	_update_note()
+
+
+## Finishes any stroke and reads what waits (before the paper is lowered).
+func finish_drawing() -> void:
+	end_stroke()
+	read_drawing()
+	_hand_over(true)
+
+
+## Which answer row (index), the grade row, or neither, is under `at` (canvas pixels).
+func region_at(at: Vector2) -> int:
+	for i in _question_rows.size():
+		if _row_rect(_question_rows[i]).has_point(at):
+			return i
+	if _grade_row != null and _row_rect(_grade_row).has_point(at):
+		return InkStroke.GRADE_REGION
+	return InkStroke.NO_REGION
+
+
+## Where answer `index`'s box is (canvas pixels), for drawing in tests. Empty if none.
+func mark_box_rect(index: int) -> Rect2:
+	if index < 0 or index >= _question_rows.size():
+		return Rect2()
+	return _box_rect(_question_rows[index])
+
+
+func grade_box_rect() -> Rect2:
+	return _box_rect(_grade_row) if _grade_row != null else Rect2()
+
+
+func is_waiting_to_read() -> bool:
+	return not _pending.is_empty() or not _queued.is_empty()
+
+
+func _box_rect(row: Control) -> Rect2:
+	for child in row.get_children():
+		if child is Panel:
+			return _to_canvas((child as Control).get_global_rect())
+	return Rect2()
+
+
+## A row's area on the canvas, reaching halfway into the gaps around it.
+func _row_rect(row: Control) -> Rect2:
+	return _to_canvas(row.get_global_rect()).grow_individual(0.0, ROW_SPACING * 0.5, 0.0, ROW_SPACING * 0.5)
+
+
+func _to_canvas(rect: Rect2) -> Rect2:
+	return _canvas.get_global_transform().affine_inverse() * rect

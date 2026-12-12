@@ -7,11 +7,11 @@ func _grade(desk: DeskState, perfect: bool) -> void:
 		TestHelpers.grade_perfectly(desk)
 	else:
 		# Every answer marked right (so the student's wrong answers count as our mistakes),
-		# and a grade of 0, which is wrong unless the student got nothing right.
+		# and a grade that is wrong.
 		var paper: StudentTest = desk.held_paper
 		for i in paper.questions.size():
 			desk.mark(i, Question.Mark.CHECK)
-		desk.write_grade(paper.questions.size() if paper.correct_count() != paper.questions.size() else 0)
+		desk.write_grade(LetterGrade.Letter.A if paper.right_grade() != LetterGrade.Letter.A else LetterGrade.Letter.F)
 	desk.interact(DeskState.Target.GRADED_PILE)
 
 

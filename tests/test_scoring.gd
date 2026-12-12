@@ -29,27 +29,39 @@ func test_new_paper_has_no_grade() -> void:
 	assert_false(paper.is_grade_right())
 
 
-func test_grade_range_is_zero_to_question_count() -> void:
+func test_grade_is_a_letter() -> void:
 	var paper := _paper()
 	assert_false(paper.set_grade(-1))
-	assert_false(paper.set_grade(6))
-	assert_true(paper.set_grade(0))
-	assert_true(paper.set_grade(5))
-	assert_eq(paper.written_grade, 5)
-	assert_false(paper.set_grade(5), "same grade again changes nothing")
+	assert_false(paper.set_grade(LetterGrade.COUNT))
+	assert_true(paper.set_grade(LetterGrade.Letter.A))
+	assert_true(paper.set_grade(LetterGrade.Letter.F))
+	assert_eq(paper.written_grade, LetterGrade.Letter.F)
+	assert_false(paper.set_grade(LetterGrade.Letter.F), "same grade again changes nothing")
+
+
+func test_letters_from_right_answers() -> void:
+	var letters: Array[LetterGrade.Letter] = [LetterGrade.Letter.F, LetterGrade.Letter.F, LetterGrade.Letter.D,
+		LetterGrade.Letter.C, LetterGrade.Letter.B, LetterGrade.Letter.A]
+	for correct in 6:
+		assert_eq(LetterGrade.for_score(correct, 5), letters[correct], "%d of 5" % correct)
+	assert_eq(LetterGrade.for_score(10, 10), LetterGrade.Letter.A)
+	assert_eq(LetterGrade.for_score(0, 0), LetterGrade.Letter.F)
+	assert_eq(LetterGrade.text(LetterGrade.Letter.C), "C")
+	assert_eq(LetterGrade.text(9), "")
+	assert_eq(TextFormat.grade_scale(5), "A = 5 right  ·  B = 4  ·  C = 3  ·  D = 2  ·  F = 0-1")
 
 
 func test_grade_right_only_when_it_matches_correct_answers() -> void:
 	var paper := _paper()
-	paper.set_grade(3)
+	paper.set_grade(LetterGrade.Letter.C)
 	assert_false(paper.is_grade_right())
-	paper.set_grade(4)
+	paper.set_grade(LetterGrade.Letter.B)
 	assert_true(paper.is_grade_right())
 
 
 func test_finished_needs_all_marks_and_a_grade() -> void:
 	var paper := _paper()
-	paper.set_grade(4)
+	paper.set_grade(LetterGrade.Letter.B)
 	assert_false(paper.is_finished(), "grade but no marks")
 	_mark_all_correctly(paper)
 	assert_true(paper.is_finished())
@@ -63,7 +75,7 @@ func test_finished_needs_all_marks_and_a_grade() -> void:
 func test_perfect_paper_gets_full_points() -> void:
 	var paper := _paper()
 	_mark_all_correctly(paper)
-	paper.set_grade(4)
+	paper.set_grade(LetterGrade.Letter.B)
 	var result := Scoring.score(paper)
 	assert_eq(result.points, Config.POINTS_PERFECT_TEST)
 	assert_eq(result.wrong_marks, 0)
@@ -76,7 +88,7 @@ func test_each_wrong_mark_costs_points() -> void:
 	_mark_all_correctly(paper)
 	paper.set_mark(0, CROSS)  # wrong: answer 0 is right
 	paper.set_mark(1, CHECK)  # wrong: answer 1 is wrong
-	paper.set_grade(4)
+	paper.set_grade(LetterGrade.Letter.B)
 	var result := Scoring.score(paper)
 	assert_eq(result.wrong_marks, 2)
 	assert_eq(result.points, Config.POINTS_PERFECT_TEST - 2 * Config.POINTS_PENALTY_WRONG_MARK)
@@ -86,7 +98,7 @@ func test_each_wrong_mark_costs_points() -> void:
 func test_wrong_grade_costs_a_lot() -> void:
 	var paper := _paper()
 	_mark_all_correctly(paper)
-	paper.set_grade(3)
+	paper.set_grade(LetterGrade.Letter.C)
 	var result := Scoring.score(paper)
 	assert_false(result.grade_right)
 	assert_eq(result.points, Config.POINTS_PERFECT_TEST - Config.POINTS_PENALTY_WRONG_GRADE)
@@ -99,7 +111,7 @@ func test_grade_matching_wrong_marks_is_still_wrong() -> void:
 	var paper := _paper()
 	for i in paper.questions.size():
 		paper.set_mark(i, CHECK)
-	paper.set_grade(5)
+	paper.set_grade(LetterGrade.Letter.A)  # What the checks add up to, not the real answers.
 	var result := Scoring.score(paper)
 	assert_false(result.grade_right)
 	assert_eq(result.wrong_marks, 1)
@@ -109,7 +121,7 @@ func test_points_never_go_below_zero() -> void:
 	var paper := _paper()
 	for i in paper.questions.size():
 		paper.set_mark(i, CROSS if paper.questions[i].is_student_correct() else CHECK)
-	paper.set_grade(0)
+	paper.set_grade(LetterGrade.Letter.A)
 	var result := Scoring.score(paper)
 	assert_eq(result.wrong_marks, 5)
 	assert_eq(result.points, 0)

@@ -43,3 +43,6 @@ Each milestone is small, tested, reviewed and committed on its own (see CLAUDE.m
 19. **Between classes** — at the bell, pick up the paper stacks and carry them to the next
     classroom (in turn); the shop moves to the cabinet; the lesson report becomes a HUD note.
 20. **Ending scene** — a short scene before the stats.
+21. **Hand-drawn marks** — draw checks, crosses and the letter grade (A–F) on the paper with
+    the mouse; the drawing is read by a point-cloud recognizer; ink is used by the line drawn;
+    unreadable drawings stay as smudges.

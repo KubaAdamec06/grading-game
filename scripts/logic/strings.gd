@@ -26,20 +26,23 @@ const HINT_COFFEE_FULL: String = "Your mug is already full"
 const HINT_COFFEE_LOW: String = "You need coffee! Space: stand up, then walk to the coffee machine"
 const HINT_WALK: String = "WASD: walk  ·  Space (next to your chair): sit down"
 const HINT_SIT: String = "Space: sit back down"
-const HINT_MARKING: String = "Mark each answer right or wrong  ·  Right-click or Esc: lower the test"
+const HINT_MARKING: String = "Draw a check or a cross by each answer, then the letter grade in its box  ·  Right-click or Esc: lower the test"
 
 # --- Marks ---
 ## Drawn next to an answer. (The default font has no ✓/✗ glyphs, so these are plain characters.)
 const MARK_CHECK: String = "√"
 const MARK_CROSS: String = "X"
-const BUTTON_MARK_RIGHT: String = "√  Right"
-const BUTTON_MARK_WRONG: String = "X  Wrong"
 
 # --- Final grade ---
 ## Written on top of the paper: grade out of the number of questions.
-const PAPER_GRADE_FORMAT: String = "Grade: %d / %d"
-const PAPER_GRADE_EMPTY_FORMAT: String = "Grade: __ / %d"
-const GRADE_BUTTONS_LABEL: String = "Write the grade:"
+const PAPER_GRADE_FORMAT: String = "Grade: %s"
+const GRADE_LETTERS: PackedStringArray = ["A", "B", "C", "D", "F"]
+## The grade scale under the grade box: "A = 5 right  ·  B = 4  ·  ...".
+const GRADE_SCALE_FIRST_FORMAT: String = "%s = %s right"
+const GRADE_SCALE_FORMAT: String = "%s = %s"
+const GRADE_SCALE_SEPARATOR: String = "  ·  "
+const GRADE_SCALE_RANGE_FORMAT: String = "%d-%d"
+const PAPER_GRADE_EMPTY: String = "Grade: __"
 
 # --- Answer keys ---
 ## Heading of a key sheet; %s is the quiz subject.
@@ -51,6 +54,7 @@ const KEY_NONE_OUT: String = "No answer key out.\nOpen the desk drawer and\ntake
 # --- Ink ---
 const INK_LABEL: String = "Ink"
 const OUT_OF_INK_NOTE: String = "Out of ink! Lower the test (right-click) and take a fresh pen from the cup."
+const TIRED_PEN_NOTE: String = "Your tired hand is slow... (coffee helps)"
 
 # --- Coffee ---
 const COFFEE_LABEL: String = "Coffee"

@@ -12,7 +12,7 @@ func test_paper_body_has_title_name_and_numbered_answers() -> void:
 	var lines: PackedStringArray = TextFormat.paper_body(_paper()).split("\n")
 	assert_eq(lines[0], Strings.TITLE_MATH)
 	assert_eq(lines[1], Strings.PAPER_NAME_FORMAT % "Anna")
-	assert_eq(lines[2], Strings.PAPER_GRADE_EMPTY_FORMAT % 2)
+	assert_eq(lines[2], Strings.PAPER_GRADE_EMPTY)
 	assert_eq(lines[4], Strings.PAPER_LINE_FORMAT % [1, "2 + 2 =", "4"])
 	assert_eq(lines[5], Strings.PAPER_LINE_FORMAT % [2, "3 + 1 =", "5"])
 	assert_eq(lines.size(), 6)
@@ -75,10 +75,10 @@ func test_hint_while_marking() -> void:
 
 func test_grade_line() -> void:
 	var paper := _paper()
-	assert_eq(TextFormat.grade_line(paper), Strings.PAPER_GRADE_EMPTY_FORMAT % 2)
+	assert_eq(TextFormat.grade_line(paper), Strings.PAPER_GRADE_EMPTY)
 	paper.set_grade(1)
-	assert_eq(TextFormat.grade_line(paper), Strings.PAPER_GRADE_FORMAT % [1, 2])
-	assert_eq(TextFormat.paper_body(paper).split("\n")[2], Strings.PAPER_GRADE_FORMAT % [1, 2])
+	assert_eq(TextFormat.grade_line(paper), Strings.PAPER_GRADE_FORMAT % "B")
+	assert_eq(TextFormat.paper_body(paper).split("\n")[2], Strings.PAPER_GRADE_FORMAT % "B")
 
 
 func test_result_text_perfect() -> void:

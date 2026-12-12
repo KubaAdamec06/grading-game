@@ -138,9 +138,9 @@ func test_grading_and_filing_shows_points() -> void:
 	main.start_marking()
 	for i in paper.questions.size():
 		panel.press(i, Question.Mark.CHECK if paper.questions[i].is_student_correct() else Question.Mark.CROSS)
-	panel.press_grade(paper.correct_count())
+	panel.press_grade(paper.right_grade())
 	assert_eq(panel.grade_text(), TextFormat.grade_line(paper))
-	assert_eq(paper.written_grade, paper.correct_count())
+	assert_eq(paper.written_grade, paper.right_grade())
 	main.stop_marking()
 
 	assert_eq(main.interact(DeskState.Target.GRADED_PILE), DeskState.Action.PUT_DOWN)
@@ -204,15 +204,21 @@ func test_running_out_of_ink_while_marking() -> void:
 	assert_eq(ink_bar.value, 1.0)
 
 	main.interact(DeskState.Target.UNGRADED_PILE)
-	desk.pen.use(desk.pen.ink - Config.INK_PER_MARK)
+	desk.pen.use(desk.pen.ink - 1)  # One unit of ink left.
 	main.start_marking()
+	await wait_process_frames(2)  # Lays out the paper.
 	assert_false(panel.is_out_of_ink_shown())
-	panel.press(0, Question.Mark.CHECK)
+	# A small check: less line than one unit of ink draws.
+	var small: Rect2 = panel.mark_box_rect(0)
+	small.size *= 0.75
+	TestHelpers.draw_shape(panel, StrokeRecognizer.Shape.CHECK, small)
 	assert_eq(desk.held_paper.questions[0].mark, Question.Mark.CHECK)
 	assert_true(panel.is_out_of_ink_shown(), "the last drop was used")
 	assert_eq(ink_bar.value, 0.0)
-	panel.press(1, Question.Mark.CHECK)
+	# The rest of that drop runs out partway through the next mark.
+	TestHelpers.draw_shape(panel, StrokeRecognizer.Shape.CROSS, panel.mark_box_rect(1))
 	assert_eq(desk.held_paper.questions[1].mark, Question.Mark.NONE, "no ink, no mark")
+	assert_false(desk.can_draw(false))
 	main.stop_marking()
 
 	assert_eq(main.interact(DeskState.Target.PEN_CUP), DeskState.Action.NEW_PEN)

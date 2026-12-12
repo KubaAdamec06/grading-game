@@ -47,6 +47,8 @@ var coffee := CoffeeMeter.new()
 var cups_drunk: int = 0
 ## Seconds until the teacher can write the next mark or grade (longer when tired).
 var write_cooldown: float = 0.0
+## Ink already taken from the pen but not drawn yet (ink is taken in whole units).
+var _ink_credit: float = 0.0
 ## Marks and grades written right, out of all written on filed papers (for the accuracy stat).
 var decisions_right: int = 0
 var decisions_total: int = 0
@@ -293,8 +295,17 @@ func _needs_key() -> bool:
 ## used) if the hand is empty, the pen is too dry, or the mark isn't accepted
 ## (see StudentTest.set_mark). Also refused while the last mark is still being written.
 func mark(index: int, new_mark: Question.Mark) -> bool:
-	var cost: int = upgrades.ink_per_mark()
-	if not is_holding() or is_writing() or not _can_pay(cost):
+	return _write_mark(index, new_mark, upgrades.ink_per_mark())
+
+
+## A mark the teacher drew by hand: its ink was already used while drawing (draw_ink).
+## (The paper panel holds it back while a tired hand is still writing.)
+func mark_drawn(index: int, new_mark: Question.Mark) -> bool:
+	return _write_mark(index, new_mark, 0, false)
+
+
+func _write_mark(index: int, new_mark: Question.Mark, cost: int, wait_for_hand: bool = true) -> bool:
+	if not is_holding() or (wait_for_hand and is_writing()) or not _can_pay(cost):
 		return false
 	if not held_paper.set_mark(index, new_mark):
 		return false
@@ -302,7 +313,7 @@ func mark(index: int, new_mark: Question.Mark) -> bool:
 	_start_write_wait()
 	# The auto-stamp keeps the grade in step with the marks once every answer is marked.
 	if upgrades.has_auto_grade() and held_paper.is_fully_marked():
-		held_paper.set_grade(held_paper.check_count())
+		held_paper.set_grade(held_paper.grade_from_marks())
 	return true
 
 
@@ -310,14 +321,53 @@ func mark(index: int, new_mark: Question.Mark) -> bool:
 ## used) if the hand is empty, the pen is too dry, or the grade isn't accepted
 ## (see StudentTest.set_grade). Also refused while the last mark is still being written.
 func write_grade(grade: int) -> bool:
-	var cost: int = upgrades.ink_per_grade()
-	if not is_holding() or is_writing() or not _can_pay(cost):
+	return _write_grade(grade, upgrades.ink_per_grade())
+
+
+## A grade the teacher drew by hand (its ink was used while drawing).
+func write_grade_drawn(grade: int) -> bool:
+	return _write_grade(grade, 0, false)
+
+
+func _write_grade(grade: int, cost: int, wait_for_hand: bool = true) -> bool:
+	if not is_holding() or (wait_for_hand and is_writing()) or not _can_pay(cost):
 		return false
 	if not held_paper.set_grade(grade):
 		return false
 	_pay(cost)
 	_start_write_wait()
 	return true
+
+
+## Uses ink for `length` pixels of line drawn on the paper in hand (for the grade box if
+## `for_grade`; stamps make that free). Returns how much of it the pen could draw: less
+## than `length` when it ran dry partway.
+func draw_ink(length: float, for_grade: bool) -> float:
+	if not is_holding() or length <= 0.0:
+		return 0.0
+	var rate: int = upgrades.ink_per_grade() if for_grade else upgrades.ink_per_mark()
+	if rate <= 0:
+		return length
+	var wanted: float = length / Config.STROKE_LENGTH_PER_INK * rate
+	if wanted > _ink_credit:
+		var units: int = mini(ceili(wanted - _ink_credit), pen.ink)
+		pen.use(units)
+		_ink_credit += units
+	if _ink_credit >= wanted:
+		_ink_credit -= wanted
+		return length
+	var drawn: float = length * _ink_credit / wanted
+	_ink_credit = 0.0
+	return drawn
+
+
+## Whether a stroke can start now: a paper in hand and ink. (A tired hand can draw; its marks
+## just count a little later, see PaperPanel.)
+func can_draw(for_grade: bool) -> bool:
+	if not is_holding():
+		return false
+	var rate: int = upgrades.ink_per_grade() if for_grade else upgrades.ink_per_mark()
+	return rate <= 0 or pen.ink > 0 or _ink_credit > 0.0
 
 
 func has_ink_to_mark() -> bool:
@@ -438,6 +488,7 @@ func interact(target: Target) -> Action:
 		Action.NEW_PEN:
 			# Swap for a fresh pen; the old one (and any ink left in it) is put aside.
 			pen = InkPen.new(upgrades.pen_capacity())
+			_ink_credit = 0.0
 			pens_used += 1
 			return Action.NEW_PEN
 		Action.REFILL_COFFEE:

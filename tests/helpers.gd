@@ -10,7 +10,7 @@ static func finish_paper(desk: DeskState) -> void:
 	for i in desk.held_paper.questions.size():
 		if not desk.held_paper.questions[i].is_marked():
 			desk.mark(i, Question.Mark.CHECK)
-	desk.write_grade(desk.held_paper.correct_count())
+	desk.write_grade(desk.held_paper.right_grade())
 
 
 ## Marks every answer correctly and writes the right grade: a perfect job.
@@ -19,7 +19,7 @@ static func grade_perfectly(desk: DeskState) -> void:
 	for i in desk.held_paper.questions.size():
 		var question: Question = desk.held_paper.questions[i]
 		desk.mark(i, Question.Mark.CHECK if question.is_student_correct() else Question.Mark.CROSS)
-	desk.write_grade(desk.held_paper.correct_count())
+	desk.write_grade(desk.held_paper.right_grade())
 
 
 ## A paper needs ink for every mark plus the grade; swap pens first if this one can't finish.
@@ -44,3 +44,28 @@ static func walk(player: CharacterBody3D, points: Array[Vector3]) -> bool:
 		if player.global_position.distance_to(point) > STEP:
 			return false
 	return true
+
+
+## Draws `shape` (one of StrokeRecognizer's templates, `variant`) into `box` on the paper
+## panel, the way a mouse would: pen down, small moves, pen up; then reads it. Returns
+## nothing; check the paper for the result.
+static func draw_shape(panel: PaperPanel, shape: StrokeRecognizer.Shape, box: Rect2,
+		variant: int = 0) -> void:
+	const MOVE: float = 4.0
+	var all: Array = StrokeRecognizer.template_strokes(shape)
+	var strokes: Array = all[variant % all.size()]
+	# Square, in the middle of the box: a mark keeps its own proportions.
+	var side: float = minf(box.size.x, box.size.y) * 0.75
+	var inner := Rect2(box.get_center() - Vector2(side, side) * 0.5, Vector2(side, side))
+	for stroke in strokes:
+		var points: PackedVector2Array = stroke
+		var at: Vector2 = inner.position + points[0] * inner.size
+		panel.begin_stroke(at)
+		for i in range(1, points.size()):
+			var to: Vector2 = inner.position + points[i] * inner.size
+			var steps: int = maxi(ceili(at.distance_to(to) / MOVE), 1)
+			for step in steps:
+				panel.draw_to(at.lerp(to, float(step + 1) / steps))
+			at = to
+		panel.end_stroke()
+	panel.read_drawing()

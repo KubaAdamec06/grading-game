@@ -202,9 +202,10 @@ func test_auto_stamp_grades_from_the_marks() -> void:
 		desk.mark(i, Question.Mark.CHECK)
 	assert_false(paper.has_grade(), "not until every answer is marked")
 	desk.mark(paper.questions.size() - 1, Question.Mark.CROSS)
-	assert_eq(paper.written_grade, paper.questions.size() - 1)
+	assert_eq(paper.written_grade, LetterGrade.for_score(paper.questions.size() - 1, paper.questions.size()))
 	desk.mark(0, Question.Mark.CROSS)
-	assert_eq(paper.written_grade, paper.questions.size() - 2, "follows changed marks")
+	assert_eq(paper.written_grade, LetterGrade.for_score(paper.questions.size() - 2, paper.questions.size()),
+		"follows changed marks")
 
 
 func test_auto_stamp_gives_the_right_grade_for_right_marks() -> void:

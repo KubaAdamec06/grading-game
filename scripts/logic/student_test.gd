@@ -17,7 +17,7 @@ var student_name: String
 var questions: Array[Question] = []
 ## Which answer key a quiz is checked against (index into the quiz subjects), or NO_KEY.
 var key_id: int = NO_KEY
-## The final grade the teacher wrote on top (number of correct answers), or NO_GRADE.
+## The final letter grade the teacher wrote on top (a LetterGrade.Letter), or NO_GRADE.
 var written_grade: int = NO_GRADE
 ## A test from the colleague's advanced class: worth more, mistakes cost more.
 var is_advanced: bool = false
@@ -25,6 +25,8 @@ var is_advanced: bool = false
 var bribe: int = NO_BRIBE
 ## True once the teacher put the bribe in the desk drawer.
 var bribe_pocketed: bool = false
+## What the teacher drew on it (marks, the grade, smudges), so it's all still there later.
+var strokes: Array[InkStroke] = []
 
 
 func _init(test_kind: Kind, test_title: String, name_of_student: String, test_key_id: int = NO_KEY) -> void:
@@ -34,7 +36,7 @@ func _init(test_kind: Kind, test_title: String, name_of_student: String, test_ke
 	key_id = test_key_id
 
 
-## How many questions the student got right. The final grade must equal this.
+## How many questions the student got right (the final grade is worked out from this).
 func correct_count() -> int:
 	var count: int = 0
 	for question in questions:
@@ -84,9 +86,10 @@ func wrong_mark_count() -> int:
 	return count
 
 
-## Writes the final grade on top. Returns false (no change) unless 0..number of questions.
+## Writes the final letter grade on top. Returns false (no change) unless it is a letter
+## (LetterGrade.Letter) other than the one already there.
 func set_grade(grade: int) -> bool:
-	if grade < 0 or grade > questions.size() or grade == written_grade:
+	if not LetterGrade.is_valid(grade) or grade == written_grade:
 		return false
 	written_grade = grade
 	return true
@@ -96,9 +99,18 @@ func has_grade() -> bool:
 	return written_grade != NO_GRADE
 
 
-## The written grade is right when it equals the number of correct answers.
+## The grade this paper deserves (from how many answers are right).
+func right_grade() -> LetterGrade.Letter:
+	return LetterGrade.for_score(correct_count(), questions.size())
+
+
+## The grade the teacher's own marks add up to (what the auto-stamp writes).
+func grade_from_marks() -> LetterGrade.Letter:
+	return LetterGrade.for_score(check_count(), questions.size())
+
+
 func is_grade_right() -> bool:
-	return has_grade() and written_grade == correct_count()
+	return has_grade() and written_grade == right_grade()
 
 
 ## A paper can go on the graded pile once every answer is marked and the grade is written.

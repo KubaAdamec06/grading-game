@@ -207,3 +207,21 @@ const ENDING_CHEER_SEAT_PHASE: float = 0.9
 const ENDING_PAPER_COUNT: int = 36
 ## Clicks this soon after the last test is filed don't skip the scene (a quick double click).
 const ENDING_SKIP_DELAY: float = 0.8
+
+# --- Hand-drawn marks ---
+## Letter grades by share of right answers: A from the first percent up, then B, C, D;
+## below the last it's an F. With 5 questions: 5 = A, 4 = B, 3 = C, 2 = D, 0-1 = F.
+const GRADE_LETTER_MIN_PERCENT: Array[int] = [90, 75, 55, 35]
+## Drawing this many pixels of line uses one unit of ink (see PEN_INK_CAPACITY).
+const STROKE_LENGTH_PER_INK: float = 80.0
+## Strokes shorter than this are taps, not drawing (ignored; their drop of ink stays in the pen's
+## credit for the next stroke).
+const STROKE_MIN_LENGTH: float = 6.0
+## After lifting the pen, wait this long for another stroke of the same mark (a cross or an
+## A has several) before reading what was drawn.
+const STROKE_GROUP_SECONDS: float = 0.55
+## A mark or letter smaller than this (its longest side, in pixels) is a smudge: tiny marks
+## would save ink.
+const STROKE_MIN_DRAWING_SIZE: float = 20.0
+## How unlike its best match a drawing may be and still count (StrokeRecognizer distance).
+const STROKE_MATCH_MAX_DISTANCE: float = 3.5

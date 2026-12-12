@@ -113,10 +113,10 @@ func test_advanced_mistakes_cost_more() -> void:
 	paper.questions.append(Question.new("2^2 =", "4", "5"))
 	paper.set_mark(0, Question.Mark.CHECK)
 	paper.set_mark(1, Question.Mark.CHECK)
-	paper.set_grade(1)
+	paper.set_grade(LetterGrade.Letter.D)  # 1 of 2 right
 	var result := Scoring.score(paper)
 	assert_eq(result.points, maxi(Config.ADVANCED_POINTS_PERFECT - Config.ADVANCED_PENALTY_WRONG_MARK, 0))
-	paper.set_grade(2)
+	paper.set_grade(LetterGrade.Letter.A)
 	assert_eq(Scoring.score(paper).points, maxi(Config.ADVANCED_POINTS_PERFECT
 		- Config.ADVANCED_PENALTY_WRONG_MARK - Config.ADVANCED_PENALTY_WRONG_GRADE, 0))
 

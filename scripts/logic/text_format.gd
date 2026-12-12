@@ -26,11 +26,31 @@ static func question_line(question: Question, index: int) -> String:
 	return line
 
 
-## "Grade: 3 / 5", or "Grade: __ / 5" before a grade is written.
+## "Grade: B", or "Grade: __" before a grade is written.
 static func grade_line(paper: StudentTest) -> String:
 	if paper.has_grade():
-		return Strings.PAPER_GRADE_FORMAT % [paper.written_grade, paper.questions.size()]
-	return Strings.PAPER_GRADE_EMPTY_FORMAT % paper.questions.size()
+		return Strings.PAPER_GRADE_FORMAT % LetterGrade.text(paper.written_grade)
+	return Strings.PAPER_GRADE_EMPTY
+
+
+## Which letter goes with how many right answers out of `total`, best first:
+## "A = 5 right  ·  B = 4  ·  C = 3  ·  D = 2  ·  F = 0-1".
+static func grade_scale(total: int) -> String:
+	var parts := PackedStringArray()
+	for letter in LetterGrade.COUNT:
+		var lowest: int = -1
+		var highest: int = -1
+		for correct in range(total, -1, -1):
+			if LetterGrade.for_score(correct, total) == letter:
+				highest = correct if highest < 0 else highest
+				lowest = correct
+		if highest < 0:
+			continue  # No score gets this letter (very short tests).
+		var counts: String = str(highest) if lowest == highest \
+			else Strings.GRADE_SCALE_RANGE_FORMAT % [lowest, highest]
+		var format: String = Strings.GRADE_SCALE_FIRST_FORMAT if parts.is_empty() else Strings.GRADE_SCALE_FORMAT
+		parts.append(format % [LetterGrade.text(letter), counts])
+	return Strings.GRADE_SCALE_SEPARATOR.join(parts)
 
 
 ## What the player gets told after filing a paper: "+6 points  ·  2 wrong marks".

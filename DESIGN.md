@@ -17,8 +17,9 @@ A relaxed first-person incremental game: you are a teacher at a desk, grading a 
 The player sits at a desk with the ungraded pile on the left and the graded pile on the right.
 
 1. Take a test from the left pile.
-2. Check each answer and mark it with a check or a cross.
-3. Write the final grade at the top; it must match the number of correct answers.
+2. Check each answer and draw a check or a cross by it with the mouse.
+3. Draw the letter grade at the top: A for all right, then B, C, D, and F for one or none
+   right (by share of right answers). Drawings that can't be read stay as smudges.
 4. Move the test to the right pile and collect points.
 
 Upkeep (coffee, pen ink) and occasional events interrupt the loop to keep it varied.
@@ -56,7 +57,7 @@ Each test has about 5 questions with the student's handwritten answers.
 Two small needs pull the player away from grading now and then.
 
 - **Coffee:** a meter drains over time. When low, grading gets slower and the view gets blurry. The player walks to the coffee machine in the cabinet to refill (leaving the class unwatched), or does it between lessons.
-- **Pen ink:** every mark uses ink. When the pen runs dry, the player refills it or grabs a new one.
+- **Pen ink:** drawing uses ink by the length of line drawn; a stroke stops where the pen runs dry. When the pen runs dry, the player refills it or grabs a new one.
 
 ## Points and upgrades
 

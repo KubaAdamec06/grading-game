@@ -112,6 +112,9 @@ func _ready() -> void:
 	_shop.close_pressed.connect(close_shop)
 	_paper_panel.mark_chosen.connect(_on_mark_chosen)
 	_paper_panel.grade_chosen.connect(_on_grade_chosen)
+	_paper_panel.draw_ink = _draw_ink
+	_paper_panel.can_draw = func(for_grade: bool) -> bool: return _marking and _desk.can_draw(for_grade)
+	_paper_panel.is_busy = func() -> bool: return _desk.is_writing()
 	_paper_panel.pocket_pressed.connect(_on_pocket_pressed)
 	_result_label.visible = false
 	_ink_label.text = Strings.INK_LABEL
@@ -269,6 +272,8 @@ func _on_pocket_pressed() -> void:
 func stop_marking() -> void:
 	if not _marking:
 		return
+	# Whatever was just drawn still counts.
+	_paper_panel.finish_drawing()
 	_marking = false
 	_player.set_look_enabled(_screen == MenuFlow.Screen.PLAYING)
 	_refresh()
@@ -329,15 +334,25 @@ func desk_state() -> DeskState:
 	return _desk
 
 
+## The pen moving on the paper: uses ink for `length` pixels of line (see DeskState.draw_ink).
+func _draw_ink(length: float, for_grade: bool) -> float:
+	var drawn: float = _desk.draw_ink(length, for_grade)
+	_ink_bar.value = _desk.pen.fraction()
+	_ink_fill.bg_color = LOW_INK_FILL_COLOR if _desk.pen.is_low() else INK_FILL_COLOR
+	if drawn < length:
+		_update_panel_buttons()  # Ran dry: say so.
+	return drawn
+
+
 func _on_mark_chosen(index: int, mark: Question.Mark) -> void:
-	if _marking and _desk.mark(index, mark):
+	if _marking and _desk.mark_drawn(index, mark):
 		_sounds.play(SoundSynth.Sound.PEN)
 		_paper_panel.refresh(_desk.held_paper)
 		_refresh()
 
 
 func _on_grade_chosen(grade: int) -> void:
-	if _marking and _desk.write_grade(grade):
+	if _marking and _desk.write_grade_drawn(grade):
 		_sounds.play(SoundSynth.Sound.PEN)
 		_paper_panel.refresh(_desk.held_paper)
 		_refresh()
