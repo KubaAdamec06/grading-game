@@ -10,6 +10,10 @@ const LOW_COFFEE_FILL_COLOR := Color(0.9, 0.25, 0.2)
 const INTERACT_LAYER_MASK: int = 1
 ## Walls: students behind one can't be seen (or accused).
 const WALL_LAYER_MASK: int = 8
+## The paper stacks in the teacher's arms after the bell (in front of the camera).
+const CARRIED_STACK_SIZE := Vector3(0.32, 0.14, 0.24)
+const CARRIED_STACK_AT := Vector3(0.0, -0.34, -0.48)
+const CARRIED_STACK_COLOR := Color(0.95, 0.95, 0.92)
 ## Gap between the points block and the result line under it.
 const HUD_LINE_GAP: float = 8.0
 
@@ -27,8 +31,12 @@ const HUD_LINE_GAP: float = 8.0
 @onready var _drawer: DeskDrawer = $Desk/Drawer
 @onready var _stash: BribeStash = $Desk/Drawer/Stash
 @onready var _school: School = $Room
-## The class being taught (in the classroom of _desk.room).
+## The class in the school (the one being taught, or at the break the next one).
 var _classroom: Classroom
+## The teacher's desk, chair and the spots by them: they move to the room being taught.
+@onready var _station: Array[Node3D] = [$Desk, $Chair, $SeatPoint, $StandPoint]
+var _station_base: Array[Vector3] = []
+var _carried_stack: MeshInstance3D
 @onready var _key_sheet: KeySheet = $Desk/KeySheet
 @onready var _ungraded_label: Label3D = $Desk/UngradedLabel
 @onready var _graded_label: Label3D = $Desk/GradedLabel
@@ -77,7 +85,11 @@ var _menu_choices: Array[MenuFlow.Choice] = []
 
 
 func _ready() -> void:
-	_seat_class()
+	for part in _station:
+		_station_base.append(part.position)
+	_targets[_school.catalog_target()] = DeskState.Target.CATALOG
+	_carried_stack = _make_carried_stack()
+	_place_station()
 	_ungraded_label.text = Strings.LABEL_UNGRADED
 	_graded_label.text = Strings.LABEL_GRADED
 	_advanced_label.text = Strings.LABEL_ADVANCED
@@ -159,10 +171,17 @@ func interact(target: DeskState.Target) -> DeskState.Action:
 	if _marking or _desk.is_year_over():
 		return DeskState.Action.NONE
 	if target == DeskState.Target.STUDENT:
+		if _desk.action_for(target) != DeskState.Action.WATCH_STUDENT:
+			return DeskState.Action.NONE
 		accuse(_looked_seat)
 		return DeskState.Action.WATCH_STUDENT
 	var done: DeskState.Action = _desk.interact(target)
 	_sounds.play(SoundSynth.sound_for_action(done))
+	if done == DeskState.Action.PUT_DOWN_STACKS:
+		_place_station()
+		_show_note(TextFormat.lesson_start_text(_desk.lesson, _desk.room))
+	elif done == DeskState.Action.OPEN_SHOP:
+		open_shop()
 	if done == DeskState.Action.PUT_DOWN:
 		_show_result(_desk.last_result)
 		if _desk.take_colleague_thanks():
@@ -180,7 +199,7 @@ func interact(target: DeskState.Target) -> DeskState.Action:
 
 ## Points at the student in `seat`: catches them if they are cheating. Public for tests.
 func accuse(seat: int) -> ClassWatch.Cheat:
-	if seat < 0 or _marking or _desk.is_year_over():
+	if seat < 0 or _marking or _desk.is_year_over() or _desk.lesson.ringing:
 		return ClassWatch.Cheat.NONE
 	var kind: ClassWatch.Cheat = _desk.accuse(seat)
 	_sounds.play(SoundSynth.Sound.FALSE_ALARM if kind == ClassWatch.Cheat.NONE else SoundSynth.Sound.CAUGHT)
@@ -203,7 +222,7 @@ func _update_class() -> void:
 
 ## Holds the paper up close and frees the mouse for the mark buttons. False if the hand is empty.
 func start_marking() -> bool:
-	if _marking or not _desk.is_holding():
+	if _marking or not _desk.can_mark():
 		return false
 	_marking = true
 	_looked_at = DeskState.Target.NONE
@@ -248,14 +267,36 @@ func toggle_standing() -> bool:
 ## Swaps in a different desk state (tests use a tiny pile). Call before playing.
 func use_desk_state(desk: DeskState) -> void:
 	_desk = desk
-	_seat_class()
+	_place_station()
 	_refresh()
 
 
-## Puts the class in the classroom being taught (the other rooms stand empty).
+## Puts the desk and chair in the room being taught and seats the class.
+func _place_station() -> void:
+	for index in _station.size():
+		_station[index].position = _station_base[index] + SchoolLayout.room_offset(_desk.room)
+	_school.show_station_in(_desk.room)
+	_seat_class()
+
+
+## Puts the class in its classroom (the other rooms stand empty).
 func _seat_class() -> void:
-	_classroom = _school.classroom(_desk.room)
-	_school.show_class_in(_desk.room)
+	_classroom = _school.classroom(_desk.class_room())
+	_school.show_class_in(_desk.class_room())
+
+
+func _make_carried_stack() -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size = CARRIED_STACK_SIZE
+	var material := StandardMaterial3D.new()
+	material.albedo_color = CARRIED_STACK_COLOR
+	mesh.material = material
+	var stack := MeshInstance3D.new()
+	stack.mesh = mesh
+	stack.position = CARRIED_STACK_AT
+	stack.visible = false
+	_camera.add_child(stack)
+	return stack
 
 
 func is_marking() -> bool:
@@ -300,19 +341,21 @@ func screen() -> MenuFlow.Screen:
 	return _screen
 
 
-## The bell: the lesson is over. Lowers any paper and opens the break (report and shop).
-## Public so tests can ring it.
+## The bell: the lesson is over. Lowers any paper, sends the class to the next room and
+## shows how the lesson went. Public so tests can ring it.
 func ring_bell() -> void:
-	if _screen != MenuFlow.Screen.PLAYING:
+	if _screen != MenuFlow.Screen.PLAYING or _desk.is_year_over():
 		return
 	stop_marking()
 	_sounds.play(SoundSynth.Sound.BELL)
-	open_shop()
+	_seat_class()
+	_show_note(TextFormat.bell_text(_desk.lesson))
+	_show_note(TextFormat.lesson_report(_desk))
 
 
-## Opens the shop (only from the desk, not over a menu, and only between lessons).
+## Opens the upgrades catalog (from its table in the cabinet; not over a menu).
 func open_shop() -> void:
-	if _screen != MenuFlow.Screen.PLAYING or _marking or not _desk.lesson.ringing:
+	if _screen != MenuFlow.Screen.PLAYING or _marking:
 		return
 	_screen = MenuFlow.Screen.SHOP
 	_hint.visible = false
@@ -320,12 +363,11 @@ func open_shop() -> void:
 	_shop.show_shop(_desk)
 
 
-## Closes the shop and starts the next lesson.
+## Closes the catalog and goes back to walking around.
 func close_shop() -> void:
 	if _screen != MenuFlow.Screen.SHOP:
 		return
 	_shop.visible = false
-	_desk.start_next_lesson()
 	start_game()
 
 
@@ -399,8 +441,15 @@ func _refresh() -> void:
 	_ungraded_pile.set_count(_desk.pile.ungraded, _desk.pile.total)
 	_graded_pile.set_count(_desk.pile.graded, _desk.pile.total)
 	var stack_left: int = _desk.colleague.stack_remaining
-	_advanced_pile.visible = stack_left > 0
-	_advanced_label.visible = stack_left > 0
+	# After the bell the stacks are in the teacher's arms, not on the desk.
+	var on_desk: bool = not _desk.carrying
+	_ungraded_pile.visible = on_desk
+	_graded_pile.visible = on_desk
+	_ungraded_label.visible = on_desk
+	_graded_label.visible = on_desk
+	_carried_stack.visible = _desk.carrying
+	_advanced_pile.visible = stack_left > 0 and on_desk
+	_advanced_label.visible = stack_left > 0 and on_desk
 	# No stack, nothing to click: the empty spot mustn't catch the crosshair.
 	_advanced_shape.disabled = stack_left <= 0
 	if stack_left > 0:
@@ -410,7 +459,7 @@ func _refresh() -> void:
 	# With the key clipboard, the quiz's own key lies on the desk.
 	_key_sheet.show_key(TextFormat.key_body(_desk.marking_key_id(), _desk.marking_key_letters()))
 	# While marking, the paper is shown up close in the panel instead of in the hand.
-	_held_paper.show_paper(null if _marking else _desk.held_paper)
+	_held_paper.show_paper(null if _marking or _desk.carrying else _desk.held_paper)
 	_paper_panel.visible = _marking
 	if _marking:
 		_update_panel_buttons()
@@ -424,7 +473,7 @@ func _refresh() -> void:
 func _update_points_text() -> void:
 	var points_text: String = "%s\n%s\n%s" % [Strings.POINTS_FORMAT % _desk.points,
 		Strings.GRADED_COUNT_FORMAT % [_desk.pile.graded, _desk.pile.total],
-		TextFormat.lesson_hud(_desk.lesson)]
+		TextFormat.lesson_hud(_desk.lesson, _desk.next_room())]
 	if _desk.colleague.is_stack_active():
 		points_text += "\n" + Strings.HUD_ADVANCED_LEFT_FORMAT % (_desk.colleague.stack_remaining
 			+ (1 if _desk.colleague.stack_in_hand else 0))
@@ -456,7 +505,8 @@ func _update_hud() -> void:
 	_crosshair.visible = captured and not _marking
 	var text: String = TextFormat.hint_for(_desk.action_for(_looked_at), captured,
 		_desk.is_holding(), _marking, _desk.is_out_of_ink(), _desk.coffee.is_low(),
-		not _player.is_seated(), _is_near_chair(), _desk.has_unpocketed_bribe())
+		not _player.is_seated(), _is_near_chair(), _desk.has_unpocketed_bribe(), _desk.carrying,
+		Strings.ROOM_NAMES[_desk.next_room()] if _desk.lesson.ringing else "")
 	if _hint.text != text:
 		_hint.text = text
 
@@ -494,4 +544,7 @@ func _target_under_crosshair() -> DeskState.Target:
 		return DeskState.Target.STUDENT
 	if from.distance_to(hit["position"]) > Config.INTERACT_REACH:
 		return DeskState.Target.NONE
+	var shell_room: int = _school.shell_room(hit["collider"])
+	if shell_room >= 0:
+		return DeskState.Target.NEXT_DESK if shell_room == _desk.next_room() else DeskState.Target.OTHER_DESK
 	return _targets.get(hit["collider"], DeskState.Target.NONE)

@@ -42,12 +42,38 @@ const HALL_LIGHT_RANGE: float = 3.2
 ## Corridor lights hang near its far side, so they don't shine through the classroom walls.
 const HALL_LIGHT_Z: float = 4.2
 const WINDOW_GLOW: float = 0.8
+## The teacher's desk in a classroom where no lesson is (the real desk is moved to the
+## room being taught). Same size as the scene's desk.
+const DESK_TOP_SIZE := Vector3(1.4, 0.04, 0.7)
+const DESK_TOP_HEIGHT: float = 0.73
+const DESK_LEG_SIZE := Vector3(0.05, 0.71, 0.05)
+const DESK_LEG_SPREAD := Vector2(0.65, 0.3)
+const WOOD_COLOR := Color(0.62, 0.4, 0.22)
+## A clickable box this tall over the desk top.
+const DESK_TARGET_HEIGHT: float = 0.3
+## The upgrades catalog on a small table in the cabinet.
+const CATALOG_AT := Vector3(-1.7, 0.0, 7.6)
+const CATALOG_TABLE_SIZE := Vector3(0.9, 0.04, 0.6)
+const CATALOG_TABLE_HEIGHT: float = 0.75
+const CATALOG_LEG_SPREAD := Vector2(0.4, 0.25)
+const CATALOG_BOOK_SIZE := Vector3(0.32, 0.05, 0.24)
+const CATALOG_BOOK_COLOR := Color(0.7, 0.15, 0.15)
+const CATALOG_SIGN_HEIGHT: float = 1.15
+## The catalog's sign is smaller than the door signs.
+const CATALOG_SIGN_SCALE: float = 0.6
+const CATALOG_SIGN_COLOR := Color(0.45, 0.25, 0.1)
+
 ## The class sits this far in front of the teacher's desk (the desk is at the room's z = 0).
 const CLASS_Z: float = -2.2
 
 var _classrooms: Array[Classroom] = []
 ## Each classroom's ceiling light (only the room being taught casts shadows).
 var _room_lights: Array[OmniLight3D] = []
+## Each classroom's spare desk and its clickable box (hidden where the real desk stands).
+var _shells: Array[Node3D] = []
+var _shell_targets: Array[StaticBody3D] = []
+var _shell_solids: Array[StaticBody3D] = []
+var _catalog_target: StaticBody3D
 
 
 func _ready() -> void:
@@ -55,10 +81,35 @@ func _ready() -> void:
 		_build_classroom(room)
 	_build_corridor()
 	_build_cabinet()
+	for room in SchoolLayout.ROOM_COUNT:
+		_build_desk_shell(room)
+	_build_catalog()
 
 
 func classroom(room: int) -> Classroom:
 	return _classrooms[room]
+
+
+## The real desk stands in `room`: that room's spare desk goes away, the others are back.
+func show_station_in(room: int) -> void:
+	for index in _shells.size():
+		var shown: bool = index != room
+		_shells[index].visible = shown
+		_shell_targets[index].collision_layer = 1 if shown else 0
+		_shell_solids[index].collision_layer = 2 if shown else 0
+
+
+## The classroom whose spare desk `body` is, or -1.
+func shell_room(body: Object) -> int:
+	return _shell_targets.find(body)
+
+
+func shell_target(room: int) -> StaticBody3D:
+	return _shell_targets[room]
+
+
+func catalog_target() -> StaticBody3D:
+	return _catalog_target
 
 
 ## Only the class being taught is in its room; the other rooms stand empty.
@@ -129,6 +180,77 @@ func _build_cabinet() -> void:
 	_light(Vector3(0.0, LIGHT_HEIGHT, (near + far) * 0.5), ROOM_LIGHT_ENERGY, HALL_LIGHT_RANGE, false)
 	# The sign faces the corridor, above the cabinet door.
 	_sign(Strings.CABINET_SIGN, Vector3(0.0, SIGN_HEIGHT, near - SchoolLayout.WALL_THICKNESS), PI)
+
+
+func _build_desk_shell(room: int) -> void:
+	var shell := Node3D.new()
+	shell.position = SchoolLayout.room_offset(room)
+	add_child(shell)
+	_shell_solids.append(_table(shell, DESK_TOP_SIZE, DESK_TOP_HEIGHT, DESK_LEG_SPREAD))
+	_shells.append(shell)
+	_shell_targets.append(_target(shell, Vector3(DESK_TOP_SIZE.x, DESK_TARGET_HEIGHT, DESK_TOP_SIZE.z),
+		DESK_TOP_HEIGHT + DESK_TARGET_HEIGHT * 0.5))
+
+
+func _build_catalog() -> void:
+	var corner := Node3D.new()
+	corner.position = CATALOG_AT
+	add_child(corner)
+	_table(corner, CATALOG_TABLE_SIZE, CATALOG_TABLE_HEIGHT, CATALOG_LEG_SPREAD)
+	var book := _box(Vector3(0.0, CATALOG_TABLE_HEIGHT + CATALOG_BOOK_SIZE.y * 0.5, 0.0),
+		CATALOG_BOOK_SIZE, CATALOG_BOOK_COLOR)
+	book.reparent(corner, false)
+	_catalog_target = _target(corner, Vector3(CATALOG_TABLE_SIZE.x, DESK_TARGET_HEIGHT, CATALOG_TABLE_SIZE.z),
+		CATALOG_TABLE_HEIGHT + DESK_TARGET_HEIGHT * 0.5)
+	var label := Label3D.new()
+	label.text = Strings.CATALOG_SIGN
+	label.position = Vector3(0.0, CATALOG_SIGN_HEIGHT, 0.0)
+	label.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	label.pixel_size = SIGN_PIXEL_SIZE * CATALOG_SIGN_SCALE
+	label.font_size = SIGN_FONT_SIZE
+	label.modulate = CATALOG_SIGN_COLOR
+	label.outline_modulate = CATALOG_SIGN_COLOR
+	label.outline_size = SIGN_OUTLINE
+	label.alpha_cut = Label3D.ALPHA_CUT_DISCARD
+	corner.add_child(label)
+
+
+## A table under `parent`: top `top_size` at `height`, four legs, solid to walk into.
+## Returns the body that blocks walking.
+func _table(parent: Node3D, top_size: Vector3, height: float, leg_spread: Vector2) -> StaticBody3D:
+	var top := _box(Vector3(0.0, height, 0.0), top_size, WOOD_COLOR)
+	top.reparent(parent, false)
+	var leg_size := Vector3(DESK_LEG_SIZE.x, height - top_size.y * 0.5, DESK_LEG_SIZE.z)
+	for x: float in [-1.0, 1.0]:
+		for z: float in [-1.0, 1.0]:
+			var leg := _box(Vector3(x * leg_spread.x, leg_size.y * 0.5, z * leg_spread.y), leg_size, WOOD_COLOR)
+			leg.reparent(parent, false)
+	var solid := StaticBody3D.new()
+	solid.collision_layer = 2
+	solid.collision_mask = 0
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(top_size.x, height, top_size.z)
+	shape.shape = box
+	shape.position = Vector3(0.0, height * 0.5, 0.0)
+	solid.add_child(shape)
+	parent.add_child(solid)
+	return solid
+
+
+## A clickable box (physics layer 1) of `size` under `parent`, centred `height` up.
+func _target(parent: Node3D, size: Vector3, height: float) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	shape.position = Vector3(0.0, height, 0.0)
+	body.add_child(shape)
+	parent.add_child(body)
+	return body
 
 
 ## A wall along x at `z` from `x0` to `x1`, with a door centred at `door_x` (NAN: no door).

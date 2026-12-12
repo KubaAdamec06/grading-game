@@ -27,3 +27,20 @@ static func _fresh_pen_if_low(desk: DeskState) -> void:
 	var needed: int = Config.QUESTIONS_PER_TEST * Config.INK_PER_MARK + Config.INK_PER_GRADE
 	if not desk.pen.can_write(needed):
 		desk.interact(DeskState.Target.PEN_CUP)
+
+
+## Walks the teacher in straight lines through `points` (like holding a walk key, wall
+## collisions and all). True if every point was reached.
+static func walk(player: CharacterBody3D, points: Array[Vector3]) -> bool:
+	const STEP: float = 0.05
+	const MAX_STEPS: int = 400
+	for point in points:
+		var steps_left: int = MAX_STEPS
+		while player.global_position.distance_to(point) > STEP and steps_left > 0:
+			var step: Vector3 = point - player.global_position
+			step.y = 0.0
+			player.move_and_collide(step.limit_length(STEP))
+			steps_left -= 1
+		if player.global_position.distance_to(point) > STEP:
+			return false
+	return true

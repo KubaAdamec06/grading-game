@@ -101,22 +101,6 @@ func test_empty_rooms_keep_solid_furniture() -> void:
 	var query := PhysicsRayQueryParameters3D.create(desk_top + Vector3.UP, desk_top - Vector3.UP * 0.5, 2)
 	assert_false(main.get_world_3d().direct_space_state.intersect_ray(query).is_empty())
 
-
-## Walks the teacher in straight lines through `points`; true if every point was reached.
-func _walk(player: Teacher, points: Array[Vector3]) -> bool:
-	for point in points:
-		var guard: int = 400
-		while player.global_position.distance_to(point) > 0.05 and guard > 0:
-			var step: Vector3 = (point - player.global_position)
-			step.y = 0.0
-			player.move_and_collide(step.limit_length(0.05))
-			guard -= 1
-		if player.global_position.distance_to(point) > 0.05:
-			gut.p("stuck at %s on the way to %s" % [player.global_position, point])
-			return false
-	return true
-
-
 func test_the_teacher_can_walk_to_the_coffee() -> void:
 	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
 	var player: Teacher = main.get_node("Player")
@@ -129,7 +113,7 @@ func test_the_teacher_can_walk_to_the_coffee() -> void:
 		Vector3(door_x, 0.0, 2.3), Vector3(door_x, 0.0, 4.0), Vector3(0.0, 0.0, 4.0),
 		Vector3(0.0, 0.0, 6.0), Vector3(1.2, 0.0, 7.0),
 	]
-	assert_true(_walk(player, path), "through the door, along the corridor, into the cabinet")
+	assert_true(TestHelpers.walk(player, path), "through the door, along the corridor, into the cabinet")
 	var camera: Camera3D = main.get_node("Player/Camera")
 	var machine: Node3D = main.get_node("Room/CoffeeCorner/Target")
 	camera.look_at(machine.global_position)
@@ -143,5 +127,5 @@ func test_the_teacher_cannot_walk_through_walls() -> void:
 	main.start_game()
 	player.stand_up(Vector3(0.0, 0.0, 2.3))
 	await wait_physics_frames(1)
-	assert_false(_walk(player, [Vector3(0.0, 0.0, 4.0)] as Array[Vector3]), "the blackboard wall")
+	assert_false(TestHelpers.walk(player, [Vector3(0.0, 0.0, 4.0)] as Array[Vector3]), "the blackboard wall")
 	assert_eq(SchoolLayout.room_at(player.global_position), SchoolLayout.FIRST_ROOM)

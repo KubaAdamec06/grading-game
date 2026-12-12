@@ -81,7 +81,8 @@ static func mark_symbol(mark: Question.Mark) -> String:
 ## The hint at the bottom of the screen.
 static func hint_for(action: DeskState.Action, mouse_captured: bool, holding: bool = false,
 		marking: bool = false, out_of_ink: bool = false, coffee_low: bool = false,
-		standing: bool = false, near_chair: bool = false, bribe_inside: bool = false) -> String:
+		standing: bool = false, near_chair: bool = false, bribe_inside: bool = false,
+		carrying: bool = false, next_room_name: String = "") -> String:
 	if marking:
 		return Strings.HINT_MARKING
 	if not mouse_captured:
@@ -117,6 +118,19 @@ static func hint_for(action: DeskState.Action, mouse_captured: bool, holding: bo
 			return Strings.HINT_COFFEE_FULL
 		DeskState.Action.PICK_UP_ADVANCED:
 			return Strings.HINT_PICK_UP_ADVANCED
+		DeskState.Action.PICK_UP_STACKS:
+			return Strings.HINT_PICK_UP_STACKS
+		DeskState.Action.PUT_DOWN_STACKS:
+			return Strings.HINT_PUT_DOWN_STACKS
+		DeskState.Action.CARRYING:
+			return Strings.HINT_CARRYING
+		DeskState.Action.WRONG_ROOM:
+			return Strings.HINT_WRONG_ROOM_FORMAT % next_room_name
+		DeskState.Action.OPEN_SHOP:
+			return Strings.HINT_OPEN_SHOP
+	# At the break (`next_room_name` given), where to take the tests comes first.
+	if not next_room_name.is_empty():
+		return (Strings.HINT_CARRY_FORMAT if carrying else Strings.HINT_BREAK_FORMAT) % next_room_name
 	if standing:
 		return Strings.HINT_SIT if near_chair else Strings.HINT_WALK
 	if out_of_ink:
@@ -226,13 +240,20 @@ static func clock(seconds: float) -> String:
 
 
 ## The HUD line with the lesson number and how long until the bell.
-static func lesson_hud(lesson: LessonClock) -> String:
+static func lesson_hud(lesson: LessonClock, next_room: int = SchoolLayout.FIRST_ROOM) -> String:
+	if lesson.ringing:
+		return Strings.LESSON_HUD_BREAK_FORMAT % Strings.ROOM_NAMES[next_room]
 	return Strings.LESSON_HUD_FORMAT % [lesson.number, clock(lesson.seconds_left)]
 
 
-## The shop's title at the bell.
-static func shop_title(lesson: LessonClock) -> String:
-	return Strings.SHOP_TITLE_FORMAT % lesson.number
+## The note when the bell rings.
+static func bell_text(lesson: LessonClock) -> String:
+	return Strings.BELL_FORMAT % lesson.number
+
+
+## The note when the next lesson starts in `room`.
+static func lesson_start_text(lesson: LessonClock, room: int) -> String:
+	return Strings.LESSON_START_FORMAT % [lesson.number, Strings.ROOM_NAMES[room]]
 
 
 ## What happened in the lesson that just ended.

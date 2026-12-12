@@ -44,6 +44,11 @@ static func corridor_half_length() -> float:
 	return room_center_x(ROOM_COUNT - 1) + ROOM_HALF_WIDTH
 
 
+## The classroom after `room` (the teacher goes round them in order).
+static func next_room(room: int) -> int:
+	return posmod(room + 1, ROOM_COUNT)
+
+
 ## Which classroom `position` is in, or CORRIDOR or CABINET.
 static func room_at(position: Vector3) -> int:
 	if position.z > CORRIDOR_FAR_Z and absf(position.x) < CABINET_HALF_WIDTH:

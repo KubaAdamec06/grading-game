@@ -5,13 +5,21 @@ extends RefCounted
 ## What the player is looking at.
 enum Target {
 	NONE, UNGRADED_PILE, GRADED_PILE, DRAWER, PEN_CUP, COFFEE_MACHINE, MUG, ADVANCED_PILE, STUDENT,
+	CATALOG, NEXT_DESK, OTHER_DESK,
 }
 ## What a click would do (also picks the hint text).
 enum Action {
 	NONE, PICK_UP, PUT_DOWN, HANDS_FULL, PILE_EMPTY, NOTHING_IN_HAND, NOT_FINISHED,
 	OPEN_DRAWER, TAKE_KEY, CLOSE_DRAWER, NEW_PEN, PEN_FULL, REFILL_COFFEE, COFFEE_FULL,
 	PICK_UP_ADVANCED, WATCH_STUDENT,
+	PICK_UP_STACKS, PUT_DOWN_STACKS, CARRYING, WRONG_ROOM, OPEN_SHOP,
 }
+
+## Things on the teacher's desk (out of reach while carrying the stacks).
+const DESK_TARGETS: Array[Target] = [Target.UNGRADED_PILE, Target.GRADED_PILE, Target.DRAWER,
+	Target.PEN_CUP, Target.MUG, Target.ADVANCED_PILE]
+## The stacks the teacher picks up at the bell.
+const PILE_TARGETS: Array[Target] = [Target.UNGRADED_PILE, Target.GRADED_PILE, Target.ADVANCED_PILE]
 
 var pile: PileState
 var generator: TestGenerator
@@ -58,6 +66,8 @@ var bribe_stash: Array[int] = []
 ## (main keeps this up to date as the teacher walks around).
 var room: int = SchoolLayout.FIRST_ROOM
 var teacher_present: bool = true
+## True while the teacher carries the paper stacks to the next classroom (after the bell).
+var carrying: bool = false
 ## The class in front of the desk (who is cheating).
 var class_watch: ClassWatch
 ## Cheats that got away since main last showed a note; see take_missed_cheats().
@@ -80,6 +90,19 @@ func is_holding() -> bool:
 
 ## What clicking on `target` would do right now.
 func action_for(target: Target) -> Action:
+	match target:
+		Target.CATALOG:
+			return Action.OPEN_SHOP
+		Target.NEXT_DESK:
+			return Action.PUT_DOWN_STACKS if carrying else Action.NONE
+		Target.OTHER_DESK:
+			return Action.WRONG_ROOM if carrying else Action.NONE
+		Target.STUDENT:
+			return Action.NONE if lesson.ringing else Action.WATCH_STUDENT
+	if carrying and target in DESK_TARGETS:
+		return Action.CARRYING
+	if lesson.ringing and target in PILE_TARGETS:
+		return Action.PICK_UP_STACKS
 	match target:
 		Target.UNGRADED_PILE:
 			if is_holding():
@@ -136,6 +159,8 @@ func pocket_bribe() -> bool:
 ## Points at the student in `seat`: a cheater is caught (bonus points), an innocent student
 ## costs a little. Returns how they were cheating, or ClassWatch.Cheat.NONE if they weren't.
 func accuse(seat: int) -> ClassWatch.Cheat:
+	if lesson.ringing:
+		return ClassWatch.Cheat.NONE  # The class is out (no penalty either).
 	var kind: ClassWatch.Cheat = class_watch.accuse(seat)
 	if kind == ClassWatch.Cheat.NONE:
 		points = maxi(points - Config.CHEAT_FALSE_ACCUSATION_PENALTY, 0)
@@ -145,7 +170,22 @@ func accuse(seat: int) -> ClassWatch.Cheat:
 	return kind
 
 
-## True once, when the bell has rung (the shop should open).
+## The classroom the stacks go to after the bell.
+func next_room() -> int:
+	return SchoolLayout.next_room(room)
+
+
+## Where the class is: in this lesson's room, or (at the break) waiting in the next one.
+func class_room() -> int:
+	return next_room() if lesson.ringing else room
+
+
+## Whether the paper in hand can be held up and marked (not with arms full of stacks).
+func can_mark() -> bool:
+	return is_holding() and not carrying
+
+
+## True once, when the bell has rung.
 func take_bell() -> bool:
 	var bell: bool = _bell
 	_bell = false
@@ -374,6 +414,17 @@ func interact(target: Target) -> Action:
 				_colleague_thanks = true
 			colleague.check_for_visit(pile.graded, pile.total, pile.ungraded)
 			return Action.PUT_DOWN
+		Action.PICK_UP_STACKS:
+			carrying = true
+			drawer_open = false
+			return Action.PICK_UP_STACKS
+		Action.PUT_DOWN_STACKS:
+			carrying = false
+			room = next_room()
+			start_next_lesson()
+			return Action.PUT_DOWN_STACKS
+		Action.OPEN_SHOP:
+			return Action.OPEN_SHOP
 		Action.OPEN_DRAWER:
 			drawer_open = true
 			return Action.OPEN_DRAWER

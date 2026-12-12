@@ -54,7 +54,8 @@ const BELL_VOLUME: float = 0.3
 static func sound_for_action(action: DeskState.Action) -> Sound:
 	match action:
 		DeskState.Action.PICK_UP, DeskState.Action.PUT_DOWN, DeskState.Action.TAKE_KEY, \
-				DeskState.Action.PICK_UP_ADVANCED:
+				DeskState.Action.PICK_UP_ADVANCED, DeskState.Action.PICK_UP_STACKS, \
+				DeskState.Action.PUT_DOWN_STACKS, DeskState.Action.OPEN_SHOP:
 			return Sound.PAPER
 		DeskState.Action.OPEN_DRAWER, DeskState.Action.CLOSE_DRAWER:
 			return Sound.DRAWER

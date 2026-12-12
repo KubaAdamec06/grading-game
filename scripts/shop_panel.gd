@@ -64,11 +64,12 @@ func _ready() -> void:
 	column.add_child(close)
 
 
-## Shows the break for this desk: the lesson report, points to spend and every category's
-## next tier.
+## Opens the catalog: points to spend, every category's next tier and, at the break, how
+## the lesson that just ended went.
 func show_shop(desk: DeskState) -> void:
-	_title_label.text = TextFormat.shop_title(desk.lesson)
-	_report_label.text = TextFormat.lesson_report(desk)
+	_title_label.text = Strings.SHOP_TITLE
+	_report_label.text = TextFormat.lesson_report(desk) if desk.lesson.ringing else ""
+	_report_label.visible = desk.lesson.ringing
 	refresh(desk)
 	visible = true
 
