@@ -6,6 +6,8 @@ enum Kind { MATH, QUIZ }
 
 ## No answer key: math tests are checked by mental math.
 const NO_KEY: int = -1
+## No final grade written yet.
+const NO_GRADE: int = -1
 
 var kind: Kind
 var title: String
@@ -13,6 +15,8 @@ var student_name: String
 var questions: Array[Question] = []
 ## Which answer key a quiz is checked against (index into the quiz subjects), or NO_KEY.
 var key_id: int = NO_KEY
+## The final grade the teacher wrote on top (number of correct answers), or NO_GRADE.
+var written_grade: int = NO_GRADE
 
 
 func _init(test_kind: Kind, test_title: String, name_of_student: String, test_key_id: int = NO_KEY) -> void:
@@ -61,3 +65,25 @@ func wrong_mark_count() -> int:
 		if question.is_marked() and not question.is_mark_right():
 			count += 1
 	return count
+
+
+## Writes the final grade on top. Returns false (no change) unless 0..number of questions.
+func set_grade(grade: int) -> bool:
+	if grade < 0 or grade > questions.size() or grade == written_grade:
+		return false
+	written_grade = grade
+	return true
+
+
+func has_grade() -> bool:
+	return written_grade != NO_GRADE
+
+
+## The written grade is right when it equals the number of correct answers.
+func is_grade_right() -> bool:
+	return has_grade() and written_grade == correct_count()
+
+
+## A paper can go on the graded pile once every answer is marked and the grade is written.
+func is_finished() -> bool:
+	return is_fully_marked() and has_grade()

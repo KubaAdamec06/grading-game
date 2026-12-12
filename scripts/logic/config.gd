@@ -15,6 +15,14 @@ const STUDENT_CORRECT_CHANCE: float = 0.7
 ## Choices per multiple-choice question (A, B, C, D).
 const QUIZ_CHOICES: int = 4
 
+# --- Points ---
+## A perfectly graded paper: every mark right and the right final grade.
+const POINTS_PERFECT_TEST: int = 10
+## Taken off for each answer marked wrongly.
+const POINTS_PENALTY_WRONG_MARK: int = 2
+## Taken off for a wrong final grade.
+const POINTS_PENALTY_WRONG_GRADE: int = 6
+
 # --- Math difficulty ---
 ## Progress through the pile (0..1) at which each math tier unlocks:
 ## 0 = tiny sums (2+2), 1 = add/subtract within 20, 2 = times tables,
@@ -44,6 +52,10 @@ const PAPER_JITTER_ANGLE_DEG: float = 4.0
 # --- Interaction ---
 ## How far away (metres) the player can click on things.
 const INTERACT_REACH: float = 1.6
+
+# --- HUD ---
+## Seconds the result of a filed paper stays on screen.
+const RESULT_SHOW_SECONDS: float = 3.0
 
 # --- Mouse look ---
 ## Radians of turn per pixel of mouse motion.

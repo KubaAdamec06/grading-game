@@ -23,6 +23,8 @@ func test_actions_while_holding() -> void:
 	var desk := DeskState.new(SEED, 4)
 	desk.interact(UNGRADED)
 	assert_eq(desk.action_for(UNGRADED), DeskState.Action.HANDS_FULL)
+	assert_eq(desk.action_for(GRADED), DeskState.Action.NOT_FINISHED)
+	TestHelpers.finish_paper(desk)
 	assert_eq(desk.action_for(GRADED), DeskState.Action.PUT_DOWN)
 	assert_eq(desk.action_for(NOTHING), DeskState.Action.NONE)
 
@@ -44,6 +46,7 @@ func test_papers_come_in_pile_order() -> void:
 		desk.interact(UNGRADED)
 		assert_eq(desk.held_paper.kind, expected.generate(index).kind, "paper %d" % index)
 		assert_eq(desk.held_paper.student_name, expected.generate(index).student_name)
+		TestHelpers.finish_paper(desk)
 		desk.interact(GRADED)
 
 
@@ -59,6 +62,7 @@ func test_cannot_pick_up_a_second_paper() -> void:
 func test_put_down_files_the_paper() -> void:
 	var desk := DeskState.new(SEED, 4)
 	desk.interact(UNGRADED)
+	TestHelpers.finish_paper(desk)
 	assert_eq(desk.interact(GRADED), DeskState.Action.PUT_DOWN)
 	assert_false(desk.is_holding())
 	assert_eq(desk.pile.graded, 1)
@@ -82,6 +86,7 @@ func test_empty_pile_after_last_paper() -> void:
 	var desk := DeskState.new(SEED, 2)
 	for i in 2:
 		desk.interact(UNGRADED)
+		TestHelpers.finish_paper(desk)
 		desk.interact(GRADED)
 	assert_eq(desk.action_for(UNGRADED), DeskState.Action.PILE_EMPTY)
 	assert_eq(desk.interact(UNGRADED), DeskState.Action.NONE)

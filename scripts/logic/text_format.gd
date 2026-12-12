@@ -3,10 +3,11 @@ extends RefCounted
 ## Builds player-facing text from game state. Pure, so it can be tested.
 
 
-## The text printed on a paper: title, student name, then one line per question with the
-## teacher's mark (if any) at the end.
+## The text printed on a paper: title, student name, final grade, then one line per question
+## with the teacher's mark (if any) at the end.
 static func paper_body(paper: StudentTest) -> String:
-	var lines := PackedStringArray([paper.title, Strings.PAPER_NAME_FORMAT % paper.student_name, ""])
+	var lines := PackedStringArray([paper.title, Strings.PAPER_NAME_FORMAT % paper.student_name,
+		grade_line(paper), ""])
 	for i in paper.questions.size():
 		lines.append(question_line(paper.questions[i], i))
 	return "\n".join(lines)
@@ -23,6 +24,27 @@ static func question_line(question: Question, index: int) -> String:
 	if question.is_marked():
 		line += Strings.PAPER_MARK_SEPARATOR + mark_symbol(question.mark)
 	return line
+
+
+## "Grade: 3 / 5", or "Grade: __ / 5" before a grade is written.
+static func grade_line(paper: StudentTest) -> String:
+	if paper.has_grade():
+		return Strings.PAPER_GRADE_FORMAT % [paper.written_grade, paper.questions.size()]
+	return Strings.PAPER_GRADE_EMPTY_FORMAT % paper.questions.size()
+
+
+## What the player gets told after filing a paper: "+6 points  ·  2 wrong marks".
+static func result_text(result: Scoring.Result) -> String:
+	var parts := PackedStringArray([Strings.RESULT_POINTS_FORMAT % result.points])
+	if result.is_perfect():
+		parts.append(Strings.RESULT_PERFECT)
+	if result.wrong_marks == 1:
+		parts.append(Strings.RESULT_ONE_WRONG_MARK)
+	elif result.wrong_marks > 1:
+		parts.append(Strings.RESULT_WRONG_MARKS_FORMAT % result.wrong_marks)
+	if not result.grade_right:
+		parts.append(Strings.RESULT_WRONG_GRADE)
+	return Strings.RESULT_SEPARATOR.join(parts)
 
 
 static func mark_symbol(mark: Question.Mark) -> String:
@@ -52,4 +74,6 @@ static func hint_for(action: DeskState.Action, mouse_captured: bool, holding: bo
 			return Strings.HINT_PILE_EMPTY
 		DeskState.Action.NOTHING_IN_HAND:
 			return Strings.HINT_NOTHING_IN_HAND
+		DeskState.Action.NOT_FINISHED:
+			return Strings.HINT_NOT_FINISHED
 	return Strings.HINT_READ_PAPER if holding else Strings.HINT_LOOK

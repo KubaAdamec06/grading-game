@@ -14,6 +14,7 @@ const HINT_HANDS_FULL: String = "You're already holding a test"
 const HINT_PILE_EMPTY: String = "No tests left to grade"
 const HINT_NOTHING_IN_HAND: String = "Take a test from the left pile first"
 const HINT_READ_PAPER: String = "Right-click: read and mark the test"
+const HINT_NOT_FINISHED: String = "Mark every answer and write the grade first (right-click)"
 const HINT_MARKING: String = "Mark each answer right or wrong  ·  Right-click or Esc: lower the test"
 
 # --- Marks ---
@@ -22,6 +23,23 @@ const MARK_CHECK: String = "√"
 const MARK_CROSS: String = "X"
 const BUTTON_MARK_RIGHT: String = "√  Right"
 const BUTTON_MARK_WRONG: String = "X  Wrong"
+
+# --- Final grade ---
+## Written on top of the paper: grade out of the number of questions.
+const PAPER_GRADE_FORMAT: String = "Grade: %d / %d"
+const PAPER_GRADE_EMPTY_FORMAT: String = "Grade: __ / %d"
+const GRADE_BUTTONS_LABEL: String = "Write the grade:"
+
+# --- Points ---
+const POINTS_FORMAT: String = "Points: %d"
+const GRADED_COUNT_FORMAT: String = "Graded: %d / %d"
+## Shown after filing a paper.
+const RESULT_POINTS_FORMAT: String = "+%d points"
+const RESULT_PERFECT: String = "Perfect!"
+const RESULT_ONE_WRONG_MARK: String = "1 wrong mark"
+const RESULT_WRONG_MARKS_FORMAT: String = "%d wrong marks"
+const RESULT_WRONG_GRADE: String = "wrong grade"
+const RESULT_SEPARATOR: String = "  ·  "
 
 # --- Paper layout ---
 const PAPER_NAME_FORMAT: String = "Name: %s"

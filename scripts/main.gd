@@ -14,18 +14,24 @@ extends Node3D
 @onready var _graded_label: Label3D = $Desk/GradedLabel
 @onready var _hint: Label = $HUD/Root/Hint
 @onready var _crosshair: Control = $HUD/Root/Center/Crosshair
+@onready var _points_label: Label = $HUD/Root/Points
+@onready var _result_label: Label = $HUD/Root/Result
 
 var _desk := DeskState.new(randi())
 ## What the crosshair points at, updated every physics frame.
 var _looked_at: DeskState.Target = DeskState.Target.NONE
 ## True while the paper is held up close for marking (mouse free, no looking around).
 var _marking: bool = false
+## Seconds the last result ("+10 points  ·  Perfect!") stays on screen.
+var _result_time_left: float = 0.0
 
 
 func _ready() -> void:
 	_ungraded_label.text = Strings.LABEL_UNGRADED
 	_graded_label.text = Strings.LABEL_GRADED
 	_paper_panel.mark_chosen.connect(_on_mark_chosen)
+	_paper_panel.grade_chosen.connect(_on_grade_chosen)
+	_result_label.visible = false
 	_refresh()
 	_update_hud()
 
@@ -34,7 +40,11 @@ func _physics_process(_delta: float) -> void:
 	_looked_at = DeskState.Target.NONE if _marking else _target_under_crosshair()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _result_time_left > 0.0:
+		_result_time_left -= delta
+		if _result_time_left <= 0.0:
+			_result_label.visible = false
 	# The target and the mouse capture (alt-tab, browser) can change any frame.
 	_update_hud()
 
@@ -61,6 +71,8 @@ func interact(target: DeskState.Target) -> DeskState.Action:
 	if _marking:
 		return DeskState.Action.NONE
 	var done: DeskState.Action = _desk.interact(target)
+	if done == DeskState.Action.PUT_DOWN:
+		_show_result(_desk.last_result)
 	if done != DeskState.Action.NONE:
 		_refresh()
 	return done
@@ -97,8 +109,20 @@ func desk_state() -> DeskState:
 
 func _on_mark_chosen(index: int, mark: Question.Mark) -> void:
 	if _marking and _desk.mark(index, mark):
-		_paper_panel.refresh_marks(_desk.held_paper)
+		_paper_panel.refresh(_desk.held_paper)
 		_refresh()
+
+
+func _on_grade_chosen(grade: int) -> void:
+	if _marking and _desk.write_grade(grade):
+		_paper_panel.refresh(_desk.held_paper)
+		_refresh()
+
+
+func _show_result(result: Scoring.Result) -> void:
+	_result_label.text = TextFormat.result_text(result)
+	_result_label.visible = true
+	_result_time_left = Config.RESULT_SHOW_SECONDS
 
 
 func _refresh() -> void:
@@ -107,6 +131,8 @@ func _refresh() -> void:
 	# While marking, the paper is shown up close in the panel instead of in the hand.
 	_held_paper.show_paper(null if _marking else _desk.held_paper)
 	_paper_panel.visible = _marking
+	_points_label.text = "%s\n%s" % [Strings.POINTS_FORMAT % _desk.points,
+		Strings.GRADED_COUNT_FORMAT % [_desk.pile.graded, _desk.pile.total]]
 
 
 func _update_hud() -> void:

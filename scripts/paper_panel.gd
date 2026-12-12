@@ -4,6 +4,7 @@ extends CenterContainer
 ## the teacher's mark. Placeholder 2D UI until the 3D paper can be marked directly.
 
 signal mark_chosen(index: int, mark: Question.Mark)
+signal grade_chosen(grade: int)
 
 const PAPER_COLOR := Color(0.97, 0.96, 0.91)
 const INK_COLOR := Color(0.1, 0.1, 0.25)
@@ -16,10 +17,13 @@ const MARK_FONT_SIZE: int = 30
 const ANSWER_MIN_WIDTH: float = 300.0
 const MARK_MIN_WIDTH: float = 48.0
 const ROW_SPACING: int = 14
+const GRADE_BUTTON_MIN_WIDTH: float = 36.0
 
 var _mark_labels: Array[Label] = []
 var _right_buttons: Array[Button] = []
 var _wrong_buttons: Array[Button] = []
+var _grade_buttons: Array[Button] = []
+var _grade_label: Label
 var _rows: VBoxContainer
 
 
@@ -40,7 +44,7 @@ func _ready() -> void:
 	visible = false
 
 
-## Shows `paper` with one row per question. Call refresh_marks() after marks change.
+## Shows `paper`: grade row, then one row per question. Call refresh() after it changes.
 func show_paper(paper: StudentTest) -> void:
 	for child in _rows.get_children():
 		_rows.remove_child(child)
@@ -48,20 +52,35 @@ func show_paper(paper: StudentTest) -> void:
 	_mark_labels.clear()
 	_right_buttons.clear()
 	_wrong_buttons.clear()
+	_grade_buttons.clear()
 	_rows.add_child(_make_label(paper.title, TITLE_FONT_SIZE))
 	_rows.add_child(_make_label(Strings.PAPER_NAME_FORMAT % paper.student_name, TEXT_FONT_SIZE))
+	_rows.add_child(_make_grade_row(paper.questions.size()))
 	for i in paper.questions.size():
 		_rows.add_child(_make_row(paper.questions[i], i))
-	refresh_marks(paper)
+	refresh(paper)
 
 
-func refresh_marks(paper: StudentTest) -> void:
+## Updates the marks and the written grade.
+func refresh(paper: StudentTest) -> void:
+	_grade_label.text = TextFormat.grade_line(paper)
 	for i in mini(_mark_labels.size(), paper.questions.size()):
 		var mark: Question.Mark = paper.questions[i].mark
 		_mark_labels[i].text = TextFormat.mark_symbol(mark)
 		if mark != Question.Mark.NONE:
 			_mark_labels[i].add_theme_color_override("font_color",
 				CHECK_COLOR if mark == Question.Mark.CHECK else CROSS_COLOR)
+
+
+## The grade line as shown (for tests).
+func grade_text() -> String:
+	return _grade_label.text
+
+
+## Presses the grade button for `grade` (for tests).
+func press_grade(grade: int) -> void:
+	if grade >= 0 and grade < _grade_buttons.size():
+		_grade_buttons[grade].pressed.emit()
 
 
 ## The text shown as question `index`'s mark (for tests).
@@ -74,6 +93,25 @@ func press(index: int, mark: Question.Mark) -> void:
 	var buttons: Array[Button] = _right_buttons if mark == Question.Mark.CHECK else _wrong_buttons
 	if index >= 0 and index < buttons.size():
 		buttons[index].pressed.emit()
+
+
+## "Grade: __ / 5   Write the grade: [0] [1] ... [5]"
+func _make_grade_row(question_count: int) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_grade_label = _make_label("", TEXT_FONT_SIZE)
+	_grade_label.custom_minimum_size.x = ANSWER_MIN_WIDTH
+	row.add_child(_grade_label)
+	row.add_child(_make_label(Strings.GRADE_BUTTONS_LABEL, TEXT_FONT_SIZE))
+	for grade in question_count + 1:
+		var button := Button.new()
+		button.text = str(grade)
+		button.focus_mode = Control.FOCUS_NONE
+		button.custom_minimum_size.x = GRADE_BUTTON_MIN_WIDTH
+		button.pressed.connect(func() -> void: grade_chosen.emit(grade))
+		row.add_child(button)
+		_grade_buttons.append(button)
+	return row
 
 
 func _make_row(question: Question, index: int) -> HBoxContainer:

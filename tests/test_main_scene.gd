@@ -48,6 +48,7 @@ func test_picking_up_and_putting_down_updates_piles_and_hand() -> void:
 	assert_eq(right.visible_sheet_count(), 0)
 
 	assert_eq(main.interact(DeskState.Target.UNGRADED_PILE), DeskState.Action.NONE, "one paper at a time")
+	TestHelpers.finish_paper(main.desk_state())
 
 	assert_eq(main.interact(DeskState.Target.GRADED_PILE), DeskState.Action.PUT_DOWN)
 	assert_false(hand.visible)
@@ -114,7 +115,35 @@ func test_new_paper_gets_fresh_panel_rows() -> void:
 	main.start_marking()
 	panel.press(0, Question.Mark.CROSS)
 	main.stop_marking()
+	TestHelpers.finish_paper(main.desk_state())
 	main.interact(DeskState.Target.GRADED_PILE)
 	main.interact(DeskState.Target.UNGRADED_PILE)
 	main.start_marking()
 	assert_eq(panel.mark_text(0), "", "the next paper starts unmarked")
+
+
+func test_grading_and_filing_shows_points() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var panel: PaperPanel = main.get_node("HUD/PaperPanel")
+	var points: Label = main.get_node("HUD/Root/Points")
+	var result: Label = main.get_node("HUD/Root/Result")
+	assert_false(result.visible)
+	assert_true(points.text.contains(Strings.POINTS_FORMAT % 0))
+
+	main.interact(DeskState.Target.UNGRADED_PILE)
+	assert_eq(main.interact(DeskState.Target.GRADED_PILE), DeskState.Action.NONE, "unfinished")
+
+	var paper: StudentTest = main.desk_state().held_paper
+	main.start_marking()
+	for i in paper.questions.size():
+		panel.press(i, Question.Mark.CHECK if paper.questions[i].is_student_correct() else Question.Mark.CROSS)
+	panel.press_grade(paper.correct_count())
+	assert_eq(panel.grade_text(), TextFormat.grade_line(paper))
+	assert_eq(paper.written_grade, paper.correct_count())
+	main.stop_marking()
+
+	assert_eq(main.interact(DeskState.Target.GRADED_PILE), DeskState.Action.PUT_DOWN)
+	assert_true(points.text.contains(Strings.POINTS_FORMAT % Config.POINTS_PERFECT_TEST))
+	assert_true(points.text.contains(Strings.GRADED_COUNT_FORMAT % [1, Config.PILE_SIZE]))
+	assert_true(result.visible)
+	assert_eq(result.text, TextFormat.result_text(main.desk_state().last_result))

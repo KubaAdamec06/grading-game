@@ -95,6 +95,7 @@ func test_marks_stay_on_the_paper_after_filing() -> void:
 	desk.interact(DeskState.Target.UNGRADED_PILE)
 	var paper: StudentTest = desk.held_paper
 	desk.mark(0, CROSS)
+	TestHelpers.finish_paper(desk)
 	desk.interact(DeskState.Target.GRADED_PILE)
 	assert_false(desk.mark(0, CHECK), "can't mark a filed paper")
 	assert_eq(paper.questions[0].mark, CROSS)

@@ -12,9 +12,10 @@ func test_paper_body_has_title_name_and_numbered_answers() -> void:
 	var lines: PackedStringArray = TextFormat.paper_body(_paper()).split("\n")
 	assert_eq(lines[0], Strings.TITLE_MATH)
 	assert_eq(lines[1], Strings.PAPER_NAME_FORMAT % "Anna")
-	assert_eq(lines[3], Strings.PAPER_LINE_FORMAT % [1, "2 + 2 =", "4"])
-	assert_eq(lines[4], Strings.PAPER_LINE_FORMAT % [2, "3 + 1 =", "5"])
-	assert_eq(lines.size(), 5)
+	assert_eq(lines[2], Strings.PAPER_GRADE_EMPTY_FORMAT % 2)
+	assert_eq(lines[4], Strings.PAPER_LINE_FORMAT % [1, "2 + 2 =", "4"])
+	assert_eq(lines[5], Strings.PAPER_LINE_FORMAT % [2, "3 + 1 =", "5"])
+	assert_eq(lines.size(), 6)
 
 
 func test_paper_body_shows_student_answer_not_correct_one() -> void:
@@ -41,8 +42,8 @@ func test_paper_body_shows_marks() -> void:
 	paper.set_mark(0, Question.Mark.CHECK)
 	paper.set_mark(1, Question.Mark.CROSS)
 	var lines: PackedStringArray = TextFormat.paper_body(paper).split("\n")
-	assert_eq(lines[3], Strings.PAPER_LINE_FORMAT % [1, "2 + 2 =", "4"] + Strings.PAPER_MARK_SEPARATOR + Strings.MARK_CHECK)
-	assert_eq(lines[4], Strings.PAPER_LINE_FORMAT % [2, "3 + 1 =", "5"] + Strings.PAPER_MARK_SEPARATOR + Strings.MARK_CROSS)
+	assert_eq(lines[4], Strings.PAPER_LINE_FORMAT % [1, "2 + 2 =", "4"] + Strings.PAPER_MARK_SEPARATOR + Strings.MARK_CHECK)
+	assert_eq(lines[5], Strings.PAPER_LINE_FORMAT % [2, "3 + 1 =", "5"] + Strings.PAPER_MARK_SEPARATOR + Strings.MARK_CROSS)
 
 
 func test_unmarked_line_has_no_mark() -> void:
@@ -70,3 +71,28 @@ func test_hint_while_holding_suggests_reading() -> void:
 
 func test_hint_while_marking() -> void:
 	assert_eq(TextFormat.hint_for(DeskState.Action.NONE, false, true, true), Strings.HINT_MARKING)
+
+
+func test_grade_line() -> void:
+	var paper := _paper()
+	assert_eq(TextFormat.grade_line(paper), Strings.PAPER_GRADE_EMPTY_FORMAT % 2)
+	paper.set_grade(1)
+	assert_eq(TextFormat.grade_line(paper), Strings.PAPER_GRADE_FORMAT % [1, 2])
+	assert_eq(TextFormat.paper_body(paper).split("\n")[2], Strings.PAPER_GRADE_FORMAT % [1, 2])
+
+
+func test_result_text_perfect() -> void:
+	var text: String = TextFormat.result_text(Scoring.Result.new(10, 0, true))
+	assert_eq(text, Strings.RESULT_POINTS_FORMAT % 10 + Strings.RESULT_SEPARATOR + Strings.RESULT_PERFECT)
+
+
+func test_result_text_mistakes() -> void:
+	assert_eq(TextFormat.result_text(Scoring.Result.new(8, 1, true)),
+		Strings.RESULT_POINTS_FORMAT % 8 + Strings.RESULT_SEPARATOR + Strings.RESULT_ONE_WRONG_MARK)
+	assert_eq(TextFormat.result_text(Scoring.Result.new(0, 3, false)),
+		Strings.RESULT_SEPARATOR.join([Strings.RESULT_POINTS_FORMAT % 0,
+			Strings.RESULT_WRONG_MARKS_FORMAT % 3, Strings.RESULT_WRONG_GRADE]))
+
+
+func test_hint_for_unfinished_paper() -> void:
+	assert_eq(TextFormat.hint_for(DeskState.Action.NOT_FINISHED, true, true), Strings.HINT_NOT_FINISHED)
