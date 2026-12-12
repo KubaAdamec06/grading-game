@@ -1,0 +1,25 @@
+# MVP milestones
+
+Each milestone is small, tested, reviewed and committed on its own (see CLAUDE.md workflow).
+
+1. **Desk scene + look-around camera** — room, desk, ungraded pile (left) and graded pile
+   (right) sized from the pile count in config, seated first-person camera with mouse look,
+   Esc frees the mouse, click captures it again.
+2. **Test generation (logic only)** — math tests (2+2 style, difficulty grows with progress)
+   and multiple-choice quizzes with answer keys; ~5 questions each; student answers that are
+   right or wrong at a controlled rate. GUT tests for correctness.
+3. **Pick up and put down** — look at the left pile and click to take the top test into view;
+   put it on the right pile; piles shrink/grow; can't hold two tests.
+4. **Marking answers** — test paper UI showing questions and student answers; click ✓ or ✗
+   per answer; marks are drawn on the paper.
+5. **Final grade + scoring** — write the grade on top; scoring logic (perfect = full points,
+   wrong mark penalty, wrong grade big penalty); points HUD. Test can only be filed once.
+6. **Answer key drawer** — open the drawer, pull out the quiz key and compare.
+7. **Pen ink** — each mark uses ink; empty pen blocks marking; refill / grab a new pen.
+8. **Coffee** — meter drains over time (paused in menus); low coffee slows marking and blurs
+   the view; stand up, walk to the coffee machine, refill, sit back down.
+9. **End of year** — grading the last test of the finite pile shows the stats screen
+   (tests graded, accuracy, coffees, pens).
+10. **Polish + exports** — main menu/pause, sounds, Web and Windows export presets.
+
+Later (after MVP): upgrades shop, colleague's advanced class event, bribes, ending scene.
