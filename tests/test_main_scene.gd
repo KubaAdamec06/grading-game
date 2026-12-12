@@ -525,3 +525,31 @@ func test_shop_does_not_open_from_menus() -> void:
 	main.open_shop()
 	assert_eq(main.screen(), MenuFlow.Screen.TITLE)
 	assert_false(main.get_node("HUD/Shop").visible)
+
+
+func test_key_clipboard_shows_the_quiz_key_when_marking() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var panel: PaperPanel = main.get_node("HUD/PaperPanel")
+	var desk: DeskState = main.desk_state()
+	main.start_game()
+	desk.points = 1000
+	desk.buy_upgrade(Upgrades.Category.KEYS)
+	while true:
+		main.interact(DeskState.Target.UNGRADED_PILE)
+		if desk.held_paper.kind == StudentTest.Kind.QUIZ:
+			break
+		TestHelpers.grade_perfectly(desk)
+		main.interact(DeskState.Target.GRADED_PILE)
+	main.start_marking()
+	assert_eq(panel.key_text(), TextFormat.key_body(desk.held_paper.key_id,
+		desk.generator.answer_key(desk.held_paper.key_id)))
+	assert_ne(panel.key_text(), Strings.KEY_NONE_OUT)
+
+
+func test_shop_lists_every_category() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var shop: ShopPanel = main.get_node("HUD/Shop")
+	main.start_game()
+	main.interact(DeskState.Target.CATALOG)
+	for category in Upgrades.Category.values():
+		assert_ne(shop.buy_text(category), "", "row for category %d" % category)

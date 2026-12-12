@@ -108,6 +108,14 @@ const STAMP_UPGRADE_PRICES: Array[int] = [80, 200, 450]
 const STAMP_FREE_MARKS_LEVEL: int = 1
 const STAMP_FREE_GRADE_LEVEL: int = 2
 const STAMP_AUTO_GRADE_LEVEL: int = 3
+const KEY_UPGRADE_PRICES: Array[int] = [60, 250]
+## Key levels: the right key is always at hand when marking a quiz, then a see-through
+## overlay that marks the answers that don't match the key.
+const KEY_CLIPBOARD_LEVEL: int = 1
+const KEY_OVERLAY_LEVEL: int = 2
+const QUICK_MAFFS_UPGRADE_PRICES: Array[int] = [80, 200, 400]
+## How long wrong math answers flash when the test is held up (first Quick Maffs tier).
+const QUICK_MAFFS_FLASH_SECONDS: float = 0.8
 
 # --- Sound ---
 const SOUND_MIX_RATE: int = 22050

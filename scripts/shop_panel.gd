@@ -10,15 +10,15 @@ const DIM_COLOR := Color(0.05, 0.05, 0.08, 0.75)
 const CARD_COLOR := Color(0.93, 0.89, 0.8)
 const INK_COLOR := Color(0.1, 0.1, 0.25)
 const NOTE_COLOR := Color(0.3, 0.3, 0.4)
-const CARD_MARGIN: int = 36
+const CARD_MARGIN: int = 26
 const CARD_CORNER_RADIUS: int = 8
-const ROW_SPACING: int = 18
-const TITLE_FONT_SIZE: int = 36
+const ROW_SPACING: int = 10
+const TITLE_FONT_SIZE: int = 30
 const POINTS_FONT_SIZE: int = 22
 const NAME_FONT_SIZE: int = 24
 const NOTE_FONT_SIZE: int = 18
 const BUTTON_FONT_SIZE: int = 20
-const TEXT_MIN_WIDTH: float = 520.0
+const TEXT_MIN_WIDTH: float = 720.0
 const BUY_MIN_WIDTH: float = 140.0
 
 var _points_label: Label

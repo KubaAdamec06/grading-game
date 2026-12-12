@@ -24,6 +24,15 @@ const ANSWER_MIN_WIDTH: float = 300.0
 const MARK_MIN_WIDTH: float = 48.0
 const ROW_SPACING: int = 14
 const GRADE_BUTTON_MIN_WIDTH: float = 36.0
+## Wrong answers pointed out by an upgrade (Quick Maffs, see-through key).
+const HINT_COLOR := Color(0.85, 0.2, 0.15)
+const HINT_ANSWER_COLOR := Color(0.15, 0.45, 0.2)
+const SHEET_CORNER_RADIUS: int = 4
+## Rows above the questions in the paper: title, name, grade.
+const FIRST_QUESTION_ROW: int = 3
+const FONT_COLOR: StringName = &"font_color"
+## Room for "(right: 12)" on every row, so the buttons line up whether it shows or not.
+const HINT_ANSWER_MIN_WIDTH: float = 130.0
 
 var _mark_labels: Array[Label] = []
 var _right_buttons: Array[Button] = []
@@ -34,6 +43,11 @@ var _rows: VBoxContainer
 var _key_card: PanelContainer
 var _key_label: Label
 var _ink_note: Label
+## Per question: whether a hint points it out, and the right answer shown (if any).
+var _hinted: Array[bool] = []
+var _hint_answers: PackedStringArray = []
+## Fades the first-tier hint flash; killed when another paper is shown.
+var _flash_tween: Tween
 
 
 func _ready() -> void:
@@ -47,7 +61,7 @@ func _ready() -> void:
 	sheets.add_theme_constant_override("separation", SHEET_SPACING)
 	column.add_child(sheets)
 	_ink_note = _make_label(Strings.OUT_OF_INK_NOTE, TEXT_FONT_SIZE)
-	_ink_note.add_theme_color_override("font_color", OUT_OF_INK_COLOR)
+	_ink_note.add_theme_color_override(FONT_COLOR, OUT_OF_INK_COLOR)
 	_ink_note.add_theme_color_override("font_outline_color", Color.BLACK)
 	_ink_note.add_theme_constant_override("outline_size", NOTE_OUTLINE_SIZE)
 	_ink_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -62,15 +76,21 @@ func _ready() -> void:
 	_key_card = _make_sheet(KEY_PAPER_COLOR)
 	sheets.add_child(_key_card)
 	_key_label = _make_label("", TEXT_FONT_SIZE)
-	_key_label.add_theme_color_override("font_color", KEY_INK_COLOR)
+	_key_label.add_theme_color_override(FONT_COLOR, KEY_INK_COLOR)
 	_key_card.add_child(_key_label)
 	visible = false
 
 
 ## Shows `paper`: grade row, then one row per question. Call refresh() after it changes.
 ## `key_text` is shown on a card beside it (the answer key, or a note that none is out);
-## empty hides the card.
-func show_paper(paper: StudentTest, key_text: String = "") -> void:
+## empty hides the card. `hint` is how much the teacher's upgrades point out wrong answers.
+func show_paper(paper: StudentTest, key_text: String = "",
+		hint: Upgrades.Hint = Upgrades.Hint.NONE) -> void:
+	if _flash_tween != null:
+		_flash_tween.kill()
+		_flash_tween = null
+	_hinted.clear()
+	_hint_answers.clear()
 	_key_card.visible = not key_text.is_empty()
 	_key_label.text = key_text
 	for child in _rows.get_children():
@@ -83,8 +103,11 @@ func show_paper(paper: StudentTest, key_text: String = "") -> void:
 	_rows.add_child(_make_label(paper.title, TITLE_FONT_SIZE))
 	_rows.add_child(_make_label(Strings.PAPER_NAME_FORMAT % paper.student_name, TEXT_FONT_SIZE))
 	_rows.add_child(_make_grade_row(paper.questions.size()))
+	var flashing: Array[Label] = []
 	for i in paper.questions.size():
-		_rows.add_child(_make_row(paper.questions[i], i))
+		_rows.add_child(_make_row(paper.questions[i], i, hint, flashing))
+	if not flashing.is_empty():
+		_flash(flashing)
 	refresh(paper)
 
 
@@ -95,8 +118,37 @@ func refresh(paper: StudentTest) -> void:
 		var mark: Question.Mark = paper.questions[i].mark
 		_mark_labels[i].text = TextFormat.mark_symbol(mark)
 		if mark != Question.Mark.NONE:
-			_mark_labels[i].add_theme_color_override("font_color",
+			_mark_labels[i].add_theme_color_override(FONT_COLOR,
 				CHECK_COLOR if mark == Question.Mark.CHECK else CROSS_COLOR)
+
+
+## The colour of answer `index` (for tests).
+func answer_color(index: int) -> Color:
+	var row: HBoxContainer = _rows.get_child(index + FIRST_QUESTION_ROW)
+	return (row.get_child(0) as Label).get_theme_color(FONT_COLOR)
+
+
+## True if an upgrade points out answer `index` as wrong (for tests).
+func is_hinted(index: int) -> bool:
+	return index >= 0 and index < _hinted.size() and _hinted[index]
+
+
+## The right answer shown beside answer `index`, or empty (for tests).
+func hint_answer(index: int) -> String:
+	return _hint_answers[index] if index >= 0 and index < _hint_answers.size() else ""
+
+
+## The first Quick Maffs tier: wrong answers start red and fade back to ink.
+func _flash(labels: Array[Label]) -> void:
+	_flash_tween = create_tween()
+	_flash_tween.tween_method(_set_label_colors.bind(labels), HINT_COLOR, INK_COLOR,
+		Config.QUICK_MAFFS_FLASH_SECONDS)
+
+
+static func _set_label_colors(color: Color, labels: Array[Label]) -> void:
+	for label in labels:
+		if is_instance_valid(label):
+			label.add_theme_color_override(FONT_COLOR, color)
 
 
 ## Without enough ink, the Right/Wrong buttons (or the grade buttons) stop working and a
@@ -161,12 +213,26 @@ func _make_grade_row(question_count: int) -> HBoxContainer:
 	return row
 
 
-func _make_row(question: Question, index: int) -> HBoxContainer:
+func _make_row(question: Question, index: int, hint: Upgrades.Hint,
+		flashing: Array[Label]) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var answer := _make_label(TextFormat.answer_line(question, index), TEXT_FONT_SIZE)
 	answer.custom_minimum_size.x = ANSWER_MIN_WIDTH
 	row.add_child(answer)
+	var hinted: bool = TextFormat.shows_hint(question, hint)
+	var right_answer: String = TextFormat.hint_answer_text(question, hint)
+	_hinted.append(hinted)
+	_hint_answers.append(right_answer)
+	if hinted:
+		answer.add_theme_color_override(FONT_COLOR, HINT_COLOR)
+		if hint == Upgrades.Hint.FLASH:
+			flashing.append(answer)
+	if hint == Upgrades.Hint.ANSWER:
+		var shown := _make_label(right_answer, TEXT_FONT_SIZE)
+		shown.custom_minimum_size.x = HINT_ANSWER_MIN_WIDTH
+		shown.add_theme_color_override(FONT_COLOR, HINT_ANSWER_COLOR)
+		row.add_child(shown)
 	var mark_label := _make_label("", MARK_FONT_SIZE)
 	mark_label.custom_minimum_size.x = MARK_MIN_WIDTH
 	mark_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -187,7 +253,7 @@ func _make_sheet(color: Color) -> PanelContainer:
 	var style := StyleBoxFlat.new()
 	style.bg_color = color
 	style.set_content_margin_all(PAPER_MARGIN)
-	style.set_corner_radius_all(4)
+	style.set_corner_radius_all(SHEET_CORNER_RADIUS)
 	sheet.add_theme_stylebox_override("panel", style)
 	return sheet
 
@@ -196,7 +262,7 @@ func _make_label(text: String, font_size: int) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", INK_COLOR)
+	label.add_theme_color_override(FONT_COLOR, INK_COLOR)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return label
 

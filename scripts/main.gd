@@ -160,7 +160,7 @@ func start_marking() -> bool:
 	_looked_at = DeskState.Target.NONE
 	_player.set_look_enabled(false)
 	_paper_panel.show_paper(_desk.held_paper, TextFormat.marking_key_text(_desk.held_paper,
-		_desk.key_on_desk, _desk.key_on_desk_letters()))
+		_desk.marking_key_id(), _desk.marking_key_letters()), _desk.marking_hint())
 	_refresh()
 	return true
 
@@ -301,7 +301,8 @@ func _refresh() -> void:
 	_ungraded_pile.set_count(_desk.pile.ungraded, _desk.pile.total)
 	_graded_pile.set_count(_desk.pile.graded, _desk.pile.total)
 	_drawer.set_open(_desk.drawer_open)
-	_key_sheet.show_key(TextFormat.key_body(_desk.key_on_desk, _desk.key_on_desk_letters()))
+	# With the key clipboard, the quiz's own key lies on the desk.
+	_key_sheet.show_key(TextFormat.key_body(_desk.marking_key_id(), _desk.marking_key_letters()))
 	# While marking, the paper is shown up close in the panel instead of in the hand.
 	_held_paper.show_paper(null if _marking else _desk.held_paper)
 	_paper_panel.visible = _marking

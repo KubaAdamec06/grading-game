@@ -81,7 +81,9 @@ const SHOP_OWNED_ALL: String = "All owned"
 const SHOP_LEVEL_FORMAT: String = "%s  (%d / %d)"
 const SHOP_NEXT_FORMAT: String = "Next: %s. %s"
 const SHOP_MAXED: String = "Nothing left to buy here."
-const UPGRADE_CATEGORY_NAMES: PackedStringArray = ["Coffee", "Pens", "Stamps"]
+const UPGRADE_CATEGORY_NAMES: PackedStringArray = [
+	"Coffee", "Pens", "Stamps", "Answer keys", "Quick Maffs",
+]
 ## Each category: a name and a description per tier, in the order they are bought.
 const COFFEE_UPGRADE_NAMES: PackedStringArray = [
 	"Better beans", "Bigger mug", "Thermos", "Desk coffee machine",
@@ -106,6 +108,19 @@ const STAMP_UPGRADE_DESCRIPTIONS: PackedStringArray = [
 	"Writing the grade uses no ink",
 	"Stamps the grade from your marks (so a wrong mark means a wrong grade too)",
 ]
+const KEY_UPGRADE_NAMES: PackedStringArray = ["Key clipboard", "See-through key"]
+const KEY_UPGRADE_DESCRIPTIONS: PackedStringArray = [
+	"The right key is always beside the quiz. No more drawer trips",
+	"A see-through key shows which quiz answers don't match",
+]
+const QUICK_MAFFS_UPGRADE_NAMES: PackedStringArray = ["Hunch", "Keen eye", "Quick Maffs"]
+const QUICK_MAFFS_UPGRADE_DESCRIPTIONS: PackedStringArray = [
+	"Wrong math answers flash for a moment when you hold up a test",
+	"Wrong math answers stay highlighted",
+	"You see the right answer next to every wrong one",
+]
+## Shown after a wrong answer once the teacher can see the right one.
+const HINT_RIGHT_ANSWER_FORMAT: String = "(right: %s)"
 const HINT_OPEN_SHOP: String = "Click: open the upgrade catalog"
 const HUD_CAN_BUY: String = "You can afford an upgrade (see the catalog on your desk)"
 const END_STAT_UPGRADES: String = "Upgrades bought: %d"

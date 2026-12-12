@@ -120,6 +120,27 @@ func key_on_desk_letters() -> PackedStringArray:
 	return generator.answer_key(key_on_desk)
 
 
+## The key shown beside the paper while marking: the quiz's own key with the key clipboard,
+## otherwise whichever key is on the desk (or StudentTest.NO_KEY).
+func marking_key_id() -> int:
+	if upgrades.has_key_clipboard() and is_holding() and held_paper.key_id != StudentTest.NO_KEY:
+		return held_paper.key_id
+	return key_on_desk
+
+
+## The letters of the key shown while marking (empty if none).
+func marking_key_letters() -> PackedStringArray:
+	return generator.answer_key(marking_key_id())
+
+
+## The help for spotting wrong answers on the paper in hand. `max_quick_maffs_level` caps
+## Quick Maffs (-1 = no cap), e.g. for tests where only its lowest tier should help.
+func marking_hint(max_quick_maffs_level: int = -1) -> Upgrades.Hint:
+	if not is_holding():
+		return Upgrades.Hint.NONE
+	return upgrades.hint_for(held_paper.kind, max_quick_maffs_level)
+
+
 ## True if the key on the desk is the one for the quiz in hand.
 func has_matching_key() -> bool:
 	return is_holding() and held_paper.key_id != StudentTest.NO_KEY and key_on_desk == held_paper.key_id
@@ -127,7 +148,8 @@ func has_matching_key() -> bool:
 
 ## Holding a quiz whose key isn't on the desk yet.
 func _needs_key() -> bool:
-	return is_holding() and held_paper.key_id != StudentTest.NO_KEY and not has_matching_key()
+	return is_holding() and held_paper.key_id != StudentTest.NO_KEY and not has_matching_key() \
+		and not upgrades.has_key_clipboard()
 
 
 ## Marks question `index` of the paper in hand, using ink. Returns false (no change, no ink

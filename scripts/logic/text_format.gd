@@ -166,3 +166,15 @@ static func shop_buy_label(category: Upgrades.Category, upgrades: Upgrades) -> S
 	if upgrades.is_maxed(category):
 		return Strings.SHOP_OWNED_ALL
 	return Strings.SHOP_BUY_FORMAT % upgrades.next_price(category)
+
+
+## True if `hint` points out this answer (only wrong answers are pointed out).
+static func shows_hint(question: Question, hint: Upgrades.Hint) -> bool:
+	return hint != Upgrades.Hint.NONE and not question.is_student_correct()
+
+
+## "(right: 7)" after a wrong answer when the hint shows answers; otherwise empty.
+static func hint_answer_text(question: Question, hint: Upgrades.Hint) -> String:
+	if hint != Upgrades.Hint.ANSWER or not shows_hint(question, hint):
+		return ""
+	return Strings.HINT_RIGHT_ANSWER_FORMAT % question.correct_answer
