@@ -150,6 +150,23 @@ const ADV_DERIVATIVE_A_MIN: int = 2
 const ADV_DERIVATIVE_A_MAX: int = 6
 const ADV_DERIVATIVE_X_MAX: int = 5
 
+# --- The class ---
+## Students sit in rows in front of the teacher's desk.
+const CLASS_ROWS: int = 3
+const CLASS_COLUMNS: int = 4
+## Seconds between one cheat attempt starting and the next (random in this range).
+const CHEAT_INTERVAL_MIN: float = 12.0
+const CHEAT_INTERVAL_MAX: float = 28.0
+## How long a cheat lasts before the student gets away with it.
+const CHEAT_SECONDS: float = 8.0
+## At most this many students cheat at the same time.
+const CHEAT_MAX_AT_ONCE: int = 2
+const CHEAT_CATCH_POINTS: int = 15
+const CHEAT_MISSED_PENALTY: int = 10
+const CHEAT_FALSE_ACCUSATION_PENALTY: int = 5
+## How far the teacher can point at a student (desk things use INTERACT_REACH).
+const WATCH_REACH: float = 9.0
+
 # --- Bribes ---
 ## Chance that a test in the pile has something taped inside (about 20 a year).
 const BRIBE_CHANCE: float = 0.04

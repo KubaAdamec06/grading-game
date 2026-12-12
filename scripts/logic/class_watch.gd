@@ -1,0 +1,122 @@
+class_name ClassWatch
+extends RefCounted
+## The class in front of the teacher's desk: who is cheating right now, and how it went.
+## Every so often a student starts cheating; if the teacher doesn't catch them within
+## Config.CHEAT_SECONDS, they get away with it.
+
+enum Cheat { NONE, PEEK, PHONE, NOTE }
+
+## Keeps the class's random numbers apart from the papers'.
+const SEED_SALT: int = 7919
+## Long ticks (a frame hitch, a tab switch) are played out in steps of at most this long.
+const MAX_STEP: float = 0.25
+
+## What each seat is doing (a Cheat), row by row from the front.
+var cheats: Array[int] = []
+## Cheaters caught, cheats that got away, and innocent students accused (for the stats).
+var caught: int = 0
+var missed: int = 0
+var false_alarms: int = 0
+
+var _time_left: Array[float] = []
+var _next_cheat_in: float
+var _rng := RandomNumberGenerator.new()
+var _started: Array[int] = []
+var _missed_unread: int = 0
+
+
+func _init(game_seed: int) -> void:
+	_rng.seed = TestGenerator.mix_seed(game_seed, SEED_SALT)
+	cheats.resize(seat_count())
+	cheats.fill(Cheat.NONE)
+	_time_left.resize(seat_count())
+	_time_left.fill(0.0)
+	_next_cheat_in = _roll_interval()
+
+
+static func seat_count() -> int:
+	return Config.CLASS_ROWS * Config.CLASS_COLUMNS
+
+
+## The name of the student in `seat` (the same every year).
+static func student_name(seat: int) -> String:
+	return Strings.STUDENT_NAMES[seat % Strings.STUDENT_NAMES.size()]
+
+
+func is_cheating(seat: int) -> bool:
+	return seat >= 0 and seat < cheats.size() and cheats[seat] != Cheat.NONE
+
+
+func cheating_count() -> int:
+	return cheats.size() - cheats.count(Cheat.NONE)
+
+
+## Advances class time: running cheats get closer to succeeding, and new ones may start.
+func tick(seconds: float) -> void:
+	while seconds > 0.0:
+		var step: float = minf(seconds, MAX_STEP)
+		_advance(step)
+		seconds -= step
+
+
+func _advance(seconds: float) -> void:
+	for seat in cheats.size():
+		if cheats[seat] == Cheat.NONE:
+			continue
+		_time_left[seat] -= seconds
+		if _time_left[seat] <= 0.0:
+			cheats[seat] = Cheat.NONE
+			missed += 1
+			_missed_unread += 1
+	_next_cheat_in -= seconds
+	while _next_cheat_in <= 0.0:
+		_next_cheat_in += _roll_interval()
+		_start_cheat()
+
+
+## The teacher points at `seat`. Returns how they were cheating (now stopped), or
+## Cheat.NONE if they were innocent.
+func accuse(seat: int) -> Cheat:
+	if seat < 0 or seat >= cheats.size():
+		return Cheat.NONE
+	var kind: Cheat = cheats[seat] as Cheat
+	if kind == Cheat.NONE:
+		false_alarms += 1
+		return Cheat.NONE
+	cheats[seat] = Cheat.NONE
+	_time_left[seat] = 0.0
+	caught += 1
+	return kind
+
+
+## Seats that started cheating since the last call (for the whisper sound).
+func take_started() -> Array[int]:
+	var started: Array[int] = _started
+	_started = []
+	return started
+
+
+## Cheats that got away since the last call.
+func take_missed() -> int:
+	var count: int = _missed_unread
+	_missed_unread = 0
+	return count
+
+
+func _start_cheat() -> void:
+	if cheating_count() >= Config.CHEAT_MAX_AT_ONCE:
+		return
+	var free_seats: Array[int] = []
+	for seat in cheats.size():
+		if cheats[seat] == Cheat.NONE:
+			free_seats.append(seat)
+	if free_seats.is_empty():
+		return
+	var seat: int = free_seats[_rng.randi_range(0, free_seats.size() - 1)]
+	cheats[seat] = _rng.randi_range(Cheat.PEEK, Cheat.NOTE)
+	_time_left[seat] = Config.CHEAT_SECONDS
+	_started.append(seat)
+
+
+func _roll_interval() -> float:
+	return _rng.randf_range(Config.CHEAT_INTERVAL_MIN, Config.CHEAT_INTERVAL_MAX)

@@ -639,3 +639,45 @@ func test_pocketing_a_bribe_fills_the_drawer() -> void:
 	main.interact(DeskState.Target.UNGRADED_PILE)
 	main.start_marking()
 	assert_eq(panel.is_bribe_shown(), desk.held_paper.bribe != StudentTest.NO_BRIBE)
+
+
+func test_the_class_is_in_front_of_the_desk() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var classroom: Classroom = main.get_node("Classroom")
+	assert_eq(classroom.seat_count(), ClassWatch.seat_count())
+	var desk_front: float = main.get_node("Desk").global_position.z
+	for seat in classroom.seat_count():
+		assert_lt(classroom.student(seat).global_position.z, desk_front - 1.0)
+
+
+func test_looking_at_a_student_and_catching_them() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var classroom: Classroom = main.get_node("Classroom")
+	var camera: Camera3D = main.get_node("Player/Camera")
+	var desk := DeskState.new(5, 100)
+	main.use_desk_state(desk)
+	main.start_game()
+	var student: Student = classroom.student(1)
+	camera.look_at(student.target.global_position + Vector3.UP * (Student.HIP_HEIGHT + 0.4))
+	await wait_physics_frames(2)
+	assert_eq(main.get("_looked_at"), DeskState.Target.STUDENT)
+	assert_eq(main.get("_looked_seat"), 1)
+
+	desk.class_watch.cheats[1] = ClassWatch.Cheat.PEEK
+	await wait_process_frames(1)
+	assert_eq(student.cheat(), ClassWatch.Cheat.PEEK, "the pose shows it")
+	assert_eq(main.interact(DeskState.Target.STUDENT), DeskState.Action.WATCH_STUDENT)
+	assert_eq(desk.class_watch.caught, 1)
+	assert_eq(student.cheat(), ClassWatch.Cheat.NONE)
+	assert_string_contains(main.get_node("HUD/Root/Result").text, ClassWatch.student_name(1))
+
+
+func test_desk_things_still_need_arms_reach() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var player: Node3D = main.get_node("Player")
+	var camera: Camera3D = main.get_node("Player/Camera")
+	main.start_game()
+	player.global_position = Vector3(0.0, 0.0, 2.5)
+	camera.look_at(main.get_node("Desk/UngradedTarget").global_position)
+	await wait_physics_frames(2)
+	assert_eq(main.get("_looked_at"), DeskState.Target.NONE)

@@ -5,12 +5,13 @@ extends RefCounted
 ## What the player is looking at.
 enum Target {
 	NONE, UNGRADED_PILE, GRADED_PILE, DRAWER, PEN_CUP, COFFEE_MACHINE, CATALOG, MUG, ADVANCED_PILE,
+	STUDENT,
 }
 ## What a click would do (also picks the hint text).
 enum Action {
 	NONE, PICK_UP, PUT_DOWN, HANDS_FULL, PILE_EMPTY, NOTHING_IN_HAND, NOT_FINISHED,
 	OPEN_DRAWER, TAKE_KEY, CLOSE_DRAWER, NEW_PEN, PEN_FULL, REFILL_COFFEE, COFFEE_FULL,
-	OPEN_SHOP, PICK_UP_ADVANCED,
+	OPEN_SHOP, PICK_UP_ADVANCED, WATCH_STUDENT,
 }
 
 var pile: PileState
@@ -54,11 +55,16 @@ var _colleague_thanks: bool = false
 ## in order: the drawer stash). Bribes change nothing else.
 var bribes_found: int = 0
 var bribe_stash: Array[int] = []
+## The class in front of the desk (who is cheating).
+var class_watch: ClassWatch
+## Cheats that got away since main last showed a note; see take_missed_cheats().
+var _missed_cheats: int = 0
 
 
 func _init(game_seed: int, total_tests: int = Config.PILE_SIZE) -> void:
 	pile = PileState.new(total_tests)
 	generator = TestGenerator.new(game_seed, pile.total)
+	class_watch = ClassWatch.new(game_seed)
 
 
 func is_holding() -> bool:
@@ -98,6 +104,8 @@ func action_for(target: Target) -> Action:
 			if colleague.stack_remaining <= 0:
 				return Action.NONE
 			return Action.HANDS_FULL if is_holding() else Action.PICK_UP_ADVANCED
+		Target.STUDENT:
+			return Action.WATCH_STUDENT
 	return Action.NONE
 
 
@@ -118,6 +126,25 @@ func pocket_bribe() -> bool:
 	held_paper.bribe_pocketed = true
 	bribe_stash.append(held_paper.bribe)
 	return true
+
+
+## Points at the student in `seat`: a cheater is caught (bonus points), an innocent student
+## costs a little. Returns how they were cheating, or ClassWatch.Cheat.NONE if they weren't.
+func accuse(seat: int) -> ClassWatch.Cheat:
+	var kind: ClassWatch.Cheat = class_watch.accuse(seat)
+	if kind == ClassWatch.Cheat.NONE:
+		points = maxi(points - Config.CHEAT_FALSE_ACCUSATION_PENALTY, 0)
+	else:
+		points += Config.CHEAT_CATCH_POINTS
+		points_earned += Config.CHEAT_CATCH_POINTS
+	return kind
+
+
+## Cheats that got away since the last call (each already cost points).
+func take_missed_cheats() -> int:
+	var count: int = _missed_cheats
+	_missed_cheats = 0
+	return count
 
 
 ## True once, right after the colleague's last advanced test is filed (he left a coffee).
@@ -143,6 +170,11 @@ func tick(seconds: float, paused: bool) -> void:
 	play_seconds += seconds
 	coffee.drain(seconds * upgrades.coffee_drain_multiplier())
 	write_cooldown = maxf(write_cooldown - seconds, 0.0)
+	class_watch.tick(seconds)
+	var got_away: int = class_watch.take_missed()
+	if got_away > 0:
+		points = maxi(points - got_away * Config.CHEAT_MISSED_PENALTY, 0)
+		_missed_cheats += got_away
 
 
 ## True while the teacher is still finishing the last mark (tired teachers are slow).

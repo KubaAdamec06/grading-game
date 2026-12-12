@@ -24,6 +24,7 @@ const HUD_LINE_GAP: float = 8.0
 @onready var _advanced_shape: CollisionShape3D = $Desk/AdvancedTarget/Shape
 @onready var _drawer: DeskDrawer = $Desk/Drawer
 @onready var _stash: BribeStash = $Desk/Drawer/Stash
+@onready var _classroom: Classroom = $Classroom
 @onready var _key_sheet: KeySheet = $Desk/KeySheet
 @onready var _ungraded_label: Label3D = $Desk/UngradedLabel
 @onready var _graded_label: Label3D = $Desk/GradedLabel
@@ -56,6 +57,8 @@ const HUD_LINE_GAP: float = 8.0
 var _desk := DeskState.new(randi())
 ## What the crosshair points at, updated every physics frame.
 var _looked_at: DeskState.Target = DeskState.Target.NONE
+## The student under the crosshair when _looked_at is STUDENT, else -1.
+var _looked_seat: int = -1
 ## True while the paper is held up close for marking (mouse free, no looking around).
 var _marking: bool = false
 ## Meter fills; they turn red when running low.
@@ -103,6 +106,7 @@ func _process(delta: float) -> void:
 	if MenuFlow.should_pause(_screen, _marking, captured):
 		_open_menu(MenuFlow.Screen.PAUSED)
 	_desk.tick(delta, not MenuFlow.is_time_running(_screen, _marking, captured))
+	_update_class()
 	if _result_time_left > 0.0:
 		_result_time_left -= delta
 		if _result_time_left <= 0.0:
@@ -147,6 +151,9 @@ func _unhandled_input(event: InputEvent) -> void:
 func interact(target: DeskState.Target) -> DeskState.Action:
 	if _marking or _desk.is_year_over():
 		return DeskState.Action.NONE
+	if target == DeskState.Target.STUDENT:
+		accuse(_looked_seat)
+		return DeskState.Action.WATCH_STUDENT
 	var done: DeskState.Action = _desk.interact(target)
 	_sounds.play(SoundSynth.sound_for_action(done))
 	if done == DeskState.Action.OPEN_SHOP:
@@ -165,6 +172,29 @@ func interact(target: DeskState.Target) -> DeskState.Action:
 	if done != DeskState.Action.NONE:
 		_refresh()
 	return done
+
+
+## Points at the student in `seat`: catches them if they are cheating. Public for tests.
+func accuse(seat: int) -> ClassWatch.Cheat:
+	if seat < 0 or _marking or _desk.is_year_over():
+		return ClassWatch.Cheat.NONE
+	var kind: ClassWatch.Cheat = _desk.accuse(seat)
+	_sounds.play(SoundSynth.Sound.FALSE_ALARM if kind == ClassWatch.Cheat.NONE else SoundSynth.Sound.CAUGHT)
+	_show_note(TextFormat.accusation_text(seat, kind))
+	_classroom.show_cheats(_desk.class_watch.cheats)
+	_refresh()
+	return kind
+
+
+## The students' poses, the whisper when one starts cheating, and the note when one gets away.
+func _update_class() -> void:
+	if not _desk.class_watch.take_started().is_empty():
+		_sounds.play(SoundSynth.Sound.WHISPER)
+	var got_away: int = _desk.take_missed_cheats()
+	if got_away > 0:
+		_show_note(TextFormat.missed_cheat_text(got_away))
+		_refresh()
+	_classroom.show_cheats(_desk.class_watch.cheats)
 
 
 ## Holds the paper up close and frees the mouse for the mark buttons. False if the hand is empty.
@@ -416,11 +446,19 @@ static func _is_key_press(event: InputEvent, key: Key) -> bool:
 		and key_event.physical_keycode == key
 
 
+## What the crosshair is on: desk things within arm's reach, students across the room.
 func _target_under_crosshair() -> DeskState.Target:
+	_looked_seat = -1
 	var from: Vector3 = _camera.global_position
-	var to: Vector3 = from - _camera.global_basis.z * Config.INTERACT_REACH
+	var to: Vector3 = from - _camera.global_basis.z * Config.WATCH_REACH
 	var query := PhysicsRayQueryParameters3D.create(from, to, INTERACT_LAYER_MASK, [_player.get_rid()])
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
+		return DeskState.Target.NONE
+	var seat: int = _classroom.seat_for(hit["collider"])
+	if seat >= 0:
+		_looked_seat = seat
+		return DeskState.Target.STUDENT
+	if from.distance_to(hit["position"]) > Config.INTERACT_REACH:
 		return DeskState.Target.NONE
 	return _targets.get(hit["collider"], DeskState.Target.NONE)

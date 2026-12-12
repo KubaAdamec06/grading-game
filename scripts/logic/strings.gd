@@ -152,6 +152,15 @@ const ADV_POWER_FORMAT: String = "%d^%d ="
 const ADV_DERIVATIVE_FORMAT: String = "d/dx of %dx^2 at x = %d:"
 const END_STAT_ADVANCED: String = "Advanced tests graded for Mr. Novak: %d"
 
+# --- The class ---
+const HINT_WATCH_STUDENT: String = "Click: catch them cheating (if they are!)"
+## How each kind of cheating is described (ClassWatch.Cheat order; NONE is empty).
+const CHEAT_VERBS: PackedStringArray = ["", "peeking at a neighbour", "checking a phone", "passing a note"]
+const CHEAT_CAUGHT_FORMAT: String = "Caught %s %s!  +%d points"
+const CHEAT_INNOCENT_FORMAT: String = "%s wasn't cheating... how embarrassing.  -%d points"
+const CHEAT_MISSED_FORMAT: String = "Someone got away with cheating.  -%d points"
+const END_STAT_CHEATERS: String = "Cheaters caught: %d  (got away: %d, false alarms: %d)"
+
 # --- Bribes ---
 ## What can be taped inside a test, and the note that comes with each (same order).
 const BRIBE_ITEMS: PackedStringArray = [

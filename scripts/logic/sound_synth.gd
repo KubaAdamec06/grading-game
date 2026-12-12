@@ -5,6 +5,7 @@ extends RefCounted
 
 enum Sound {
 	NONE, PAPER, PEN, DRAWER, PEN_CLICK, COFFEE, UI_CLICK, YEAR_END, PURCHASE, KNOCK, POCKET,
+	WHISPER, CAUGHT, FALSE_ALARM,
 }
 
 const PCM_MAX: float = 32767.0
@@ -36,6 +37,13 @@ const KNOCK_GAP_SECONDS: float = 0.12
 const KNOCK_COUNT: int = 2
 ## Pocketing a bribe: a short high clink.
 const POCKET_TONE: Array[float] = [2093.0, 0.07, 0.3]
+## A student starts cheating: a quiet hiss.
+const WHISPER_NOISE: Array[float] = [0.5, 0.12, 0.15]
+## A cheater caught: a quick rising "gotcha"; a false alarm: a falling one.
+const CAUGHT_NOTES: Array[float] = [659.25, 987.77]
+const FALSE_ALARM_NOTES: Array[float] = [392.0, 293.66]
+const ACCUSE_NOTE_SECONDS: float = 0.1
+const ACCUSE_VOLUME: float = 0.3
 
 
 ## The sound for something that happened at the desk, or NONE.
@@ -68,6 +76,12 @@ static func samples_for(sound: Sound, mix_rate: int) -> PackedFloat32Array:
 			return tone(PEN_CLICK_TONE[0], PEN_CLICK_TONE[1], PEN_CLICK_TONE[2], mix_rate)
 		Sound.UI_CLICK:
 			return tone(UI_CLICK_TONE[0], UI_CLICK_TONE[1], UI_CLICK_TONE[2], mix_rate)
+		Sound.WHISPER:
+			return _noise_recipe(WHISPER_NOISE, mix_rate)
+		Sound.CAUGHT:
+			return _notes(CAUGHT_NOTES, ACCUSE_NOTE_SECONDS, ACCUSE_VOLUME, mix_rate)
+		Sound.FALSE_ALARM:
+			return _notes(FALSE_ALARM_NOTES, ACCUSE_NOTE_SECONDS, ACCUSE_VOLUME, mix_rate)
 		Sound.POCKET:
 			return tone(POCKET_TONE[0], POCKET_TONE[1], POCKET_TONE[2], mix_rate)
 		Sound.YEAR_END:

@@ -89,6 +89,8 @@ static func hint_for(action: DeskState.Action, mouse_captured: bool, holding: bo
 	match action:
 		DeskState.Action.PICK_UP:
 			return Strings.HINT_PICK_UP
+		DeskState.Action.WATCH_STUDENT:
+			return Strings.HINT_WATCH_STUDENT
 		DeskState.Action.PUT_DOWN:
 			return Strings.HINT_PUT_DOWN
 		DeskState.Action.HANDS_FULL:
@@ -147,6 +149,8 @@ static func year_stats(desk: DeskState) -> PackedStringArray:
 		Strings.END_STAT_UPGRADES % desk.upgrades.total_bought(),
 		Strings.END_STAT_ADVANCED % desk.colleague.graded_total,
 		Strings.END_STAT_BRIBES % [desk.bribe_stash.size(), desk.bribes_found],
+		Strings.END_STAT_CHEATERS % [desk.class_watch.caught, desk.class_watch.missed,
+			desk.class_watch.false_alarms],
 		Strings.END_STAT_COFFEE % desk.cups_drunk,
 		Strings.END_STAT_PENS % desk.pens_used,
 		Strings.END_STAT_TIME % play_time(desk.play_seconds),
@@ -200,3 +204,16 @@ static func bribe_text(paper: StudentTest) -> String:
 		return ""
 	return "%s\n%s" % [Strings.BRIBE_FOUND_FORMAT % Strings.BRIBE_ITEMS[paper.bribe],
 		Strings.BRIBE_NOTE_FORMAT % [Strings.BRIBE_NOTES[paper.bribe], paper.student_name]]
+
+
+## The HUD note after accusing the student in `seat`, who was cheating as `kind` (or not).
+static func accusation_text(seat: int, kind: ClassWatch.Cheat) -> String:
+	var name: String = ClassWatch.student_name(seat)
+	if kind == ClassWatch.Cheat.NONE:
+		return Strings.CHEAT_INNOCENT_FORMAT % [name, Config.CHEAT_FALSE_ACCUSATION_PENALTY]
+	return Strings.CHEAT_CAUGHT_FORMAT % [name, Strings.CHEAT_VERBS[kind], Config.CHEAT_CATCH_POINTS]
+
+
+## The HUD note when `count` cheats got away.
+static func missed_cheat_text(count: int) -> String:
+	return Strings.CHEAT_MISSED_FORMAT % (count * Config.CHEAT_MISSED_PENALTY)
