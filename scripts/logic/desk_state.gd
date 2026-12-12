@@ -3,12 +3,14 @@ extends RefCounted
 ## The teacher's desk: the piles, the paper in hand, and what clicking on things does.
 
 ## What the player is looking at.
-enum Target { NONE, UNGRADED_PILE, GRADED_PILE, DRAWER, PEN_CUP, COFFEE_MACHINE, CATALOG, MUG }
+enum Target {
+	NONE, UNGRADED_PILE, GRADED_PILE, DRAWER, PEN_CUP, COFFEE_MACHINE, CATALOG, MUG, ADVANCED_PILE,
+}
 ## What a click would do (also picks the hint text).
 enum Action {
 	NONE, PICK_UP, PUT_DOWN, HANDS_FULL, PILE_EMPTY, NOTHING_IN_HAND, NOT_FINISHED,
 	OPEN_DRAWER, TAKE_KEY, CLOSE_DRAWER, NEW_PEN, PEN_FULL, REFILL_COFFEE, COFFEE_FULL,
-	OPEN_SHOP,
+	OPEN_SHOP, PICK_UP_ADVANCED,
 }
 
 var pile: PileState
@@ -44,6 +46,10 @@ var decisions_total: int = 0
 var play_seconds: float = 0.0
 ## Upgrades bought from the catalog.
 var upgrades := Upgrades.new()
+## The colleague from next door and his advanced tests.
+var colleague := ColleagueVisits.new()
+## Set when his last advanced test is filed (he leaves a coffee); see take_colleague_thanks().
+var _colleague_thanks: bool = false
 
 
 func _init(game_seed: int, total_tests: int = Config.PILE_SIZE) -> void:
@@ -84,12 +90,23 @@ func action_for(target: Target) -> Action:
 			return Action.COFFEE_FULL if coffee.is_full() else Action.REFILL_COFFEE
 		Target.CATALOG:
 			return Action.OPEN_SHOP
+		Target.ADVANCED_PILE:
+			if colleague.stack_remaining <= 0:
+				return Action.NONE
+			return Action.HANDS_FULL if is_holding() else Action.PICK_UP_ADVANCED
 	return Action.NONE
 
 
-## True once every test of the year has been graded and filed.
+## True once every test of the year has been graded and filed (the colleague's too).
 func is_year_over() -> bool:
-	return pile.is_finished()
+	return pile.is_finished() and not colleague.is_stack_active() and not colleague.pending
+
+
+## True once, right after the colleague's last advanced test is filed (he left a coffee).
+func take_colleague_thanks() -> bool:
+	var thanks: bool = _colleague_thanks
+	_colleague_thanks = false
+	return thanks
 
 
 ## Whole-percent share of marks and grades written right (rounded down, so 100 means
@@ -134,11 +151,15 @@ func marking_key_letters() -> PackedStringArray:
 
 
 ## The help for spotting wrong answers on the paper in hand. `max_quick_maffs_level` caps
-## Quick Maffs (-1 = no cap), e.g. for tests where only its lowest tier should help.
+## Quick Maffs (-1 = no cap). Advanced tests are always capped to its lowest tier.
 func marking_hint(max_quick_maffs_level: int = -1) -> Upgrades.Hint:
 	if not is_holding():
 		return Upgrades.Hint.NONE
-	return upgrades.hint_for(held_paper.kind, max_quick_maffs_level)
+	var cap: int = max_quick_maffs_level
+	if held_paper.is_advanced:
+		cap = Config.ADVANCED_QUICK_MAFFS_MAX_LEVEL if cap < 0 \
+			else mini(cap, Config.ADVANCED_QUICK_MAFFS_MAX_LEVEL)
+	return upgrades.hint_for(held_paper.kind, cap)
 
 
 ## True if the key on the desk is the one for the quiz in hand.
@@ -232,6 +253,19 @@ func _pay(cost: int) -> void:
 	pen.use(cost)
 
 
+## Scores the paper in hand exactly once, as it leaves the hand, and lets go of it.
+func _score_held_paper() -> void:
+	last_result = Scoring.score(held_paper)
+	points += last_result.points
+	points_earned += last_result.points
+	if last_result.is_perfect():
+		perfect_count += 1
+	var marks: int = held_paper.questions.size()
+	decisions_total += marks + 1
+	decisions_right += marks - last_result.wrong_marks + (1 if last_result.grade_right else 0)
+	held_paper = null
+
+
 func _start_write_wait() -> void:
 	write_cooldown = coffee.write_delay() * upgrades.write_delay_multiplier()
 
@@ -245,19 +279,23 @@ func interact(target: Target) -> Action:
 			if pile.pick_up():
 				held_paper = generator.generate(index)
 				return Action.PICK_UP
+		Action.PICK_UP_ADVANCED:
+			var stack_index: int = colleague.take()
+			if stack_index >= 0:
+				held_paper = generator.generate_advanced(colleague.current_visit, stack_index)
+				return Action.PICK_UP_ADVANCED
 		Action.PUT_DOWN:
-			if pile.put_down():
-				# Score exactly once, as the paper leaves the hand.
-				last_result = Scoring.score(held_paper)
-				points += last_result.points
-				points_earned += last_result.points
-				if last_result.is_perfect():
-					perfect_count += 1
-				var marks: int = held_paper.questions.size()
-				decisions_total += marks + 1
-				decisions_right += marks - last_result.wrong_marks + (1 if last_result.grade_right else 0)
-				held_paper = null
-				return Action.PUT_DOWN
+			var last_advanced: bool = false
+			if held_paper.is_advanced:
+				last_advanced = colleague.file()
+			elif not pile.put_down():
+				return Action.NONE
+			_score_held_paper()
+			if last_advanced:
+				coffee.refill()
+				_colleague_thanks = true
+			colleague.check_for_visit(pile.graded, pile.total, pile.ungraded)
+			return Action.PUT_DOWN
 		Action.OPEN_DRAWER:
 			drawer_open = true
 			return Action.OPEN_DRAWER

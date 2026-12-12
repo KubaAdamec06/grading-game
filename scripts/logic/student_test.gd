@@ -17,6 +17,8 @@ var questions: Array[Question] = []
 var key_id: int = NO_KEY
 ## The final grade the teacher wrote on top (number of correct answers), or NO_GRADE.
 var written_grade: int = NO_GRADE
+## A test from the colleague's advanced class: worth more, mistakes cost more.
+var is_advanced: bool = false
 
 
 func _init(test_kind: Kind, test_title: String, name_of_student: String, test_key_id: int = NO_KEY) -> void:

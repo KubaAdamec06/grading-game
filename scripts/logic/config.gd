@@ -74,6 +74,8 @@ const INTERACT_REACH: float = 1.6
 # --- HUD ---
 ## Seconds the result of a filed paper stays on screen.
 const RESULT_SHOW_SECONDS: float = 3.0
+## At most this many notes show at once on the result line (the newest ones).
+const RESULT_MAX_LINES: int = 2
 
 # --- Drawer ---
 ## How far (metres) the drawer slides out, and how long that takes.
@@ -116,6 +118,37 @@ const KEY_OVERLAY_LEVEL: int = 2
 const QUICK_MAFFS_UPGRADE_PRICES: Array[int] = [80, 200, 400]
 ## How long wrong math answers flash when the test is held up (first Quick Maffs tier).
 const QUICK_MAFFS_FLASH_SECONDS: float = 0.8
+
+# --- Colleague's advanced class ---
+## When the colleague knocks, as a fraction of the pile graded (one visit per entry).
+const COLLEAGUE_VISIT_PROGRESS: Array[float] = [0.15, 0.4, 0.65, 0.9]
+## Smaller piles (quick test runs) get no visits.
+const COLLEAGUE_MIN_PILE_SIZE: int = 20
+const ADVANCED_STACK_SIZE: int = 10
+const ADVANCED_POINTS_PERFECT: int = 40
+const ADVANCED_PENALTY_WRONG_MARK: int = 10
+const ADVANCED_PENALTY_WRONG_GRADE: int = 25
+const ADVANCED_STUDENT_CORRECT_CHANCE: float = 0.6
+## How many advanced problem kinds each visit uses (equations, percentages, powers,
+## derivatives): every visit is at least as hard as the one before.
+const ADVANCED_KINDS_BY_VISIT: Array[int] = [2, 3, 3, 4]
+## Quick Maffs only helps at its lowest tier on advanced tests.
+const ADVANCED_QUICK_MAFFS_MAX_LEVEL: int = 1
+const ADV_EQUATION_A_MIN: int = 2
+const ADV_EQUATION_A_MAX: int = 9
+const ADV_EQUATION_X_MAX: int = 12
+const ADV_EQUATION_B_MAX: int = 20
+const ADV_PERCENTS: Array[int] = [10, 20, 25, 50, 75]
+## Percent-of bases are multiples of this, so every answer is a whole number.
+const ADV_PERCENT_BASE_STEP: int = 20
+const ADV_PERCENT_BASE_STEPS_MAX: int = 10
+const ADV_POWER_BASE_MIN: int = 2
+const ADV_POWER_BASE_MAX: int = 5
+const ADV_POWER_EXP_MIN: int = 2
+const ADV_POWER_EXP_MAX: int = 4
+const ADV_DERIVATIVE_A_MIN: int = 2
+const ADV_DERIVATIVE_A_MAX: int = 6
+const ADV_DERIVATIVE_X_MAX: int = 5
 
 # --- Sound ---
 const SOUND_MIX_RATE: int = 22050

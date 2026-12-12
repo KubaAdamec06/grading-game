@@ -126,6 +126,32 @@ const HUD_CAN_BUY: String = "You can afford an upgrade (see the catalog on your 
 const END_STAT_UPGRADES: String = "Upgrades bought: %d"
 const END_STAT_POINTS_EARNED: String = "Points earned: %d"
 
+# --- Colleague ---
+const COLLEAGUE_TITLE: String = "Knock knock!"
+## What he says at each visit, in order.
+const COLLEAGUE_VISIT_LINES: PackedStringArray = [
+	"Mr. Novak from next door: \"Sorry to bother you! My advanced class wrote a test and I have parent evenings all week. Could you grade a few? Equations and percentages, nothing scary.\"",
+	"Mr. Novak again: \"The advanced kids discovered powers and now they put exponents on everything. Help?\"",
+	"Mr. Novak: \"Last time, I promise. Well, second to last. Mixed bag this time. I brought biscuits. Metaphorically.\"",
+	"Mr. Novak, sheepishly: \"Final favour of the year. I may have taught them derivatives. Nobody asked me to.\"",
+]
+const COLLEAGUE_OFFER_FORMAT: String = "%d advanced tests  ·  %d points for a perfect one  ·  mistakes cost more"
+const COLLEAGUE_HELP_NOTE: String = "Quick Maffs only helps at its lowest tier here"
+const MENU_ACCEPT: String = "Sure, hand them over"
+const MENU_DECLINE: String = "Sorry, I'm swamped"
+const COLLEAGUE_ACCEPTED: String = "\"You're a lifesaver!\" The stack is on your desk."
+const COLLEAGUE_DECLINED: String = "\"Oh. No, totally fine. I'll grade them on the bus.\" He shuffles off, sadly."
+const COLLEAGUE_THANKS: String = "Mr. Novak collected his tests and left you a fresh coffee. Thanks!"
+const LABEL_ADVANCED: String = "Mr. Novak"
+const HINT_PICK_UP_ADVANCED: String = "Click: take one of Mr. Novak's advanced tests"
+const HUD_ADVANCED_LEFT_FORMAT: String = "Mr. Novak's tests left: %d"
+const TITLE_ADVANCED: String = "Advanced math (Mr. Novak's class)"
+const ADV_EQUATION_FORMAT: String = "%dx + %d = %d,  x ="
+const ADV_PERCENT_FORMAT: String = "%d%% of %d ="
+const ADV_POWER_FORMAT: String = "%d^%d ="
+const ADV_DERIVATIVE_FORMAT: String = "d/dx of %dx^2 at x = %d:"
+const END_STAT_ADVANCED: String = "Advanced tests graded for Mr. Novak: %d"
+
 # --- End of the year ---
 const END_TITLE: String = "School's out!"
 const END_SUBTITLE: String = "That was the last test of the school year."

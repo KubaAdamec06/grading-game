@@ -8,6 +8,8 @@ const COFFEE_FILL_COLOR := Color(0.55, 0.33, 0.15)
 const LOW_COFFEE_FILL_COLOR := Color(0.9, 0.25, 0.2)
 ## Physics layer of things the crosshair can click (walls and furniture are on layer 2).
 const INTERACT_LAYER_MASK: int = 1
+## Gap between the points block and the result line under it.
+const HUD_LINE_GAP: float = 8.0
 
 @onready var _player: Teacher = $Player
 @onready var _camera: Camera3D = $Player/Camera
@@ -17,6 +19,9 @@ const INTERACT_LAYER_MASK: int = 1
 @onready var _paper_panel: PaperPanel = $HUD/PaperPanel
 @onready var _ungraded_pile: PaperPile = $Desk/UngradedPile
 @onready var _graded_pile: PaperPile = $Desk/GradedPile
+@onready var _advanced_pile: PaperPile = $Desk/AdvancedPile
+@onready var _advanced_label: Label3D = $Desk/AdvancedLabel
+@onready var _advanced_shape: CollisionShape3D = $Desk/AdvancedTarget/Shape
 @onready var _drawer: DeskDrawer = $Desk/Drawer
 @onready var _key_sheet: KeySheet = $Desk/KeySheet
 @onready var _ungraded_label: Label3D = $Desk/UngradedLabel
@@ -44,6 +49,7 @@ const INTERACT_LAYER_MASK: int = 1
 	$Room/CoffeeCorner/Target: DeskState.Target.COFFEE_MACHINE,
 	$Desk/Catalog/Target: DeskState.Target.CATALOG,
 	$Desk/Mug/Target: DeskState.Target.MUG,
+	$Desk/AdvancedTarget: DeskState.Target.ADVANCED_PILE,
 }
 
 var _desk := DeskState.new(randi())
@@ -67,6 +73,7 @@ var _menu_choices: Array[MenuFlow.Choice] = []
 func _ready() -> void:
 	_ungraded_label.text = Strings.LABEL_UNGRADED
 	_graded_label.text = Strings.LABEL_GRADED
+	_advanced_label.text = Strings.LABEL_ADVANCED
 	_coffee_sign.text = Strings.COFFEE_MACHINE_SIGN
 	_catalog_title.text = Strings.CATALOG_COVER
 	_shop.buy_pressed.connect(_on_shop_buy)
@@ -145,8 +152,14 @@ func interact(target: DeskState.Target) -> DeskState.Action:
 		return done
 	if done == DeskState.Action.PUT_DOWN:
 		_show_result(_desk.last_result)
+		if _desk.take_colleague_thanks():
+			_show_note(Strings.COLLEAGUE_THANKS)
+			_sounds.play(SoundSynth.Sound.COFFEE)
 		if _desk.is_year_over():
 			_end_year()
+		elif _desk.colleague.pending:
+			_sounds.play(SoundSynth.Sound.KNOCK)
+			_open_menu(MenuFlow.Screen.VISIT)
 	if done != DeskState.Action.NONE:
 		_refresh()
 	return done
@@ -276,6 +289,9 @@ func _open_menu(screen_to_show: MenuFlow.Screen) -> void:
 			_menu.open(Strings.PAUSE_TITLE, Strings.PAUSE_SUBTITLE, Strings.MENU_CONTROLS, labels)
 		MenuFlow.Screen.YEAR_OVER:
 			_menu.open(Strings.END_TITLE, Strings.END_SUBTITLE, TextFormat.year_stats(_desk), labels)
+		MenuFlow.Screen.VISIT:
+			_menu.open(Strings.COLLEAGUE_TITLE, _desk.colleague.visit_line(),
+				TextFormat.colleague_offer(), labels)
 
 
 func _on_menu_button(index: int) -> void:
@@ -289,10 +305,28 @@ func _on_menu_button(index: int) -> void:
 			get_tree().reload_current_scene()
 		MenuFlow.Choice.QUIT:
 			get_tree().quit()
+		MenuFlow.Choice.ACCEPT:
+			if _desk.colleague.accept():
+				_show_note(Strings.COLLEAGUE_ACCEPTED)
+			_refresh()
+			start_game()
+		MenuFlow.Choice.DECLINE:
+			if _desk.colleague.decline():
+				_show_note(Strings.COLLEAGUE_DECLINED)
+			start_game()
 
 
 func _show_result(result: Scoring.Result) -> void:
-	_result_label.text = TextFormat.result_text(result)
+	_show_note(TextFormat.result_text(result))
+
+
+## Shows `text` on the HUD result line for a few seconds (adds a line if one is showing).
+func _show_note(text: String) -> void:
+	var lines: PackedStringArray = []
+	if _result_label.visible and _result_time_left > 0.0:
+		lines = _result_label.text.split("\n")
+	lines.append(text)
+	_result_label.text = "\n".join(lines.slice(maxi(lines.size() - Config.RESULT_MAX_LINES, 0)))
 	_result_label.visible = true
 	_result_time_left = Config.RESULT_SHOW_SECONDS
 
@@ -300,6 +334,13 @@ func _show_result(result: Scoring.Result) -> void:
 func _refresh() -> void:
 	_ungraded_pile.set_count(_desk.pile.ungraded, _desk.pile.total)
 	_graded_pile.set_count(_desk.pile.graded, _desk.pile.total)
+	var stack_left: int = _desk.colleague.stack_remaining
+	_advanced_pile.visible = stack_left > 0
+	_advanced_label.visible = stack_left > 0
+	# No stack, nothing to click: the empty spot mustn't catch the crosshair.
+	_advanced_shape.disabled = stack_left <= 0
+	if stack_left > 0:
+		_advanced_pile.set_count(stack_left, _desk.colleague.stack_total)
 	_drawer.set_open(_desk.drawer_open)
 	# With the key clipboard, the quiz's own key lies on the desk.
 	_key_sheet.show_key(TextFormat.key_body(_desk.marking_key_id(), _desk.marking_key_letters()))
@@ -312,9 +353,15 @@ func _refresh() -> void:
 	_ink_fill.bg_color = LOW_INK_FILL_COLOR if _desk.pen.is_low() else INK_FILL_COLOR
 	var points_text: String = "%s\n%s" % [Strings.POINTS_FORMAT % _desk.points,
 		Strings.GRADED_COUNT_FORMAT % [_desk.pile.graded, _desk.pile.total]]
+	if _desk.colleague.is_stack_active():
+		points_text += "\n" + Strings.HUD_ADVANCED_LEFT_FORMAT % (_desk.colleague.stack_remaining
+			+ (1 if _desk.colleague.stack_in_hand else 0))
 	if _desk.can_afford_any_upgrade():
 		points_text += "\n" + Strings.HUD_CAN_BUY
 	_points_label.text = points_text
+	# The result line sits just under the points block, however many lines that has.
+	_result_label.position.y = _points_label.position.y + _points_label.get_combined_minimum_size().y \
+		+ HUD_LINE_GAP
 	_update_coffee()
 
 

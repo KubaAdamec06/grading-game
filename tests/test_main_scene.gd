@@ -553,3 +553,60 @@ func test_shop_lists_every_category() -> void:
 	main.interact(DeskState.Target.CATALOG)
 	for category in Upgrades.Category.values():
 		assert_ne(shop.buy_text(category), "", "row for category %d" % category)
+
+
+func _grade_one(main: Node3D, desk: DeskState) -> void:
+	main.interact(DeskState.Target.UNGRADED_PILE)
+	TestHelpers.grade_perfectly(desk)
+	main.interact(DeskState.Target.GRADED_PILE)
+
+
+func test_colleague_knocks_and_the_stack_appears() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var menu: MenuCard = main.get_node("HUD/Menu")
+	var stack: Node3D = main.get_node("Desk/AdvancedPile")
+	var desk := DeskState.new(5, 40)
+	main.use_desk_state(desk)
+	main.start_game()
+	while main.screen() == MenuFlow.Screen.PLAYING:
+		_grade_one(main, desk)
+	assert_eq(main.screen(), MenuFlow.Screen.VISIT)
+	assert_eq(menu.title_text(), Strings.COLLEAGUE_TITLE)
+	assert_eq(menu.button_texts(), PackedStringArray([Strings.MENU_ACCEPT, Strings.MENU_DECLINE]))
+	assert_false(stack.visible)
+
+	menu.press(0)
+	assert_eq(main.screen(), MenuFlow.Screen.PLAYING)
+	assert_true(stack.visible)
+	assert_eq(main.get_node("HUD/Root/Result").text.split("\n")[-1], Strings.COLLEAGUE_ACCEPTED)
+	assert_eq(main.interact(DeskState.Target.ADVANCED_PILE), DeskState.Action.PICK_UP_ADVANCED)
+
+
+func test_declining_the_colleague() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var menu: MenuCard = main.get_node("HUD/Menu")
+	var desk := DeskState.new(5, 40)
+	main.use_desk_state(desk)
+	main.start_game()
+	while main.screen() == MenuFlow.Screen.PLAYING:
+		_grade_one(main, desk)
+	menu.press(1)
+	assert_eq(main.screen(), MenuFlow.Screen.PLAYING)
+	assert_false(main.get_node("Desk/AdvancedPile").visible)
+	assert_eq(desk.colleague.declined_count, 1)
+
+
+func test_advanced_pile_is_clickable_only_with_a_stack() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var camera: Camera3D = main.get_node("Player/Camera")
+	var target: Node3D = main.get_node("Desk/AdvancedTarget")
+	var desk := DeskState.new(5, 40)
+	main.use_desk_state(desk)
+	camera.look_at(target.global_position)
+	await wait_physics_frames(2)
+	assert_ne(main.get("_looked_at"), DeskState.Target.ADVANCED_PILE, "no stack yet")
+	desk.colleague.pending = true
+	desk.colleague.accept()
+	main.call("_refresh")
+	await wait_physics_frames(2)
+	assert_eq(main.get("_looked_at"), DeskState.Target.ADVANCED_PILE)

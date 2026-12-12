@@ -3,7 +3,7 @@ extends RefCounted
 ## Placeholder sound effects made from code (no audio files yet): short tones and filtered
 ## noise, turned into 16-bit mono PCM. Also decides which sound goes with which action.
 
-enum Sound { NONE, PAPER, PEN, DRAWER, PEN_CLICK, COFFEE, UI_CLICK, YEAR_END, PURCHASE }
+enum Sound { NONE, PAPER, PEN, DRAWER, PEN_CLICK, COFFEE, UI_CLICK, YEAR_END, PURCHASE, KNOCK }
 
 const PCM_MAX: float = 32767.0
 const BYTES_PER_SAMPLE: int = 2
@@ -28,12 +28,17 @@ const YEAR_END_VOLUME: float = 0.35
 const PURCHASE_NOTES: Array[float] = [1318.5, 1760.0]
 const PURCHASE_NOTE_SECONDS: float = 0.08
 const PURCHASE_VOLUME: float = 0.3
+## Knock: two dull thumps on the door.
+const KNOCK_NOISE: Array[float] = [0.09, 0.8, 0.93]
+const KNOCK_GAP_SECONDS: float = 0.12
+const KNOCK_COUNT: int = 2
 
 
 ## The sound for something that happened at the desk, or NONE.
 static func sound_for_action(action: DeskState.Action) -> Sound:
 	match action:
-		DeskState.Action.PICK_UP, DeskState.Action.PUT_DOWN, DeskState.Action.TAKE_KEY:
+		DeskState.Action.PICK_UP, DeskState.Action.PUT_DOWN, DeskState.Action.TAKE_KEY, \
+				DeskState.Action.PICK_UP_ADVANCED:
 			return Sound.PAPER
 		DeskState.Action.OPEN_DRAWER, DeskState.Action.CLOSE_DRAWER:
 			return Sound.DRAWER
@@ -63,6 +68,14 @@ static func samples_for(sound: Sound, mix_rate: int) -> PackedFloat32Array:
 			return _notes(YEAR_END_NOTES, YEAR_END_NOTE_SECONDS, YEAR_END_VOLUME, mix_rate)
 		Sound.PURCHASE:
 			return _notes(PURCHASE_NOTES, PURCHASE_NOTE_SECONDS, PURCHASE_VOLUME, mix_rate)
+		Sound.KNOCK:
+			var knock := PackedFloat32Array()
+			var gap := PackedFloat32Array()
+			gap.resize(_sample_count(KNOCK_GAP_SECONDS, mix_rate))
+			for i in KNOCK_COUNT:
+				knock.append_array(_noise_recipe(KNOCK_NOISE, mix_rate))
+				knock.append_array(gap)
+			return knock
 	return PackedFloat32Array()
 
 

@@ -3,8 +3,8 @@ extends RefCounted
 ## Which screen the game is on (title, playing, paused, year over), what each menu offers,
 ## and when time runs.
 
-enum Screen { PLAYING, TITLE, PAUSED, YEAR_OVER, SHOP }
-enum Choice { START, RESUME, NEW_YEAR, QUIT }
+enum Screen { PLAYING, TITLE, PAUSED, YEAR_OVER, SHOP, VISIT }
+enum Choice { START, RESUME, NEW_YEAR, QUIT, ACCEPT, DECLINE }
 
 
 ## The buttons a menu screen offers, in order. The shop has its own panel, so it gets none. `can_quit` is false on web, where a browser
@@ -18,6 +18,10 @@ static func choices_for(screen: Screen, can_quit: bool) -> Array[Choice]:
 			choices.append(Choice.RESUME)
 		Screen.YEAR_OVER:
 			choices.append(Choice.NEW_YEAR)
+		Screen.VISIT:
+			# Answering the colleague: no Quit button at the door.
+			choices.append_array([Choice.ACCEPT, Choice.DECLINE])
+			return choices
 		_:
 			return choices
 	if can_quit:
@@ -35,6 +39,10 @@ static func choice_label(choice: Choice) -> String:
 			return Strings.END_BUTTON_NEW_YEAR
 		Choice.QUIT:
 			return Strings.MENU_QUIT
+		Choice.ACCEPT:
+			return Strings.MENU_ACCEPT
+		Choice.DECLINE:
+			return Strings.MENU_DECLINE
 	return ""
 
 

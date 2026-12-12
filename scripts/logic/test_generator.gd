@@ -3,12 +3,17 @@ extends RefCounted
 ## Makes the papers in the pile. Deterministic: the same seed and index always give the same paper.
 
 enum MathTier { TINY_SUM, SMALL_ADD_SUBTRACT, TIMES_TABLES, TWO_DIGIT, FRACTION_OF }
+## Problems on the colleague's advanced tests, in the order they are introduced.
+enum AdvancedKind { EQUATION, PERCENT, POWER, DERIVATIVE }
 
 ## Seeds are mixed with plain integer math (not hash()), so a saved game rebuilds the same
 ## pile even after an engine upgrade.
 const SEED_MULTIPLIER: int = 1000003
 ## Salt for the answer-key RNG, so keys don't share a stream with paper 0.
 const KEY_SEED_SALT: int = -7919
+## Keeps advanced tests apart from the normal pile's random numbers.
+const ADVANCED_SEED_SALT: int = 104729
+const PERCENT_DIVISOR: int = 100
 ## How many tiers below the hardest unlocked one can still show up on a paper.
 const TIER_MIX_WIDTH: int = 1
 const FIRST_LETTER_CODE: int = 65  # "A"
@@ -65,6 +70,55 @@ func generate(index: int) -> StudentTest:
 	if kind_for_index(index) == StudentTest.Kind.MATH:
 		return _generate_math(rng, student_name, progress_for_index(index, _total))
 	return _generate_quiz(rng, student_name)
+
+
+## Test `index` of the advanced stack the colleague brings on visit `visit` (0-based).
+## Same seed, visit and index give the same test.
+func generate_advanced(visit: int, index: int) -> StudentTest:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = mix_seed(mix_seed(_seed + ADVANCED_SEED_SALT, visit), index)
+	var student_name: String = Strings.STUDENT_NAMES[rng.randi_range(0, Strings.STUDENT_NAMES.size() - 1)]
+	var test := StudentTest.new(StudentTest.Kind.MATH, Strings.TITLE_ADVANCED, student_name)
+	test.is_advanced = true
+	var kinds: int = advanced_kinds_for_visit(visit)
+	for i in Config.QUESTIONS_PER_TEST:
+		var problem: MathProblem = make_advanced_problem(rng, rng.randi_range(0, kinds - 1) as AdvancedKind)
+		var student: int = problem.answer
+		if rng.randf() >= Config.ADVANCED_STUDENT_CORRECT_CHANCE:
+			student = wrong_math_answer(rng, problem.answer)
+		test.questions.append(Question.new(problem.prompt, str(problem.answer), str(student)))
+	return test
+
+
+## How many advanced problem kinds a visit uses (later visits repeat the last entry).
+static func advanced_kinds_for_visit(visit: int) -> int:
+	var table: Array[int] = Config.ADVANCED_KINDS_BY_VISIT
+	var kinds: int = table[clampi(visit, 0, table.size() - 1)]
+	return clampi(kinds, 1, AdvancedKind.size())
+
+
+## An advanced problem. Answers are whole numbers, never negative.
+static func make_advanced_problem(rng: RandomNumberGenerator, kind: AdvancedKind) -> MathProblem:
+	match kind:
+		AdvancedKind.EQUATION:
+			var a: int = rng.randi_range(Config.ADV_EQUATION_A_MIN, Config.ADV_EQUATION_A_MAX)
+			var x: int = rng.randi_range(1, Config.ADV_EQUATION_X_MAX)
+			var b: int = rng.randi_range(1, Config.ADV_EQUATION_B_MAX)
+			return MathProblem.new(Strings.ADV_EQUATION_FORMAT % [a, b, a * x + b], x)
+		AdvancedKind.PERCENT:
+			var percent: int = Config.ADV_PERCENTS[rng.randi_range(0, Config.ADV_PERCENTS.size() - 1)]
+			var base: int = Config.ADV_PERCENT_BASE_STEP * rng.randi_range(1, Config.ADV_PERCENT_BASE_STEPS_MAX)
+			return MathProblem.new(Strings.ADV_PERCENT_FORMAT % [percent, base], percent * base / PERCENT_DIVISOR)
+		AdvancedKind.POWER:
+			var base: int = rng.randi_range(Config.ADV_POWER_BASE_MIN, Config.ADV_POWER_BASE_MAX)
+			var exponent: int = rng.randi_range(Config.ADV_POWER_EXP_MIN, Config.ADV_POWER_EXP_MAX)
+			return MathProblem.new(Strings.ADV_POWER_FORMAT % [base, exponent], int(pow(base, exponent)))
+		AdvancedKind.DERIVATIVE:
+			var a: int = rng.randi_range(Config.ADV_DERIVATIVE_A_MIN, Config.ADV_DERIVATIVE_A_MAX)
+			var x: int = rng.randi_range(1, Config.ADV_DERIVATIVE_X_MAX)
+			# d/dx of a*x^2 is 2*a*x.
+			return MathProblem.new(Strings.ADV_DERIVATIVE_FORMAT % [a, x], 2 * a * x)
+	return MathProblem.new("", 0)
 
 
 ## The two kinds alternate through the pile: math, quiz, math, quiz...

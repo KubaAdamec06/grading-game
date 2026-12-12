@@ -17,6 +17,8 @@ const SUBTITLE_FONT_SIZE: int = 22
 const LINE_FONT_SIZE: int = 24
 const BUTTON_FONT_SIZE: int = 22
 const BUTTON_SPACING: int = 16
+## Long lines (the colleague's speech) wrap at this width.
+const TEXT_WIDTH: float = 720.0
 
 var _title: Label
 var _subtitle: Label
@@ -128,6 +130,8 @@ func _label(text: String, font_size: int) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size.x = TEXT_WIDTH
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", INK_COLOR)
 	return label

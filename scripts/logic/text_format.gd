@@ -115,6 +115,8 @@ static func hint_for(action: DeskState.Action, mouse_captured: bool, holding: bo
 			return Strings.HINT_COFFEE_FULL
 		DeskState.Action.OPEN_SHOP:
 			return Strings.HINT_OPEN_SHOP
+		DeskState.Action.PICK_UP_ADVANCED:
+			return Strings.HINT_PICK_UP_ADVANCED
 	if standing:
 		return Strings.HINT_SIT if near_chair else Strings.HINT_WALK
 	if out_of_ink:
@@ -141,6 +143,7 @@ static func year_stats(desk: DeskState) -> PackedStringArray:
 		Strings.END_STAT_ACCURACY % desk.accuracy_percent(),
 		Strings.END_STAT_POINTS_EARNED % desk.points_earned,
 		Strings.END_STAT_UPGRADES % desk.upgrades.total_bought(),
+		Strings.END_STAT_ADVANCED % desk.colleague.graded_total,
 		Strings.END_STAT_COFFEE % desk.cups_drunk,
 		Strings.END_STAT_PENS % desk.pens_used,
 		Strings.END_STAT_TIME % play_time(desk.play_seconds),
@@ -178,3 +181,11 @@ static func hint_answer_text(question: Question, hint: Upgrades.Hint) -> String:
 	if hint != Upgrades.Hint.ANSWER or not shows_hint(question, hint):
 		return ""
 	return Strings.HINT_RIGHT_ANSWER_FORMAT % question.correct_answer
+
+
+## What the colleague's stack is worth, for the knock dialog.
+static func colleague_offer() -> PackedStringArray:
+	return PackedStringArray([
+		Strings.COLLEAGUE_OFFER_FORMAT % [Config.ADVANCED_STACK_SIZE, Config.ADVANCED_POINTS_PERFECT],
+		Strings.COLLEAGUE_HELP_NOTE,
+	])

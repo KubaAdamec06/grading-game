@@ -1,16 +1,16 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://ckphm1asr8egw"]
 
-[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
-[ext_resource type="Script" path="res://scripts/player.gd" id="2_player"]
-[ext_resource type="Script" path="res://scripts/paper_pile.gd" id="3_pile"]
-[ext_resource type="Script" path="res://scripts/held_paper.gd" id="4_held"]
-[ext_resource type="Script" path="res://scripts/paper_panel.gd" id="5_panel"]
-[ext_resource type="Script" path="res://scripts/desk_drawer.gd" id="6_drawer"]
-[ext_resource type="Script" path="res://scripts/key_sheet.gd" id="7_key"]
-[ext_resource type="Shader" path="res://shaders/coffee_blur.gdshader" id="8_blur"]
-[ext_resource type="Script" path="res://scripts/menu_card.gd" id="9_menu"]
-[ext_resource type="Script" path="res://scripts/sound_player.gd" id="10_sound"]
-[ext_resource type="Script" path="res://scripts/shop_panel.gd" id="11_shop"]
+[ext_resource type="Script" uid="uid://doqok2h5uilyy" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="Script" uid="uid://dc53baoqm3ofr" path="res://scripts/player.gd" id="2_player"]
+[ext_resource type="Script" uid="uid://bpye1xmjcat6a" path="res://scripts/paper_pile.gd" id="3_pile"]
+[ext_resource type="Script" uid="uid://cruy4tedwxwdv" path="res://scripts/held_paper.gd" id="4_held"]
+[ext_resource type="Script" uid="uid://b553lbkhp4h0m" path="res://scripts/paper_panel.gd" id="5_panel"]
+[ext_resource type="Script" uid="uid://bjhwrg0bx1b6n" path="res://scripts/desk_drawer.gd" id="6_drawer"]
+[ext_resource type="Script" uid="uid://ccxodv1d6yjl1" path="res://scripts/key_sheet.gd" id="7_key"]
+[ext_resource type="Shader" uid="uid://1x8bvt35lurv" path="res://shaders/coffee_blur.gdshader" id="8_blur"]
+[ext_resource type="Script" uid="uid://d1hytatcenarm" path="res://scripts/menu_card.gd" id="9_menu"]
+[ext_resource type="Script" uid="uid://bbc4uawl3jyoj" path="res://scripts/sound_player.gd" id="10_sound"]
+[ext_resource type="Script" uid="uid://j2x3thnpodjj" path="res://scripts/shop_panel.gd" id="11_shop"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 
@@ -29,41 +29,19 @@ tonemap_mode = 2
 albedo_color = Color(0.55, 0.42, 0.3, 1)
 roughness = 0.85
 
-[sub_resource type="StandardMaterial3D" id="mat_wall"]
-albedo_color = Color(0.88, 0.84, 0.72, 1)
-roughness = 1.0
+[sub_resource type="PlaneMesh" id="mesh_floor"]
+material = SubResource("mat_floor")
+size = Vector2(6, 6)
 
 [sub_resource type="StandardMaterial3D" id="mat_ceiling"]
 albedo_color = Color(0.95, 0.95, 0.93, 1)
 
-[sub_resource type="StandardMaterial3D" id="mat_wood"]
-albedo_color = Color(0.62, 0.4, 0.22, 1)
-roughness = 0.6
+[sub_resource type="BoxMesh" id="mesh_ceiling"]
+material = SubResource("mat_ceiling")
+size = Vector3(6, 0.1, 6)
 
-[sub_resource type="StandardMaterial3D" id="mat_metal"]
-albedo_color = Color(0.3, 0.32, 0.35, 1)
-metallic = 0.6
-roughness = 0.4
-
-[sub_resource type="StandardMaterial3D" id="mat_board"]
-albedo_color = Color(0.13, 0.27, 0.2, 1)
-roughness = 0.9
-
-[sub_resource type="StandardMaterial3D" id="mat_window"]
-albedo_color = Color(0.7, 0.85, 1, 1)
-emission_enabled = true
-emission = Color(0.7, 0.85, 1, 1)
-emission_energy_multiplier = 0.8
-
-[sub_resource type="StandardMaterial3D" id="mat_mug"]
-albedo_color = Color(0.85, 0.3, 0.25, 1)
-
-[sub_resource type="StandardMaterial3D" id="mat_pen"]
-albedo_color = Color(0.15, 0.25, 0.8, 1)
-
-[sub_resource type="PlaneMesh" id="mesh_floor"]
-material = SubResource("mat_floor")
-size = Vector2(6, 6)
+[sub_resource type="StandardMaterial3D" id="mat_wall"]
+albedo_color = Color(0.88, 0.84, 0.72, 1)
 
 [sub_resource type="BoxMesh" id="mesh_wall_long"]
 material = SubResource("mat_wall")
@@ -73,9 +51,55 @@ size = Vector3(6, 3, 0.1)
 material = SubResource("mat_wall")
 size = Vector3(0.1, 3, 6)
 
-[sub_resource type="BoxMesh" id="mesh_ceiling"]
-material = SubResource("mat_ceiling")
-size = Vector3(6, 0.1, 6)
+[sub_resource type="BoxShape3D" id="shape_wall_long"]
+size = Vector3(6, 3, 0.1)
+
+[sub_resource type="BoxShape3D" id="shape_wall_side"]
+size = Vector3(0.1, 3, 6)
+
+[sub_resource type="StandardMaterial3D" id="mat_wood"]
+albedo_color = Color(0.62, 0.4, 0.22, 1)
+roughness = 0.6
+
+[sub_resource type="BoxMesh" id="mesh_counter"]
+material = SubResource("mat_wood")
+size = Vector3(0.5, 0.9, 0.7)
+
+[sub_resource type="StandardMaterial3D" id="mat_machine"]
+albedo_color = Color(0.15, 0.15, 0.17, 1)
+metallic = 0.4
+roughness = 0.4
+
+[sub_resource type="BoxMesh" id="mesh_machine"]
+material = SubResource("mat_machine")
+size = Vector3(0.3, 0.4, 0.3)
+
+[sub_resource type="BoxShape3D" id="shape_counter"]
+size = Vector3(0.5, 0.9, 0.7)
+
+[sub_resource type="BoxShape3D" id="shape_machine"]
+size = Vector3(0.36, 0.46, 0.36)
+
+[sub_resource type="StandardMaterial3D" id="mat_board"]
+albedo_color = Color(0.13, 0.27, 0.2, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="mesh_board"]
+material = SubResource("mat_board")
+size = Vector3(2.4, 1.1, 0.04)
+
+[sub_resource type="StandardMaterial3D" id="mat_window"]
+albedo_color = Color(0.7, 0.85, 1, 1)
+emission_enabled = true
+emission = Color(0.7, 0.85, 1, 1)
+emission_energy_multiplier = 0.8
+
+[sub_resource type="BoxMesh" id="mesh_window"]
+material = SubResource("mat_window")
+size = Vector3(0.04, 1.2, 1.6)
+
+[sub_resource type="BoxShape3D" id="shape_desk"]
+size = Vector3(1.4, 0.75, 0.7)
 
 [sub_resource type="BoxMesh" id="mesh_desk_top"]
 material = SubResource("mat_wood")
@@ -85,72 +109,29 @@ size = Vector3(1.4, 0.04, 0.7)
 material = SubResource("mat_wood")
 size = Vector3(0.05, 0.71, 0.05)
 
-[sub_resource type="BoxMesh" id="mesh_chair_seat"]
-material = SubResource("mat_wood")
-size = Vector3(0.45, 0.05, 0.45)
-
-[sub_resource type="BoxMesh" id="mesh_chair_back"]
-material = SubResource("mat_wood")
-size = Vector3(0.45, 0.5, 0.04)
-
-[sub_resource type="CylinderMesh" id="mesh_chair_leg"]
-material = SubResource("mat_metal")
-top_radius = 0.02
-bottom_radius = 0.02
-height = 0.43
-
-[sub_resource type="BoxMesh" id="mesh_board"]
-material = SubResource("mat_board")
-size = Vector3(2.4, 1.1, 0.04)
-
-[sub_resource type="BoxMesh" id="mesh_window"]
-material = SubResource("mat_window")
-size = Vector3(0.04, 1.2, 1.6)
-
-[sub_resource type="CylinderMesh" id="mesh_mug"]
-material = SubResource("mat_mug")
-top_radius = 0.045
-bottom_radius = 0.04
-height = 0.1
-
-[sub_resource type="CylinderMesh" id="mesh_pen"]
-material = SubResource("mat_pen")
-top_radius = 0.005
-bottom_radius = 0.005
-height = 0.14
-
 [sub_resource type="BoxShape3D" id="shape_pile"]
 size = Vector3(0.3, 0.3, 0.38)
-
-[sub_resource type="StandardMaterial3D" id="mat_held_paper"]
-no_depth_test = true
-render_priority = 1
-albedo_color = Color(0.97, 0.96, 0.92, 1)
-
-[sub_resource type="BoxMesh" id="mesh_held_paper"]
-material = SubResource("mat_held_paper")
-size = Vector3(0.21, 0.297, 0.001)
 
 [sub_resource type="StandardMaterial3D" id="mat_drawer"]
 albedo_color = Color(0.5, 0.32, 0.17, 1)
 roughness = 0.6
+
+[sub_resource type="BoxMesh" id="mesh_drawer"]
+material = SubResource("mat_drawer")
+size = Vector3(0.5, 0.1, 0.5)
 
 [sub_resource type="StandardMaterial3D" id="mat_handle"]
 albedo_color = Color(0.85, 0.75, 0.35, 1)
 metallic = 0.7
 roughness = 0.3
 
-[sub_resource type="StandardMaterial3D" id="mat_key_paper"]
-albedo_color = Color(0.98, 0.93, 0.6, 1)
-roughness = 0.9
-
-[sub_resource type="BoxMesh" id="mesh_drawer"]
-material = SubResource("mat_drawer")
-size = Vector3(0.5, 0.1, 0.5)
-
 [sub_resource type="BoxMesh" id="mesh_handle"]
 material = SubResource("mat_handle")
 size = Vector3(0.12, 0.02, 0.02)
+
+[sub_resource type="StandardMaterial3D" id="mat_key_paper"]
+albedo_color = Color(0.98, 0.93, 0.6, 1)
+roughness = 0.9
 
 [sub_resource type="BoxMesh" id="mesh_key_paper"]
 material = SubResource("mat_key_paper")
@@ -169,45 +150,29 @@ top_radius = 0.045
 bottom_radius = 0.04
 height = 0.1
 
+[sub_resource type="StandardMaterial3D" id="mat_pen"]
+albedo_color = Color(0.15, 0.25, 0.8, 1)
+
+[sub_resource type="CylinderMesh" id="mesh_pen"]
+material = SubResource("mat_pen")
+top_radius = 0.005
+bottom_radius = 0.005
+height = 0.14
+
 [sub_resource type="BoxShape3D" id="shape_cup"]
 size = Vector3(0.12, 0.22, 0.12)
 
-[sub_resource type="CapsuleShape3D" id="shape_teacher"]
-radius = 0.25
-height = 1.7
+[sub_resource type="StandardMaterial3D" id="mat_mug"]
+albedo_color = Color(0.85, 0.3, 0.25, 1)
 
-[sub_resource type="BoxShape3D" id="shape_wall_long"]
-size = Vector3(6, 3, 0.1)
+[sub_resource type="CylinderMesh" id="mesh_mug"]
+material = SubResource("mat_mug")
+top_radius = 0.045
+bottom_radius = 0.04
+height = 0.1
 
-[sub_resource type="BoxShape3D" id="shape_wall_side"]
-size = Vector3(0.1, 3, 6)
-
-[sub_resource type="BoxShape3D" id="shape_desk"]
-size = Vector3(1.4, 0.75, 0.7)
-
-[sub_resource type="StandardMaterial3D" id="mat_machine"]
-albedo_color = Color(0.15, 0.15, 0.17, 1)
-metallic = 0.4
-roughness = 0.4
-
-[sub_resource type="BoxMesh" id="mesh_counter"]
-material = SubResource("mat_wood")
-size = Vector3(0.5, 0.9, 0.7)
-
-[sub_resource type="BoxShape3D" id="shape_counter"]
-size = Vector3(0.5, 0.9, 0.7)
-
-[sub_resource type="BoxMesh" id="mesh_machine"]
-material = SubResource("mat_machine")
-size = Vector3(0.3, 0.4, 0.3)
-
-[sub_resource type="BoxShape3D" id="shape_machine"]
-size = Vector3(0.36, 0.46, 0.36)
-
-[sub_resource type="ShaderMaterial" id="mat_blur"]
-shader = ExtResource("8_blur")
-shader_parameter/amount = 0.0
-shader_parameter/max_pixels = 6.0
+[sub_resource type="BoxShape3D" id="shape_mug"]
+size = Vector3(0.12, 0.13, 0.12)
 
 [sub_resource type="StandardMaterial3D" id="mat_catalog"]
 albedo_color = Color(0.2, 0.45, 0.3, 1)
@@ -220,354 +185,394 @@ size = Vector3(0.15, 0.03, 0.21)
 [sub_resource type="BoxShape3D" id="shape_catalog"]
 size = Vector3(0.17, 0.06, 0.23)
 
-[sub_resource type="BoxShape3D" id="shape_mug"]
-size = Vector3(0.12, 0.13, 0.12)
+[sub_resource type="BoxMesh" id="mesh_chair_seat"]
+material = SubResource("mat_wood")
+size = Vector3(0.45, 0.05, 0.45)
 
-[node name="Main" type="Node3D"]
+[sub_resource type="BoxMesh" id="mesh_chair_back"]
+material = SubResource("mat_wood")
+size = Vector3(0.45, 0.5, 0.04)
+
+[sub_resource type="StandardMaterial3D" id="mat_metal"]
+albedo_color = Color(0.3, 0.32, 0.35, 1)
+metallic = 0.6
+roughness = 0.4
+
+[sub_resource type="CylinderMesh" id="mesh_chair_leg"]
+material = SubResource("mat_metal")
+top_radius = 0.02
+bottom_radius = 0.02
+height = 0.43
+
+[sub_resource type="CapsuleShape3D" id="shape_teacher"]
+radius = 0.25
+height = 1.7
+
+[sub_resource type="StandardMaterial3D" id="mat_held_paper"]
+render_priority = 1
+no_depth_test = true
+albedo_color = Color(0.97, 0.96, 0.92, 1)
+
+[sub_resource type="BoxMesh" id="mesh_held_paper"]
+material = SubResource("mat_held_paper")
+size = Vector3(0.21, 0.297, 0.001)
+
+[sub_resource type="ShaderMaterial" id="mat_blur"]
+shader = ExtResource("8_blur")
+shader_parameter/amount = 0.0
+shader_parameter/max_pixels = 6.0
+
+[node name="Main" type="Node3D" unique_id=36074351]
 script = ExtResource("1_main")
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1267365267]
 environment = SubResource("env")
 
-[node name="Sun" type="DirectionalLight3D" parent="."]
-rotation = Vector3(-0.9, 0.6, 0)
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1169757912]
+transform = Transform3D(0.8253356, -0.44229966, 0.3509874, 0, 0.62161, 0.7833269, -0.5646425, -0.6465076, 0.51303685, 0, 0, 0)
 light_energy = 0.25
 
-[node name="CeilingLight" type="OmniLight3D" parent="."]
-position = Vector3(0, 2.6, 0.3)
+[node name="CeilingLight" type="OmniLight3D" parent="." unique_id=257099072]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0.3)
 light_color = Color(1, 0.94, 0.82, 1)
 light_energy = 0.9
-omni_range = 6.0
 shadow_enabled = true
+omni_range = 6.0
 
-[node name="Room" type="Node3D" parent="."]
+[node name="Room" type="Node3D" parent="." unique_id=1004870511]
 
-[node name="Floor" type="MeshInstance3D" parent="Room"]
+[node name="Floor" type="MeshInstance3D" parent="Room" unique_id=1713235913]
 mesh = SubResource("mesh_floor")
 
-[node name="Ceiling" type="MeshInstance3D" parent="Room"]
-position = Vector3(0, 3.05, 0)
+[node name="Ceiling" type="MeshInstance3D" parent="Room" unique_id=1137481095]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.05, 0)
 mesh = SubResource("mesh_ceiling")
 
-[node name="WallFront" type="MeshInstance3D" parent="Room"]
-position = Vector3(0, 1.5, -3.05)
+[node name="WallFront" type="MeshInstance3D" parent="Room" unique_id=334802052]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -3.05)
 mesh = SubResource("mesh_wall_long")
 
-[node name="WallBack" type="MeshInstance3D" parent="Room"]
-position = Vector3(0, 1.5, 3.05)
+[node name="WallBack" type="MeshInstance3D" parent="Room" unique_id=1844422007]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 3.05)
 mesh = SubResource("mesh_wall_long")
 
-[node name="WallLeft" type="MeshInstance3D" parent="Room"]
-position = Vector3(-3.05, 1.5, 0)
+[node name="WallLeft" type="MeshInstance3D" parent="Room" unique_id=1652858499]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.05, 1.5, 0)
 mesh = SubResource("mesh_wall_side")
 
-[node name="WallRight" type="MeshInstance3D" parent="Room"]
-position = Vector3(3.05, 1.5, 0)
+[node name="WallRight" type="MeshInstance3D" parent="Room" unique_id=1321787265]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.05, 1.5, 0)
 mesh = SubResource("mesh_wall_side")
 
-[node name="WallsBody" type="StaticBody3D" parent="Room"]
+[node name="WallsBody" type="StaticBody3D" parent="Room" unique_id=1077736255]
 collision_layer = 2
 collision_mask = 0
 
-[node name="Front" type="CollisionShape3D" parent="Room/WallsBody"]
-position = Vector3(0, 1.5, -3.05)
+[node name="Front" type="CollisionShape3D" parent="Room/WallsBody" unique_id=1347952091]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -3.05)
 shape = SubResource("shape_wall_long")
 
-[node name="Back" type="CollisionShape3D" parent="Room/WallsBody"]
-position = Vector3(0, 1.5, 3.05)
+[node name="Back" type="CollisionShape3D" parent="Room/WallsBody" unique_id=1209514790]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 3.05)
 shape = SubResource("shape_wall_long")
 
-[node name="Left" type="CollisionShape3D" parent="Room/WallsBody"]
-position = Vector3(-3.05, 1.5, 0)
+[node name="Left" type="CollisionShape3D" parent="Room/WallsBody" unique_id=438082423]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.05, 1.5, 0)
 shape = SubResource("shape_wall_side")
 
-[node name="Right" type="CollisionShape3D" parent="Room/WallsBody"]
-position = Vector3(3.05, 1.5, 0)
+[node name="Right" type="CollisionShape3D" parent="Room/WallsBody" unique_id=21808516]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.05, 1.5, 0)
 shape = SubResource("shape_wall_side")
 
-[node name="CoffeeCorner" type="Node3D" parent="Room"]
-position = Vector3(2.7, 0, -1.5)
+[node name="CoffeeCorner" type="Node3D" parent="Room" unique_id=671983916]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.7, 0, -1.5)
 
-[node name="Counter" type="MeshInstance3D" parent="Room/CoffeeCorner"]
-position = Vector3(0, 0.45, 0)
+[node name="Counter" type="MeshInstance3D" parent="Room/CoffeeCorner" unique_id=287783021]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
 mesh = SubResource("mesh_counter")
 
-[node name="Machine" type="MeshInstance3D" parent="Room/CoffeeCorner"]
-position = Vector3(0, 1.1, 0)
+[node name="Machine" type="MeshInstance3D" parent="Room/CoffeeCorner" unique_id=1874948646]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
 mesh = SubResource("mesh_machine")
 
-[node name="Sign" type="Label3D" parent="Room/CoffeeCorner"]
-position = Vector3(-0.26, 1.45, 0)
-rotation = Vector3(0, -1.5708, 0)
+[node name="Sign" type="Label3D" parent="Room/CoffeeCorner" unique_id=216235515]
+transform = Transform3D(-3.6199901e-06, 0, -1, 0, 1, 0, 1, 0, -3.6199901e-06, -0.26, 1.45, 0)
 pixel_size = 0.002
 modulate = Color(0.45, 0.25, 0.1, 1)
-outline_size = 0
 font_size = 48
+outline_size = 0
 
-[node name="Body" type="StaticBody3D" parent="Room/CoffeeCorner"]
+[node name="Body" type="StaticBody3D" parent="Room/CoffeeCorner" unique_id=1123764423]
 collision_layer = 2
 collision_mask = 0
 
-[node name="Shape" type="CollisionShape3D" parent="Room/CoffeeCorner/Body"]
-position = Vector3(0, 0.45, 0)
+[node name="Shape" type="CollisionShape3D" parent="Room/CoffeeCorner/Body" unique_id=75876412]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
 shape = SubResource("shape_counter")
 
-[node name="Target" type="StaticBody3D" parent="Room/CoffeeCorner"]
-position = Vector3(0, 1.1, 0)
+[node name="Target" type="StaticBody3D" parent="Room/CoffeeCorner" unique_id=52674128]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
 collision_mask = 0
 
-[node name="Shape" type="CollisionShape3D" parent="Room/CoffeeCorner/Target"]
+[node name="Shape" type="CollisionShape3D" parent="Room/CoffeeCorner/Target" unique_id=1953977630]
 shape = SubResource("shape_machine")
 
-[node name="Blackboard" type="MeshInstance3D" parent="Room"]
-position = Vector3(0, 1.6, 2.98)
+[node name="Blackboard" type="MeshInstance3D" parent="Room" unique_id=1665497175]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 2.98)
 mesh = SubResource("mesh_board")
 
-[node name="Window" type="MeshInstance3D" parent="Room"]
-position = Vector3(-2.98, 1.6, 0)
+[node name="Window" type="MeshInstance3D" parent="Room" unique_id=592226741]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.98, 1.6, 0)
 mesh = SubResource("mesh_window")
 
-[node name="Desk" type="Node3D" parent="."]
+[node name="Desk" type="Node3D" parent="." unique_id=423711326]
 
-[node name="Body" type="StaticBody3D" parent="Desk"]
+[node name="Body" type="StaticBody3D" parent="Desk" unique_id=1413929295]
 collision_layer = 2
 collision_mask = 0
 
-[node name="Shape" type="CollisionShape3D" parent="Desk/Body"]
-position = Vector3(0, 0.375, 0)
+[node name="Shape" type="CollisionShape3D" parent="Desk/Body" unique_id=632496950]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.375, 0)
 shape = SubResource("shape_desk")
 
-[node name="Top" type="MeshInstance3D" parent="Desk"]
-position = Vector3(0, 0.73, 0)
+[node name="Top" type="MeshInstance3D" parent="Desk" unique_id=512816230]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.73, 0)
 mesh = SubResource("mesh_desk_top")
 
-[node name="LegFL" type="MeshInstance3D" parent="Desk"]
-position = Vector3(-0.65, 0.355, 0.3)
+[node name="LegFL" type="MeshInstance3D" parent="Desk" unique_id=1245186278]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.65, 0.355, 0.3)
 mesh = SubResource("mesh_desk_leg")
 
-[node name="LegFR" type="MeshInstance3D" parent="Desk"]
-position = Vector3(0.65, 0.355, 0.3)
+[node name="LegFR" type="MeshInstance3D" parent="Desk" unique_id=785136554]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.65, 0.355, 0.3)
 mesh = SubResource("mesh_desk_leg")
 
-[node name="LegBL" type="MeshInstance3D" parent="Desk"]
-position = Vector3(-0.65, 0.355, -0.3)
+[node name="LegBL" type="MeshInstance3D" parent="Desk" unique_id=734596994]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.65, 0.355, -0.3)
 mesh = SubResource("mesh_desk_leg")
 
-[node name="LegBR" type="MeshInstance3D" parent="Desk"]
-position = Vector3(0.65, 0.355, -0.3)
+[node name="LegBR" type="MeshInstance3D" parent="Desk" unique_id=835246288]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.65, 0.355, -0.3)
 mesh = SubResource("mesh_desk_leg")
 
-[node name="UngradedPile" type="Node3D" parent="Desk"]
-position = Vector3(-0.42, 0.75, -0.04)
+[node name="UngradedPile" type="Node3D" parent="Desk" unique_id=1984275556]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.42, 0.75, -0.04)
 script = ExtResource("3_pile")
 jitter_seed = 11
 
-[node name="GradedPile" type="Node3D" parent="Desk"]
-position = Vector3(0.42, 0.75, -0.04)
+[node name="GradedPile" type="Node3D" parent="Desk" unique_id=1444511391]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.42, 0.75, -0.04)
 script = ExtResource("3_pile")
 jitter_seed = 23
 
-[node name="UngradedLabel" type="Label3D" parent="Desk"]
-position = Vector3(-0.42, 0.752, 0.2)
-rotation = Vector3(-1.5708, 0, 0)
+[node name="UngradedLabel" type="Label3D" parent="Desk" unique_id=1240584930]
+transform = Transform3D(1, 0, 0, 0, -3.6199901e-06, 1, 0, -1, -3.6199901e-06, -0.42, 0.752, 0.2)
 pixel_size = 0.0006
 modulate = Color(0.15, 0.1, 0.05, 1)
-outline_size = 0
 font_size = 48
+outline_size = 0
 
-[node name="GradedLabel" type="Label3D" parent="Desk"]
-position = Vector3(0.42, 0.752, 0.2)
-rotation = Vector3(-1.5708, 0, 0)
+[node name="AdvancedPile" type="Node3D" parent="Desk" unique_id=507560321]
+transform = Transform3D(0.9800666, 0, -0.19866933, 0, 1, 0, 0.19866933, 0, 0.9800666, 0.2, 0.75, -0.2)
+visible = false
+script = ExtResource("3_pile")
+jitter_seed = 3
+
+[node name="AdvancedLabel" type="Label3D" parent="Desk" unique_id=840486674]
+transform = Transform3D(1, 0, 0, 0, -3.6199901e-06, 1, 0, -1, -3.6199901e-06, 0.2, 0.752, -0.02)
+visible = false
+pixel_size = 0.0006
+modulate = Color(0.55, 0.1, 0.1, 1)
+font_size = 40
+outline_size = 0
+
+[node name="AdvancedTarget" type="StaticBody3D" parent="Desk" unique_id=1234788166]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0.8, -0.2)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Desk/AdvancedTarget" unique_id=553950785]
+shape = SubResource("shape_pile")
+
+[node name="GradedLabel" type="Label3D" parent="Desk" unique_id=909357073]
+transform = Transform3D(1, 0, 0, 0, -3.6199901e-06, 1, 0, -1, -3.6199901e-06, 0.42, 0.752, 0.2)
 pixel_size = 0.0006
 modulate = Color(0.15, 0.1, 0.05, 1)
-outline_size = 0
 font_size = 48
+outline_size = 0
 
-[node name="UngradedTarget" type="StaticBody3D" parent="Desk"]
-position = Vector3(-0.42, 0.9, -0.04)
+[node name="UngradedTarget" type="StaticBody3D" parent="Desk" unique_id=1039674332]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.42, 0.9, -0.04)
 
-[node name="Shape" type="CollisionShape3D" parent="Desk/UngradedTarget"]
+[node name="Shape" type="CollisionShape3D" parent="Desk/UngradedTarget" unique_id=1545438433]
 shape = SubResource("shape_pile")
 
-[node name="GradedTarget" type="StaticBody3D" parent="Desk"]
-position = Vector3(0.42, 0.9, -0.04)
+[node name="GradedTarget" type="StaticBody3D" parent="Desk" unique_id=2035700614]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.42, 0.9, -0.04)
 
-[node name="Shape" type="CollisionShape3D" parent="Desk/GradedTarget"]
+[node name="Shape" type="CollisionShape3D" parent="Desk/GradedTarget" unique_id=1734762138]
 shape = SubResource("shape_pile")
 
-[node name="Drawer" type="Node3D" parent="Desk"]
-position = Vector3(0, 0.64, 0.08)
+[node name="Drawer" type="Node3D" parent="Desk" unique_id=1909372757]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.64, 0.08)
 script = ExtResource("6_drawer")
 
-[node name="Box" type="MeshInstance3D" parent="Desk/Drawer"]
+[node name="Box" type="MeshInstance3D" parent="Desk/Drawer" unique_id=68480639]
 mesh = SubResource("mesh_drawer")
 
-[node name="Handle" type="MeshInstance3D" parent="Desk/Drawer"]
-position = Vector3(0, 0, 0.26)
+[node name="Handle" type="MeshInstance3D" parent="Desk/Drawer" unique_id=677932220]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.26)
 mesh = SubResource("mesh_handle")
 
-[node name="Keys" type="MeshInstance3D" parent="Desk/Drawer"]
-position = Vector3(0, 0.052, 0)
+[node name="Keys" type="MeshInstance3D" parent="Desk/Drawer" unique_id=1269946640]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.052, 0)
 mesh = SubResource("mesh_key_paper")
 
-[node name="Target" type="StaticBody3D" parent="Desk/Drawer"]
+[node name="Target" type="StaticBody3D" parent="Desk/Drawer" unique_id=616051604]
 
-[node name="Shape" type="CollisionShape3D" parent="Desk/Drawer/Target"]
+[node name="Shape" type="CollisionShape3D" parent="Desk/Drawer/Target" unique_id=970536012]
 shape = SubResource("shape_drawer")
 
-[node name="KeySheet" type="Node3D" parent="Desk"]
-position = Vector3(-0.05, 0.752, 0.16)
-rotation = Vector3(0, 0.15, 0)
+[node name="KeySheet" type="Node3D" parent="Desk" unique_id=1285965639]
+transform = Transform3D(0.9887711, 0, 0.14943814, 0, 1, 0, -0.14943814, 0, 0.9887711, -0.05, 0.752, 0.16)
 script = ExtResource("7_key")
 
-[node name="Sheet" type="MeshInstance3D" parent="Desk/KeySheet"]
+[node name="Sheet" type="MeshInstance3D" parent="Desk/KeySheet" unique_id=1165910810]
 mesh = SubResource("mesh_key_paper")
 
-[node name="Text" type="Label3D" parent="Desk/KeySheet"]
-position = Vector3(0, 0.002, 0)
-rotation = Vector3(-1.5708, 0, 0)
+[node name="Text" type="Label3D" parent="Desk/KeySheet" unique_id=398735292]
+transform = Transform3D(1, 0, 0, 0, -3.6199901e-06, 1, 0, -1, -3.6199901e-06, 0, 0.002, 0)
 pixel_size = 0.0004
 modulate = Color(0.25, 0.1, 0.05, 1)
 outline_size = 0
-font_size = 32
 
-[node name="PenCup" type="Node3D" parent="Desk"]
-position = Vector3(0.6, 0.8, 0.2)
+[node name="PenCup" type="Node3D" parent="Desk" unique_id=320749788]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 0.8, 0.2)
 
-[node name="Cup" type="MeshInstance3D" parent="Desk/PenCup"]
+[node name="Cup" type="MeshInstance3D" parent="Desk/PenCup" unique_id=819822618]
 mesh = SubResource("mesh_cup")
 
-[node name="Pen1" type="MeshInstance3D" parent="Desk/PenCup"]
-position = Vector3(-0.015, 0.06, 0)
-rotation = Vector3(0, 0, 0.15)
+[node name="Pen1" type="MeshInstance3D" parent="Desk/PenCup" unique_id=185215692]
+transform = Transform3D(0.9887711, -0.14943814, 0, 0.14943814, 0.9887711, 0, 0, 0, 1, -0.015, 0.06, 0)
 mesh = SubResource("mesh_pen")
 
-[node name="Pen2" type="MeshInstance3D" parent="Desk/PenCup"]
-position = Vector3(0.015, 0.065, 0.01)
-rotation = Vector3(0.1, 0, -0.12)
+[node name="Pen2" type="MeshInstance3D" parent="Desk/PenCup" unique_id=824238094]
+transform = Transform3D(0.99280864, 0.119712204, 0, -0.119114146, 0.98784876, -0.09983342, -0.011951279, 0.09911548, 0.9950042, 0.015, 0.065, 0.01)
 mesh = SubResource("mesh_pen")
 
-[node name="Pen3" type="MeshInstance3D" parent="Desk/PenCup"]
-position = Vector3(0, 0.06, -0.015)
-rotation = Vector3(-0.14, 0, 0)
+[node name="Pen3" type="MeshInstance3D" parent="Desk/PenCup" unique_id=1826609382]
+transform = Transform3D(1, 0, 0, 0, 0.990216, 0.13954312, 0, -0.13954312, 0.990216, 0, 0.06, -0.015)
 mesh = SubResource("mesh_pen")
 
-[node name="Target" type="StaticBody3D" parent="Desk/PenCup"]
-position = Vector3(0, 0.05, 0)
+[node name="Target" type="StaticBody3D" parent="Desk/PenCup" unique_id=1677134046]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
 
-[node name="Shape" type="CollisionShape3D" parent="Desk/PenCup/Target"]
+[node name="Shape" type="CollisionShape3D" parent="Desk/PenCup/Target" unique_id=1471029080]
 shape = SubResource("shape_cup")
 
-[node name="Mug" type="MeshInstance3D" parent="Desk"]
-position = Vector3(0.05, 0.8, -0.22)
+[node name="Mug" type="MeshInstance3D" parent="Desk" unique_id=1568855549]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.05, 0.8, -0.22)
 mesh = SubResource("mesh_mug")
 
-[node name="Target" type="StaticBody3D" parent="Desk/Mug"]
+[node name="Target" type="StaticBody3D" parent="Desk/Mug" unique_id=2021088129]
 collision_mask = 0
 
-[node name="Shape" type="CollisionShape3D" parent="Desk/Mug/Target"]
+[node name="Shape" type="CollisionShape3D" parent="Desk/Mug/Target" unique_id=812089108]
 shape = SubResource("shape_mug")
 
-[node name="Catalog" type="Node3D" parent="Desk"]
-position = Vector3(-0.6, 0.765, 0.22)
-rotation = Vector3(0, 0.25, 0)
+[node name="Catalog" type="Node3D" parent="Desk" unique_id=2072969536]
+transform = Transform3D(0.9689124, 0, 0.24740396, 0, 1, 0, -0.24740396, 0, 0.9689124, -0.6, 0.765, 0.22)
 
-[node name="Book" type="MeshInstance3D" parent="Desk/Catalog"]
+[node name="Book" type="MeshInstance3D" parent="Desk/Catalog" unique_id=1671346995]
 mesh = SubResource("mesh_catalog")
 
-[node name="Title" type="Label3D" parent="Desk/Catalog"]
-position = Vector3(0, 0.0155, 0)
-rotation = Vector3(-1.5708, 0, 0)
+[node name="Title" type="Label3D" parent="Desk/Catalog" unique_id=530219534]
+transform = Transform3D(1, 0, 0, 0, -3.6199901e-06, 1, 0, -1, -3.6199901e-06, 0, 0.0155, 0)
 pixel_size = 0.0008
 modulate = Color(0.95, 0.85, 0.4, 1)
-outline_size = 0
 font_size = 40
+outline_size = 0
 
-[node name="Target" type="StaticBody3D" parent="Desk/Catalog"]
+[node name="Target" type="StaticBody3D" parent="Desk/Catalog" unique_id=1931599311]
 collision_mask = 0
 
-[node name="Shape" type="CollisionShape3D" parent="Desk/Catalog/Target"]
+[node name="Shape" type="CollisionShape3D" parent="Desk/Catalog/Target" unique_id=30917326]
 shape = SubResource("shape_catalog")
 
-[node name="Pen" type="MeshInstance3D" parent="Desk"]
-position = Vector3(0.24, 0.755, 0.2)
-rotation = Vector3(0, 0.4, 1.5708)
+[node name="Pen" type="MeshInstance3D" parent="Desk" unique_id=276581504]
+transform = Transform3D(-3.3342317e-06, -0.921061, 0.38941833, 1, -3.6199901e-06, 0, 1.4096905e-06, 0.38941833, 0.921061, 0.24, 0.755, 0.2)
 mesh = SubResource("mesh_pen")
 
-[node name="Chair" type="Node3D" parent="."]
-position = Vector3(0, 0, 0.72)
+[node name="Chair" type="Node3D" parent="." unique_id=1255701318]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.72)
 
-[node name="Seat" type="MeshInstance3D" parent="Chair"]
-position = Vector3(0, 0.455, 0)
+[node name="Seat" type="MeshInstance3D" parent="Chair" unique_id=1351187504]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.455, 0)
 mesh = SubResource("mesh_chair_seat")
 
-[node name="Back" type="MeshInstance3D" parent="Chair"]
-position = Vector3(0, 0.73, 0.21)
+[node name="Back" type="MeshInstance3D" parent="Chair" unique_id=899868387]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.73, 0.21)
 mesh = SubResource("mesh_chair_back")
 
-[node name="LegFL" type="MeshInstance3D" parent="Chair"]
-position = Vector3(-0.19, 0.215, -0.19)
+[node name="LegFL" type="MeshInstance3D" parent="Chair" unique_id=1100524985]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.19, 0.215, -0.19)
 mesh = SubResource("mesh_chair_leg")
 
-[node name="LegFR" type="MeshInstance3D" parent="Chair"]
-position = Vector3(0.19, 0.215, -0.19)
+[node name="LegFR" type="MeshInstance3D" parent="Chair" unique_id=1813392786]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.19, 0.215, -0.19)
 mesh = SubResource("mesh_chair_leg")
 
-[node name="LegBL" type="MeshInstance3D" parent="Chair"]
-position = Vector3(-0.19, 0.215, 0.19)
+[node name="LegBL" type="MeshInstance3D" parent="Chair" unique_id=509550510]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.19, 0.215, 0.19)
 mesh = SubResource("mesh_chair_leg")
 
-[node name="LegBR" type="MeshInstance3D" parent="Chair"]
-position = Vector3(0.19, 0.215, 0.19)
+[node name="LegBR" type="MeshInstance3D" parent="Chair" unique_id=482962380]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.19, 0.215, 0.19)
 mesh = SubResource("mesh_chair_leg")
 
-[node name="SeatPoint" type="Marker3D" parent="."]
-position = Vector3(0, 0, 0.62)
+[node name="SeatPoint" type="Marker3D" parent="." unique_id=221077020]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.62)
 
-[node name="StandPoint" type="Marker3D" parent="."]
-position = Vector3(0.7, 0, 0.85)
+[node name="StandPoint" type="Marker3D" parent="." unique_id=2059506273]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, 0, 0.85)
 
-[node name="Player" type="CharacterBody3D" parent="."]
-position = Vector3(0, 0, 0.62)
+[node name="Player" type="CharacterBody3D" parent="." unique_id=332188506]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.62)
 collision_layer = 4
 collision_mask = 2
 motion_mode = 1
 script = ExtResource("2_player")
 
-[node name="Shape" type="CollisionShape3D" parent="Player"]
-position = Vector3(0, 0.85, 0)
+[node name="Shape" type="CollisionShape3D" parent="Player" unique_id=1761897450]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
 shape = SubResource("shape_teacher")
 
-[node name="Camera" type="Camera3D" parent="Player"]
-position = Vector3(0, 1.15, 0)
-rotation = Vector3(-0.55, 0, 0)
+[node name="Camera" type="Camera3D" parent="Player" unique_id=321600287]
+transform = Transform3D(1, 0, 0, 0, 0.8525245, 0.52268726, 0, -0.52268726, 0.8525245, 0, 1.15, 0)
 current = true
 fov = 70.0
 near = 0.03
 
-[node name="HeldPaper" type="Node3D" parent="Player/Camera"]
-position = Vector3(-0.12, -0.2, -0.42)
-rotation = Vector3(-0.45, 0.12, 0)
+[node name="HeldPaper" type="Node3D" parent="Player/Camera" unique_id=620678649]
+transform = Transform3D(0.99280864, -0.05207068, 0.10779451, 0, 0.90044713, 0.43496552, -0.119712204, -0.43183753, 0.8939717, -0.12, -0.2, -0.42)
 script = ExtResource("4_held")
 
-[node name="Sheet" type="MeshInstance3D" parent="Player/Camera/HeldPaper"]
+[node name="Sheet" type="MeshInstance3D" parent="Player/Camera/HeldPaper" unique_id=443016731]
 mesh = SubResource("mesh_held_paper")
 
-[node name="Text" type="Label3D" parent="Player/Camera/HeldPaper"]
-position = Vector3(-0.09, 0.13, 0.001)
+[node name="Text" type="Label3D" parent="Player/Camera/HeldPaper" unique_id=1944377343]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.09, 0.13, 0.001)
 pixel_size = 0.0004
 no_depth_test = true
 render_priority = 2
 modulate = Color(0.1, 0.1, 0.25, 1)
 outline_size = 0
-font_size = 32
 horizontal_alignment = 0
 vertical_alignment = 0
 
-[node name="Effects" type="CanvasLayer" parent="."]
+[node name="Effects" type="CanvasLayer" parent="." unique_id=1419390592]
 layer = 0
 
-[node name="Blur" type="ColorRect" parent="Effects"]
+[node name="Blur" type="ColorRect" parent="Effects" unique_id=769364922]
 visible = false
 material = SubResource("mat_blur")
 anchors_preset = 15
@@ -577,9 +582,9 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="HUD" type="CanvasLayer" parent="."]
+[node name="HUD" type="CanvasLayer" parent="." unique_id=1704770615]
 
-[node name="Root" type="Control" parent="HUD"]
+[node name="Root" type="Control" parent="HUD" unique_id=994789941]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -588,7 +593,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Center" type="CenterContainer" parent="HUD/Root"]
+[node name="Center" type="CenterContainer" parent="HUD/Root" unique_id=1392414475]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -597,13 +602,13 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Crosshair" type="ColorRect" parent="HUD/Root/Center"]
+[node name="Crosshair" type="ColorRect" parent="HUD/Root/Center" unique_id=257263430]
 custom_minimum_size = Vector2(4, 4)
 layout_mode = 2
 mouse_filter = 2
 color = Color(1, 1, 1, 0.8)
 
-[node name="Hint" type="Label" parent="HUD/Root"]
+[node name="Hint" type="Label" parent="HUD/Root" unique_id=1595660300]
 layout_mode = 1
 anchors_preset = 12
 anchor_top = 1.0
@@ -619,17 +624,7 @@ theme_override_font_sizes/font_size = 18
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="PaperPanel" type="CenterContainer" parent="HUD"]
-visible = false
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-script = ExtResource("5_panel")
-
-[node name="Points" type="Label" parent="HUD/Root"]
+[node name="Points" type="Label" parent="HUD/Root" unique_id=342301764]
 layout_mode = 0
 offset_left = 20.0
 offset_top = 16.0
@@ -639,7 +634,7 @@ theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 20
 
-[node name="Result" type="Label" parent="HUD/Root"]
+[node name="Result" type="Label" parent="HUD/Root" unique_id=642473538]
 layout_mode = 0
 offset_left = 20.0
 offset_top = 112.0
@@ -650,7 +645,7 @@ theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 22
 
-[node name="InkLabel" type="Label" parent="HUD/Root"]
+[node name="InkLabel" type="Label" parent="HUD/Root" unique_id=180933739]
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
@@ -664,7 +659,7 @@ theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 20
 
-[node name="InkBar" type="ProgressBar" parent="HUD/Root"]
+[node name="InkBar" type="ProgressBar" parent="HUD/Root" unique_id=872244549]
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
@@ -680,7 +675,7 @@ step = 0.001
 value = 1.0
 show_percentage = false
 
-[node name="CoffeeLabel" type="Label" parent="HUD/Root"]
+[node name="CoffeeLabel" type="Label" parent="HUD/Root" unique_id=99183067]
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
@@ -694,7 +689,7 @@ theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 20
 
-[node name="CoffeeBar" type="ProgressBar" parent="HUD/Root"]
+[node name="CoffeeBar" type="ProgressBar" parent="HUD/Root" unique_id=440812707]
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
@@ -710,7 +705,17 @@ step = 0.001
 value = 1.0
 show_percentage = false
 
-[node name="Menu" type="ColorRect" parent="HUD"]
+[node name="PaperPanel" type="CenterContainer" parent="HUD" unique_id=2015513745]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("5_panel")
+
+[node name="Menu" type="ColorRect" parent="HUD" unique_id=1551830710]
 visible = false
 anchors_preset = 15
 anchor_right = 1.0
@@ -719,10 +724,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("9_menu")
 
-[node name="Sounds" type="Node" parent="."]
-script = ExtResource("10_sound")
-
-[node name="Shop" type="ColorRect" parent="HUD"]
+[node name="Shop" type="ColorRect" parent="HUD" unique_id=896148933]
 visible = false
 anchors_preset = 15
 anchor_right = 1.0
@@ -730,3 +732,6 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("11_shop")
+
+[node name="Sounds" type="Node" parent="." unique_id=1001717910]
+script = ExtResource("10_sound")
