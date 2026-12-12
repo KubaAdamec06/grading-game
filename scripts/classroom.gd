@@ -6,6 +6,12 @@ extends Node3D
 const COLUMN_SPACING: float = 1.3
 const ROW_SPACING: float = 1.4
 
+## How different neighbouring rooms' classes look (picks other colours per seat).
+const LOOK_STEP_PER_ROOM: int = 5
+
+## Which classroom this is (SchoolLayout room index): every room has its own class.
+var room: int = SchoolLayout.FIRST_ROOM
+var _present: bool = true
 var _students: Array[Student] = []
 var _seat_of_body: Dictionary = {}
 
@@ -19,7 +25,7 @@ func _ready() -> void:
 			add_child(student)
 			# Neighbours sit toward the middle of the row.
 			var seat: int = _students.size()
-			student.build(seat, 1.0 if column < middle else -1.0)
+			student.build(seat + room * LOOK_STEP_PER_ROOM, 1.0 if column < middle else -1.0)
 			_seat_of_body[student.target] = seat
 			_students.append(student)
 
@@ -35,6 +41,17 @@ func student(seat: int) -> Student:
 
 func seat_count() -> int:
 	return _students.size()
+
+
+## Whether this class is in its room. An empty room keeps its desks and chairs.
+func set_present(present: bool) -> void:
+	_present = present
+	for student in _students:
+		student.set_present(present)
+
+
+func is_present() -> bool:
+	return _present
 
 
 ## Shows what every seat is doing (`cheats` as in ClassWatch.cheats).

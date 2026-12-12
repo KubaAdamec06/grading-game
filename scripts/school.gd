@@ -1,0 +1,228 @@
+class_name School
+extends Node3D
+## Builds the school from primitives (see SchoolLayout for the floor plan): three classrooms
+## with a class each, the corridor behind them and the teacher's cabinet across it. Walls block
+## walking (layer 2) and looking at students (layer 8). The coffee corner, a scene node under
+## this one, stands in the cabinet.
+
+## Walls are on these collision layer bits: 2 (nobody walks through) and 8 (nobody sees through).
+## (Bit values, as in Teacher's mask 2 and main's WALL_LAYER_MASK 8.)
+const WALL_LAYERS: int = 2 | 8
+
+const FLOOR_COLOR := Color(0.55, 0.42, 0.3)
+const CORRIDOR_FLOOR_COLOR := Color(0.6, 0.6, 0.58)
+const CABINET_FLOOR_COLOR := Color(0.42, 0.3, 0.22)
+const CEILING_COLOR := Color(0.82, 0.8, 0.76)
+const WALL_COLOR := Color(0.88, 0.84, 0.72)
+const CORRIDOR_WALL_COLOR := Color(0.75, 0.82, 0.8)
+const BOARD_COLOR := Color(0.13, 0.27, 0.2)
+const WINDOW_COLOR := Color(0.7, 0.85, 1.0)
+const SIGN_COLOR := Color(0.95, 0.93, 0.85)
+const SIGN_PLATE_COLOR := Color(0.15, 0.3, 0.25)
+const SIGN_PLATE_SIZE := Vector3(1.0, 0.3, 0.03)
+
+const BOARD_SIZE := Vector3(2.4, 1.1, 0.04)
+const BOARD_HEIGHT: float = 1.6
+const WINDOW_SIZE := Vector3(1.6, 1.2, 0.04)
+const WINDOW_HEIGHT: float = 1.6
+## Windows on each classroom's far wall, this far left and right of the middle.
+const WINDOW_SPREAD: float = 1.4
+const SIGN_HEIGHT: float = 2.45
+const SIGN_PIXEL_SIZE: float = 0.0035
+const SIGN_FONT_SIZE: int = 48
+const SIGN_OUTLINE: int = 4
+
+const LIGHT_HEIGHT: float = 2.6
+const LIGHT_COLOR := Color(1.0, 0.95, 0.85)
+const ROOM_LIGHT_ENERGY: float = 0.9
+const ROOM_LIGHT_RANGE: float = 7.5
+const ROOM_LIGHT_Z: float = -2.0
+const HALL_LIGHT_ENERGY: float = 0.6
+const HALL_LIGHT_RANGE: float = 3.2
+## Corridor lights hang near its far side, so they don't shine through the classroom walls.
+const HALL_LIGHT_Z: float = 4.2
+const WINDOW_GLOW: float = 0.8
+## The class sits this far in front of the teacher's desk (the desk is at the room's z = 0).
+const CLASS_Z: float = -2.2
+
+var _classrooms: Array[Classroom] = []
+## Each classroom's ceiling light (only the room being taught casts shadows).
+var _room_lights: Array[OmniLight3D] = []
+
+
+func _ready() -> void:
+	for room in SchoolLayout.ROOM_COUNT:
+		_build_classroom(room)
+	_build_corridor()
+	_build_cabinet()
+
+
+func classroom(room: int) -> Classroom:
+	return _classrooms[room]
+
+
+## Only the class being taught is in its room; the other rooms stand empty.
+func show_class_in(room: int) -> void:
+	for index in _classrooms.size():
+		_classrooms[index].set_present(index == room)
+		_room_lights[index].shadow_enabled = index == room
+
+
+func _build_classroom(room: int) -> void:
+	var cx: float = SchoolLayout.room_center_x(room)
+	var half: float = SchoolLayout.ROOM_HALF_WIDTH
+	var front: float = SchoolLayout.ROOM_FRONT_Z
+	var back: float = SchoolLayout.ROOM_BACK_Z
+	var middle_z: float = (front + back) * 0.5
+	_floor(Vector3(cx, 0.0, middle_z), Vector2(half * 2.0, back - front), FLOOR_COLOR)
+	_ceiling(Vector3(cx, 0.0, middle_z), Vector2(half * 2.0, back - front))
+	_wall_along_x(front, cx - half, cx + half, NAN, WALL_COLOR)
+	_wall_along_x(back, cx - half, cx + half, cx + SchoolLayout.ROOM_DOOR_OFFSET, WALL_COLOR)
+	_wall_along_z(cx - half, front, back, WALL_COLOR)
+	_wall_along_z(cx + half, front, back, WALL_COLOR)
+	_box(Vector3(cx, BOARD_HEIGHT, back - SchoolLayout.WALL_THICKNESS), BOARD_SIZE, BOARD_COLOR)
+	for side: float in [-1.0, 1.0]:
+		var window := _box(Vector3(cx + side * WINDOW_SPREAD, WINDOW_HEIGHT, front + SchoolLayout.WALL_THICKNESS),
+			WINDOW_SIZE, WINDOW_COLOR)
+		var glow := window.mesh.surface_get_material(0) as StandardMaterial3D
+		glow.emission_enabled = true
+		glow.emission = WINDOW_COLOR
+		glow.emission_energy_multiplier = WINDOW_GLOW
+	_room_lights.append(_light(Vector3(cx, LIGHT_HEIGHT, ROOM_LIGHT_Z), ROOM_LIGHT_ENERGY, ROOM_LIGHT_RANGE, false))
+	_sign(Strings.ROOM_NAMES[room], Vector3(cx + SchoolLayout.ROOM_DOOR_OFFSET, SIGN_HEIGHT,
+		back + SchoolLayout.WALL_THICKNESS), 0.0)
+	var students := Classroom.new()
+	students.room = room
+	students.position = Vector3(cx, 0.0, CLASS_Z)
+	add_child(students)
+	_classrooms.append(students)
+
+
+func _build_corridor() -> void:
+	var near: float = SchoolLayout.ROOM_BACK_Z
+	var far: float = SchoolLayout.CORRIDOR_FAR_Z
+	var end: float = SchoolLayout.corridor_half_length()
+	_floor(Vector3(0.0, 0.0, (near + far) * 0.5), Vector2(end * 2.0, far - near), CORRIDOR_FLOOR_COLOR)
+	_ceiling(Vector3(0.0, 0.0, (near + far) * 0.5), Vector2(end * 2.0, far - near))
+	_wall_along_x(far, -end, end, 0.0, CORRIDOR_WALL_COLOR)
+	_wall_along_z(-end, near, far, CORRIDOR_WALL_COLOR)
+	_wall_along_z(end, near, far, CORRIDOR_WALL_COLOR)
+	# Close the gaps between neighbouring classrooms' back walls.
+	for room in SchoolLayout.ROOM_COUNT - 1:
+		var gap_from: float = SchoolLayout.room_center_x(room) + SchoolLayout.ROOM_HALF_WIDTH
+		var gap_to: float = SchoolLayout.room_center_x(room + 1) - SchoolLayout.ROOM_HALF_WIDTH
+		_wall_along_x(near, gap_from, gap_to, NAN, CORRIDOR_WALL_COLOR)
+	for room in SchoolLayout.ROOM_COUNT:
+		_light(Vector3(SchoolLayout.room_center_x(room), LIGHT_HEIGHT, HALL_LIGHT_Z),
+			HALL_LIGHT_ENERGY, HALL_LIGHT_RANGE, false)
+
+
+func _build_cabinet() -> void:
+	var near: float = SchoolLayout.CORRIDOR_FAR_Z
+	var far: float = SchoolLayout.CABINET_FAR_Z
+	var half: float = SchoolLayout.CABINET_HALF_WIDTH
+	_floor(Vector3(0.0, 0.0, (near + far) * 0.5), Vector2(half * 2.0, far - near), CABINET_FLOOR_COLOR)
+	_ceiling(Vector3(0.0, 0.0, (near + far) * 0.5), Vector2(half * 2.0, far - near))
+	_wall_along_x(far, -half, half, NAN, WALL_COLOR)
+	_wall_along_z(-half, near, far, WALL_COLOR)
+	_wall_along_z(half, near, far, WALL_COLOR)
+	_light(Vector3(0.0, LIGHT_HEIGHT, (near + far) * 0.5), ROOM_LIGHT_ENERGY, HALL_LIGHT_RANGE, false)
+	# The sign faces the corridor, above the cabinet door.
+	_sign(Strings.CABINET_SIGN, Vector3(0.0, SIGN_HEIGHT, near - SchoolLayout.WALL_THICKNESS), PI)
+
+
+## A wall along x at `z` from `x0` to `x1`, with a door centred at `door_x` (NAN: no door).
+func _wall_along_x(z: float, x0: float, x1: float, door_x: float, color: Color) -> void:
+	var height: float = SchoolLayout.WALL_HEIGHT
+	var thick: float = SchoolLayout.WALL_THICKNESS
+	if is_nan(door_x):
+		_solid(Vector3((x0 + x1) * 0.5, height * 0.5, z), Vector3(x1 - x0, height, thick), color)
+		return
+	var door_from: float = door_x - SchoolLayout.DOOR_WIDTH * 0.5
+	var door_to: float = door_x + SchoolLayout.DOOR_WIDTH * 0.5
+	_solid(Vector3((x0 + door_from) * 0.5, height * 0.5, z), Vector3(door_from - x0, height, thick), color)
+	_solid(Vector3((door_to + x1) * 0.5, height * 0.5, z), Vector3(x1 - door_to, height, thick), color)
+	var lintel: float = height - SchoolLayout.DOOR_HEIGHT
+	_solid(Vector3(door_x, SchoolLayout.DOOR_HEIGHT + lintel * 0.5, z),
+		Vector3(SchoolLayout.DOOR_WIDTH, lintel, thick), color)
+
+
+func _wall_along_z(x: float, z0: float, z1: float, color: Color) -> void:
+	var height: float = SchoolLayout.WALL_HEIGHT
+	_solid(Vector3(x, height * 0.5, (z0 + z1) * 0.5), Vector3(SchoolLayout.WALL_THICKNESS, height, z1 - z0), color)
+
+
+## A box you can't walk or see through.
+func _solid(center: Vector3, size: Vector3, color: Color) -> void:
+	_box(center, size, color)
+	var body := StaticBody3D.new()
+	body.collision_layer = WALL_LAYERS
+	body.collision_mask = 0
+	body.position = center
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	body.add_child(shape)
+	add_child(body)
+
+
+func _box(center: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	return _mesh(mesh, center, color)
+
+
+func _floor(center: Vector3, size: Vector2, color: Color) -> void:
+	var plane := PlaneMesh.new()
+	plane.size = size
+	_mesh(plane, center, color)
+
+
+func _ceiling(center: Vector3, size: Vector2) -> void:
+	var slab := BoxMesh.new()
+	slab.size = Vector3(size.x, SchoolLayout.WALL_THICKNESS, size.y)
+	var ceiling := _mesh(slab, center + Vector3.UP * (SchoolLayout.WALL_HEIGHT + SchoolLayout.WALL_THICKNESS * 0.5),
+		CEILING_COLOR)
+	# Flat colour: the lights right under it would otherwise make bright rings.
+	(ceiling.mesh.surface_get_material(0) as StandardMaterial3D).shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+
+
+func _mesh(mesh: PrimitiveMesh, center: Vector3, color: Color) -> MeshInstance3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	mesh.material = material
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	instance.position = center
+	add_child(instance)
+	return instance
+
+
+func _light(at: Vector3, energy: float, reach: float, shadows: bool) -> OmniLight3D:
+	var light := OmniLight3D.new()
+	light.position = at
+	light.light_color = LIGHT_COLOR
+	light.light_energy = energy
+	light.omni_range = reach
+	light.shadow_enabled = shadows
+	add_child(light)
+	return light
+
+
+## A sign on the wall (facing +z when `turn` is 0).
+func _sign(text: String, at: Vector3, turn: float) -> void:
+	var plate := _box(at, SIGN_PLATE_SIZE, SIGN_PLATE_COLOR)
+	plate.rotation.y = turn
+	var label := Label3D.new()
+	label.text = text
+	# Just in front of the plate.
+	label.position = at + Vector3(0.0, 0.0, SIGN_PLATE_SIZE.z).rotated(Vector3.UP, turn)
+	label.rotation.y = turn
+	label.pixel_size = SIGN_PIXEL_SIZE
+	label.font_size = SIGN_FONT_SIZE
+	label.modulate = SIGN_COLOR
+	label.outline_modulate = SIGN_COLOR
+	label.outline_size = SIGN_OUTLINE
+	label.alpha_cut = Label3D.ALPHA_CUT_DISCARD
+	add_child(label)

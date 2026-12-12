@@ -54,6 +54,10 @@ var _colleague_thanks: bool = false
 ## in order: the drawer stash). Bribes change nothing else.
 var bribes_found: int = 0
 var bribe_stash: Array[int] = []
+## The classroom being taught (SchoolLayout room index), and whether the teacher is in it
+## (main keeps this up to date as the teacher walks around).
+var room: int = SchoolLayout.FIRST_ROOM
+var teacher_present: bool = true
 ## The class in front of the desk (who is cheating).
 var class_watch: ClassWatch
 ## Cheats that got away since main last showed a note; see take_missed_cheats().
@@ -189,7 +193,7 @@ func tick(seconds: float, paused: bool) -> void:
 	write_cooldown = maxf(write_cooldown - seconds, 0.0)
 	if lesson.ringing:
 		return  # Break time: the class has gone out.
-	class_watch.tick(seconds)
+	class_watch.tick(seconds, teacher_present)
 	var got_away: int = class_watch.take_missed()
 	if got_away > 0:
 		points = maxi(points - got_away * Config.CHEAT_MISSED_PENALTY, 0)

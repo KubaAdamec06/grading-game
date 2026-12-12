@@ -38,9 +38,10 @@ static func seat_count() -> int:
 	return Config.CLASS_ROWS * Config.CLASS_COLUMNS
 
 
-## The name of the student in `seat` (the same every year).
-static func student_name(seat: int) -> String:
-	return Strings.STUDENT_NAMES[seat % Strings.STUDENT_NAMES.size()]
+## The name of the student in `seat` of classroom `room` (the same every year).
+static func student_name(seat: int, room: int = SchoolLayout.FIRST_ROOM) -> String:
+	var index: int = seat + posmod(room - SchoolLayout.FIRST_ROOM, SchoolLayout.ROOM_COUNT) * seat_count()
+	return Strings.STUDENT_NAMES[index % Strings.STUDENT_NAMES.size()]
 
 
 func is_cheating(seat: int) -> bool:
@@ -51,15 +52,16 @@ func cheating_count() -> int:
 	return cheats.size() - cheats.count(Cheat.NONE)
 
 
-## Advances class time: running cheats get closer to succeeding, and new ones may start.
-func tick(seconds: float) -> void:
+## Advances class time: running cheats get closer to succeeding, and new ones may start
+## (much sooner while the teacher is not `watching`, i.e. out of the room).
+func tick(seconds: float, watching: bool = true) -> void:
 	while seconds > 0.0:
 		var step: float = minf(seconds, MAX_STEP)
-		_advance(step)
+		_advance(step, watching)
 		seconds -= step
 
 
-func _advance(seconds: float) -> void:
+func _advance(seconds: float, watching: bool) -> void:
 	for seat in cheats.size():
 		if cheats[seat] == Cheat.NONE:
 			continue
@@ -68,7 +70,7 @@ func _advance(seconds: float) -> void:
 			cheats[seat] = Cheat.NONE
 			missed += 1
 			_missed_unread += 1
-	_next_cheat_in -= seconds
+	_next_cheat_in -= seconds if watching else seconds * Config.CHEAT_ABSENT_SPEEDUP
 	while _next_cheat_in <= 0.0:
 		_next_cheat_in += _roll_interval()
 		_start_cheat()

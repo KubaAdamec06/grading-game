@@ -9,8 +9,8 @@ extends CanvasLayer
 ## number of screen pixels wide (so nothing shimmers): 2 at 720p, 3 at 1080p, 4 at 1440p.
 const TARGET_ROWS: int = 360
 ## Colour steps per channel and dither strength for the palette shader.
-const COLOR_LEVELS: float = 8.0
-const DITHER_STRENGTH: float = 0.3
+const COLOR_LEVELS: float = 12.0
+const DITHER_STRENGTH: float = 0.35
 ## Runs after the player and HeldPaper have moved this frame.
 const FOLLOW_PRIORITY: int = 1000
 

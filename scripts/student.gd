@@ -63,6 +63,7 @@ var _upper: Node3D
 var _head: Node3D
 var _phone: MeshInstance3D
 var _note: MeshInstance3D
+var _paper: MeshInstance3D
 var _cheat: ClassWatch.Cheat = ClassWatch.Cheat.NONE
 var _tween: Tween
 
@@ -85,16 +86,14 @@ func build(look: int, neighbour_side: float) -> void:
 	head.radius = HEAD_RADIUS
 	head.height = HEAD_RADIUS * 2.0
 	_add_mesh(_head, head, SKIN_COLORS[(look * 3) % SKIN_COLORS.size()], Vector3(0, HEAD_RADIUS, 0))
-	for eye in [-1.0, 1.0]:
+	for eye: float in [-1.0, 1.0]:
 		_add_mesh(_head, _box(EYE_SIZE), EYE_COLOR, Vector3(eye * EYE_GAP, HEAD_RADIUS * 1.1, HEAD_RADIUS * 0.92))
 	var hair := SphereMesh.new()
 	hair.radius = HEAD_RADIUS * 1.05
 	hair.height = HEAD_RADIUS * 1.3
 	_add_mesh(_head, hair, HAIR_COLORS[(look * 7) % HAIR_COLORS.size()],
 		Vector3(0, HEAD_RADIUS * 1.45, -HEAD_RADIUS * 0.15))
-	var paper := BoxMesh.new()
-	paper.size = PAPER_SIZE
-	_add_mesh(self, paper, PAPER_COLOR, DESK_TOP + Vector3(0, DESK_SIZE.y * 0.5 + 0.002, 0))
+	_paper = _add_mesh(self, _box(PAPER_SIZE), PAPER_COLOR, DESK_TOP + Vector3(0, DESK_SIZE.y * 0.5 + 0.002, 0))
 	_phone = _add_mesh(self, _box(PHONE_SIZE), PHONE_COLOR, PHONE_AT)
 	var glow := _phone.mesh.surface_get_material(0) as StandardMaterial3D
 	glow.emission_enabled = true
@@ -114,6 +113,16 @@ func build(look: int, neighbour_side: float) -> void:
 	shape.shape = box
 	shape.position.y = HIP_HEIGHT + TARGET_SIZE.y * 0.5
 	target.add_child(shape)
+
+
+## Whether the student is in their seat. An empty seat leaves the desk and chair (still solid)
+## but nobody to see or click.
+func set_present(present: bool) -> void:
+	_upper.visible = present
+	_paper.visible = present
+	target.collision_layer = 1 if present else 0
+	if not present:
+		set_cheat(ClassWatch.Cheat.NONE)
 
 
 ## Shows `cheat` (ClassWatch.Cheat.NONE: sitting nicely, writing).
@@ -149,8 +158,8 @@ func cheat() -> ClassWatch.Cheat:
 
 func _build_furniture() -> void:
 	_add_mesh(self, _box(DESK_SIZE), WOOD_COLOR, DESK_TOP)
-	for x in [-1.0, 1.0]:
-		for z in [-1.0, 1.0]:
+	for x: float in [-1.0, 1.0]:
+		for z: float in [-1.0, 1.0]:
 			_add_mesh(self, _box(LEG_SIZE), METAL_COLOR, Vector3(
 				x * (DESK_SIZE.x - LEG_SIZE.x) * 0.5, LEG_SIZE.y * 0.5,
 				DESK_TOP.z + z * (DESK_SIZE.z - LEG_SIZE.z) * 0.5))

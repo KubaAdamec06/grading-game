@@ -205,9 +205,10 @@ static func bribe_text(paper: StudentTest) -> String:
 		Strings.BRIBE_NOTE_FORMAT % [Strings.BRIBE_NOTES[paper.bribe], paper.student_name]]
 
 
-## The HUD note after accusing the student in `seat`, who was cheating as `kind` (or not).
-static func accusation_text(seat: int, kind: ClassWatch.Cheat) -> String:
-	var name: String = ClassWatch.student_name(seat)
+## The HUD note after accusing the student in `seat` (of classroom `room`), who was cheating as `kind` (or not).
+static func accusation_text(seat: int, kind: ClassWatch.Cheat,
+		room: int = SchoolLayout.FIRST_ROOM) -> String:
+	var name: String = ClassWatch.student_name(seat, room)
 	if kind == ClassWatch.Cheat.NONE:
 		return Strings.CHEAT_INNOCENT_FORMAT % [name, Config.CHEAT_FALSE_ACCUSATION_PENALTY]
 	return Strings.CHEAT_CAUGHT_FORMAT % [name, Strings.CHEAT_VERBS[kind], Config.CHEAT_CATCH_POINTS]

@@ -648,7 +648,7 @@ func test_pocketing_a_bribe_fills_the_drawer() -> void:
 
 func test_the_class_is_in_front_of_the_desk() -> void:
 	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
-	var classroom: Classroom = main.get_node("Classroom")
+	var classroom: Classroom = main.get("_classroom")
 	assert_eq(classroom.seat_count(), ClassWatch.seat_count())
 	var desk_front: float = main.get_node("Desk").global_position.z
 	for seat in classroom.seat_count():
@@ -657,7 +657,7 @@ func test_the_class_is_in_front_of_the_desk() -> void:
 
 func test_looking_at_a_student_and_catching_them() -> void:
 	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
-	var classroom: Classroom = main.get_node("Classroom")
+	var classroom: Classroom = main.get("_classroom")
 	var camera: Camera3D = main.get_node("Player/Camera")
 	var desk := DeskState.new(5, 100)
 	main.use_desk_state(desk)

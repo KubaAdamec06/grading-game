@@ -8,6 +8,8 @@ const COFFEE_FILL_COLOR := Color(0.55, 0.33, 0.15)
 const LOW_COFFEE_FILL_COLOR := Color(0.9, 0.25, 0.2)
 ## Physics layer of things the crosshair can click (walls and furniture are on layer 2).
 const INTERACT_LAYER_MASK: int = 1
+## Walls: students behind one can't be seen (or accused).
+const WALL_LAYER_MASK: int = 8
 ## Gap between the points block and the result line under it.
 const HUD_LINE_GAP: float = 8.0
 
@@ -24,7 +26,9 @@ const HUD_LINE_GAP: float = 8.0
 @onready var _advanced_shape: CollisionShape3D = $Desk/AdvancedTarget/Shape
 @onready var _drawer: DeskDrawer = $Desk/Drawer
 @onready var _stash: BribeStash = $Desk/Drawer/Stash
-@onready var _classroom: Classroom = $Classroom
+@onready var _school: School = $Room
+## The class being taught (in the classroom of _desk.room).
+var _classroom: Classroom
 @onready var _key_sheet: KeySheet = $Desk/KeySheet
 @onready var _ungraded_label: Label3D = $Desk/UngradedLabel
 @onready var _graded_label: Label3D = $Desk/GradedLabel
@@ -73,6 +77,7 @@ var _menu_choices: Array[MenuFlow.Choice] = []
 
 
 func _ready() -> void:
+	_seat_class()
 	_ungraded_label.text = Strings.LABEL_UNGRADED
 	_graded_label.text = Strings.LABEL_GRADED
 	_advanced_label.text = Strings.LABEL_ADVANCED
@@ -99,6 +104,7 @@ func _physics_process(_delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	_desk.teacher_present = SchoolLayout.room_at(_player.global_position) == _desk.room
 	var captured: bool = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	if MenuFlow.should_pause(_screen, _marking, captured):
 		_open_menu(MenuFlow.Screen.PAUSED)
@@ -178,7 +184,7 @@ func accuse(seat: int) -> ClassWatch.Cheat:
 		return ClassWatch.Cheat.NONE
 	var kind: ClassWatch.Cheat = _desk.accuse(seat)
 	_sounds.play(SoundSynth.Sound.FALSE_ALARM if kind == ClassWatch.Cheat.NONE else SoundSynth.Sound.CAUGHT)
-	_show_note(TextFormat.accusation_text(seat, kind))
+	_show_note(TextFormat.accusation_text(seat, kind, _desk.room))
 	_classroom.show_cheats(_desk.class_watch.cheats)
 	_refresh()
 	return kind
@@ -242,7 +248,14 @@ func toggle_standing() -> bool:
 ## Swaps in a different desk state (tests use a tiny pile). Call before playing.
 func use_desk_state(desk: DeskState) -> void:
 	_desk = desk
+	_seat_class()
 	_refresh()
+
+
+## Puts the class in the classroom being taught (the other rooms stand empty).
+func _seat_class() -> void:
+	_classroom = _school.classroom(_desk.room)
+	_school.show_class_in(_desk.room)
 
 
 func is_marking() -> bool:
@@ -472,6 +485,9 @@ func _target_under_crosshair() -> DeskState.Target:
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
 		return DeskState.Target.NONE
+	var sight := PhysicsRayQueryParameters3D.create(from, hit["position"], WALL_LAYER_MASK)
+	if not get_world_3d().direct_space_state.intersect_ray(sight).is_empty():
+		return DeskState.Target.NONE  # A wall is in the way.
 	var seat: int = _classroom.seat_for(hit["collider"])
 	if seat >= 0:
 		_looked_seat = seat

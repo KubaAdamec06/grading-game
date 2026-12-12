@@ -163,6 +163,8 @@ const CHEAT_INTERVAL_MIN: float = 12.0
 const CHEAT_INTERVAL_MAX: float = 28.0
 ## How long a cheat lasts before the student gets away with it.
 const CHEAT_SECONDS: float = 8.0
+## While the teacher is out of the room, new cheats start this many times as often.
+const CHEAT_ABSENT_SPEEDUP: float = 3.0
 ## At most this many students cheat at the same time.
 const CHEAT_MAX_AT_ONCE: int = 2
 const CHEAT_CATCH_POINTS: int = 15

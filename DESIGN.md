@@ -31,9 +31,14 @@ The teacher's desk faces a class of students sitting at their own desks, writing
 - A cheat that nobody catches costs some points; accusing an innocent student costs a little too.
 - The class keeps going while you mark, so you have to look up now and then.
 
-### Lessons and the bell
+### The school and the bell
 
-The year is split into lessons of a few minutes each. When the bell rings, a lesson report shows what you graded and who you caught, and the upgrade shop opens: upgrades can only be bought between lessons. The next lesson starts when you are ready. The year still ends when the pile is done.
+The school has three classrooms along a corridor, and the teacher's cabinet (staff office) across from them. Each lesson is taught in the next classroom in turn, to a different class. The coffee machine and the upgrade shop are in the cabinet.
+
+- **Coffee breaks:** the only coffee is in the cabinet, so a refill means leaving the class alone. Students cheat more often while the teacher is out of the room, and nobody catches them.
+- **The bell:** the class goes out and a short lesson report shows on the HUD. The teacher scoops up the paper stacks (no grading while carrying them), can stop by the cabinet to refill coffee and buy upgrades, then carries the stacks to the next classroom. Putting them down on its desk starts the next lesson.
+
+The year still ends when the pile is done.
 
 ## Test types
 
@@ -50,12 +55,12 @@ Each test has about 5 questions with the student's handwritten answers.
 
 Two small needs pull the player away from grading now and then.
 
-- **Coffee:** a meter drains over time. When low, grading gets slower and the view gets blurry. The player gets up and walks to the coffee machine to refill.
+- **Coffee:** a meter drains over time. When low, grading gets slower and the view gets blurry. The player walks to the coffee machine in the cabinet to refill (leaving the class unwatched), or does it between lessons.
 - **Pen ink:** every mark uses ink. When the pen runs dry, the player refills it or grabs a new one.
 
 ## Points and upgrades
 
-Accurate grading earns points: a perfect test pays in full, each wrong mark costs some, and a wrong final grade costs a lot. Points buy upgrades in tiers, in the shop that opens after every lesson.
+Accurate grading earns points: a perfect test pays in full, each wrong mark costs some, and a wrong final grade costs a lot. Points buy upgrades in tiers, in the cabinet (usually between lessons).
 
 | Category | Upgrade path |
 | --- | --- |

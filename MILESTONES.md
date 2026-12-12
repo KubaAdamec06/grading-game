@@ -38,4 +38,8 @@ Each milestone is small, tested, reviewed and committed on its own (see CLAUDE.m
     cheat now and then (peek, phone, note) with a whisper cue; click a cheater to catch them.
 17. **Lessons and the bell** — the year is split into timed lessons; the bell shows a lesson
     report and the upgrade shop (no more catalog on the desk); next lesson when ready.
-18. **Ending scene** — a short scene before the stats.
+18. **The school** — three classrooms along a corridor and the teacher's cabinet; the coffee
+    machine moves to the cabinet; students cheat more while the teacher is out of the room.
+19. **Between classes** — at the bell, pick up the paper stacks and carry them to the next
+    classroom (in turn); the shop moves to the cabinet; the lesson report becomes a HUD note.
+20. **Ending scene** — a short scene before the stats.

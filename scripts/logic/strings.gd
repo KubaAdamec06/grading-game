@@ -155,6 +155,8 @@ const ADV_DERIVATIVE_FORMAT: String = "d/dx of %dx^2 at x = %d:"
 const END_STAT_ADVANCED: String = "Advanced tests graded for Mr. Novak: %d"
 
 # --- The class ---
+const ROOM_NAMES: PackedStringArray = ["Room A", "Room B", "Room C"]
+const CABINET_SIGN: String = "Cabinet"
 const HINT_WATCH_STUDENT: String = "Click: catch them cheating (if they are!)"
 ## How each kind of cheating is described (ClassWatch.Cheat order; NONE is empty).
 const CHEAT_VERBS: PackedStringArray = ["", "peeking at a neighbour", "checking a phone", "passing a note"]

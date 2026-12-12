@@ -13,7 +13,7 @@
 [ext_resource type="Script" uid="uid://j2x3thnpodjj" path="res://scripts/shop_panel.gd" id="11_shop"]
 [ext_resource type="Script" path="res://scripts/bribe_stash.gd" id="12_stash"]
 [ext_resource type="Script" path="res://scripts/pixel_view.gd" id="13_pixel"]
-[ext_resource type="Script" path="res://scripts/classroom.gd" id="14_class"]
+[ext_resource type="Script" path="res://scripts/school.gd" id="14_school"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 
@@ -27,39 +27,6 @@ ambient_light_source = 3
 ambient_light_color = Color(1, 0.95, 0.88, 1)
 ambient_light_energy = 0.35
 tonemap_mode = 2
-
-[sub_resource type="StandardMaterial3D" id="mat_floor"]
-albedo_color = Color(0.55, 0.42, 0.3, 1)
-roughness = 0.85
-
-[sub_resource type="PlaneMesh" id="mesh_floor"]
-material = SubResource("mat_floor")
-size = Vector2(6, 10)
-
-[sub_resource type="StandardMaterial3D" id="mat_ceiling"]
-shading_mode = 0
-albedo_color = Color(0.82, 0.8, 0.76, 1)
-
-[sub_resource type="BoxMesh" id="mesh_ceiling"]
-material = SubResource("mat_ceiling")
-size = Vector3(6, 0.1, 10)
-
-[sub_resource type="StandardMaterial3D" id="mat_wall"]
-albedo_color = Color(0.88, 0.84, 0.72, 1)
-
-[sub_resource type="BoxMesh" id="mesh_wall_long"]
-material = SubResource("mat_wall")
-size = Vector3(6, 3, 0.1)
-
-[sub_resource type="BoxMesh" id="mesh_wall_side"]
-material = SubResource("mat_wall")
-size = Vector3(0.1, 3, 10)
-
-[sub_resource type="BoxShape3D" id="shape_wall_long"]
-size = Vector3(6, 3, 0.1)
-
-[sub_resource type="BoxShape3D" id="shape_wall_side"]
-size = Vector3(0.1, 3, 10)
 
 [sub_resource type="StandardMaterial3D" id="mat_wood"]
 albedo_color = Color(0.62, 0.4, 0.22, 1)
@@ -83,24 +50,6 @@ size = Vector3(0.5, 0.9, 0.7)
 
 [sub_resource type="BoxShape3D" id="shape_machine"]
 size = Vector3(0.36, 0.46, 0.36)
-
-[sub_resource type="StandardMaterial3D" id="mat_board"]
-albedo_color = Color(0.13, 0.27, 0.2, 1)
-roughness = 0.9
-
-[sub_resource type="BoxMesh" id="mesh_board"]
-material = SubResource("mat_board")
-size = Vector3(2.4, 1.1, 0.04)
-
-[sub_resource type="StandardMaterial3D" id="mat_window"]
-albedo_color = Color(0.7, 0.85, 1, 1)
-emission_enabled = true
-emission = Color(0.7, 0.85, 1, 1)
-emission_energy_multiplier = 0.8
-
-[sub_resource type="BoxMesh" id="mesh_window"]
-material = SubResource("mat_window")
-size = Vector3(0.04, 1.2, 1.6)
 
 [sub_resource type="BoxShape3D" id="shape_desk"]
 size = Vector3(1.4, 0.75, 0.7)
@@ -225,67 +174,11 @@ environment = SubResource("env")
 transform = Transform3D(0.8253356, -0.44229966, 0.3509874, 0, 0.62161, 0.7833269, -0.5646425, -0.6465076, 0.51303685, 0, 0, 0)
 light_energy = 0.25
 
-[node name="CeilingLight" type="OmniLight3D" parent="." unique_id=257099072]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0.3)
-light_color = Color(1, 0.94, 0.82, 1)
-light_energy = 0.9
-shadow_enabled = true
-omni_range = 6.0
-
-[node name="ClassLight" type="OmniLight3D" parent="." ]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, -3.8)
-light_color = Color(1, 0.96, 0.88, 1)
-light_energy = 0.8
-omni_range = 6.0
-
 [node name="Room" type="Node3D" parent="." unique_id=1004870511]
-
-[node name="Floor" type="MeshInstance3D" parent="Room" unique_id=1713235913]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2)
-mesh = SubResource("mesh_floor")
-
-[node name="Ceiling" type="MeshInstance3D" parent="Room" unique_id=1137481095]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.05, -2)
-mesh = SubResource("mesh_ceiling")
-
-[node name="WallFront" type="MeshInstance3D" parent="Room" unique_id=334802052]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -7.05)
-mesh = SubResource("mesh_wall_long")
-
-[node name="WallBack" type="MeshInstance3D" parent="Room" unique_id=1844422007]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 3.05)
-mesh = SubResource("mesh_wall_long")
-
-[node name="WallLeft" type="MeshInstance3D" parent="Room" unique_id=1652858499]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.05, 1.5, -2)
-mesh = SubResource("mesh_wall_side")
-
-[node name="WallRight" type="MeshInstance3D" parent="Room" unique_id=1321787265]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.05, 1.5, -2)
-mesh = SubResource("mesh_wall_side")
-
-[node name="WallsBody" type="StaticBody3D" parent="Room" unique_id=1077736255]
-collision_layer = 2
-collision_mask = 0
-
-[node name="Front" type="CollisionShape3D" parent="Room/WallsBody" unique_id=1347952091]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -7.05)
-shape = SubResource("shape_wall_long")
-
-[node name="Back" type="CollisionShape3D" parent="Room/WallsBody" unique_id=1209514790]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 3.05)
-shape = SubResource("shape_wall_long")
-
-[node name="Left" type="CollisionShape3D" parent="Room/WallsBody" unique_id=438082423]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.05, 1.5, -2)
-shape = SubResource("shape_wall_side")
-
-[node name="Right" type="CollisionShape3D" parent="Room/WallsBody" unique_id=21808516]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.05, 1.5, -2)
-shape = SubResource("shape_wall_side")
+script = ExtResource("14_school")
 
 [node name="CoffeeCorner" type="Node3D" parent="Room" unique_id=671983916]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.7, 0, 1.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0, 0, 7.0)
 
 [node name="Counter" type="MeshInstance3D" parent="Room/CoffeeCorner" unique_id=287783021]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
@@ -318,14 +211,6 @@ collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Room/CoffeeCorner/Target" unique_id=1953977630]
 shape = SubResource("shape_machine")
-
-[node name="Blackboard" type="MeshInstance3D" parent="Room" unique_id=1665497175]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 2.98)
-mesh = SubResource("mesh_board")
-
-[node name="Window" type="MeshInstance3D" parent="Room" unique_id=592226741]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.98, 1.6, 0)
-mesh = SubResource("mesh_window")
 
 [node name="Desk" type="Node3D" parent="." unique_id=423711326]
 
@@ -493,10 +378,6 @@ shape = SubResource("shape_mug")
 [node name="Pen" type="MeshInstance3D" parent="Desk" unique_id=276581504]
 transform = Transform3D(-3.3342317e-06, -0.921061, 0.38941833, 1, -3.6199901e-06, 0, 1.4096905e-06, 0.38941833, 0.921061, 0.24, 0.755, 0.2)
 mesh = SubResource("mesh_pen")
-
-[node name="Classroom" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2.2)
-script = ExtResource("14_class")
 
 [node name="Chair" type="Node3D" parent="." unique_id=1255701318]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.72)
