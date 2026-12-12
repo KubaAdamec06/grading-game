@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://scripts/player.gd" id="2_player"]
 [ext_resource type="Script" path="res://scripts/paper_pile.gd" id="3_pile"]
+[ext_resource type="Script" path="res://scripts/held_paper.gd" id="4_held"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 
@@ -111,6 +112,18 @@ top_radius = 0.005
 bottom_radius = 0.005
 height = 0.14
 
+[sub_resource type="BoxShape3D" id="shape_pile"]
+size = Vector3(0.3, 0.3, 0.38)
+
+[sub_resource type="StandardMaterial3D" id="mat_held_paper"]
+no_depth_test = true
+render_priority = 1
+albedo_color = Color(0.97, 0.96, 0.92, 1)
+
+[sub_resource type="BoxMesh" id="mesh_held_paper"]
+material = SubResource("mat_held_paper")
+size = Vector3(0.21, 0.297, 0.001)
+
 [node name="Main" type="Node3D"]
 script = ExtResource("1_main")
 
@@ -209,6 +222,18 @@ modulate = Color(0.15, 0.1, 0.05, 1)
 outline_size = 0
 font_size = 48
 
+[node name="UngradedTarget" type="StaticBody3D" parent="Desk"]
+position = Vector3(-0.42, 0.9, -0.04)
+
+[node name="Shape" type="CollisionShape3D" parent="Desk/UngradedTarget"]
+shape = SubResource("shape_pile")
+
+[node name="GradedTarget" type="StaticBody3D" parent="Desk"]
+position = Vector3(0.42, 0.9, -0.04)
+
+[node name="Shape" type="CollisionShape3D" parent="Desk/GradedTarget"]
+shape = SubResource("shape_pile")
+
 [node name="Mug" type="MeshInstance3D" parent="Desk"]
 position = Vector3(0.05, 0.8, -0.22)
 mesh = SubResource("mesh_mug")
@@ -255,6 +280,25 @@ rotation = Vector3(-0.55, 0, 0)
 current = true
 fov = 70.0
 near = 0.03
+
+[node name="HeldPaper" type="Node3D" parent="Player/Camera"]
+position = Vector3(-0.12, -0.2, -0.42)
+rotation = Vector3(-0.45, 0.12, 0)
+script = ExtResource("4_held")
+
+[node name="Sheet" type="MeshInstance3D" parent="Player/Camera/HeldPaper"]
+mesh = SubResource("mesh_held_paper")
+
+[node name="Text" type="Label3D" parent="Player/Camera/HeldPaper"]
+position = Vector3(-0.09, 0.13, 0.001)
+pixel_size = 0.0004
+no_depth_test = true
+render_priority = 2
+modulate = Color(0.1, 0.1, 0.25, 1)
+outline_size = 0
+font_size = 32
+horizontal_alignment = 0
+vertical_alignment = 0
 
 [node name="HUD" type="CanvasLayer" parent="."]
 

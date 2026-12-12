@@ -41,6 +41,10 @@ const PAPER_JITTER_OFFSET: float = 0.006
 ## Random twist of each sheet, in degrees.
 const PAPER_JITTER_ANGLE_DEG: float = 4.0
 
+# --- Interaction ---
+## How far away (metres) the player can click on things.
+const INTERACT_REACH: float = 1.6
+
 # --- Mouse look ---
 ## Radians of turn per pixel of mouse motion.
 const MOUSE_SENSITIVITY: float = 0.0025

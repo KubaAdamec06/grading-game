@@ -22,28 +22,71 @@ func test_negative_size_becomes_empty() -> void:
 	assert_true(pile.is_finished())
 
 
-func test_move_one_to_graded() -> void:
+func test_new_pile_holds_nothing() -> void:
 	var pile := PileState.new(3)
-	assert_true(pile.move_one_to_graded())
+	assert_eq(pile.held, 0)
+	assert_true(pile.can_pick_up())
+
+
+func test_pick_up_moves_one_test_into_the_hand() -> void:
+	var pile := PileState.new(3)
+	assert_true(pile.pick_up())
 	assert_eq(pile.ungraded, 2)
+	assert_eq(pile.held, 1)
+	assert_eq(pile.graded, 0)
+	assert_eq(pile.taken_count(), 1)
+
+
+func test_cannot_hold_two_tests() -> void:
+	var pile := PileState.new(3)
+	pile.pick_up()
+	assert_false(pile.can_pick_up())
+	assert_false(pile.pick_up())
+	assert_eq(pile.ungraded, 2)
+	assert_eq(pile.held, 1)
+
+
+func test_put_down_moves_the_test_to_graded() -> void:
+	var pile := PileState.new(3)
+	pile.pick_up()
+	assert_true(pile.put_down())
+	assert_eq(pile.held, 0)
 	assert_eq(pile.graded, 1)
+	assert_eq(pile.taken_count(), 1)
 
 
-func test_moving_all_finishes_and_extra_move_fails() -> void:
+func test_put_down_with_empty_hand_does_nothing() -> void:
+	var pile := PileState.new(3)
+	assert_false(pile.put_down())
+	assert_eq(pile.graded, 0)
+
+
+func test_cannot_pick_up_from_empty_pile() -> void:
+	var pile := PileState.new(0)
+	assert_false(pile.can_pick_up())
+	assert_false(pile.pick_up())
+	assert_eq(pile.held, 0)
+
+
+func test_finished_only_when_last_test_is_put_down() -> void:
 	var pile := PileState.new(2)
-	assert_true(pile.move_one_to_graded())
-	assert_true(pile.move_one_to_graded())
+	for i in 2:
+		assert_false(pile.is_finished())
+		pile.pick_up()
+		assert_false(pile.is_finished(), "not finished while a test is in hand")
+		pile.put_down()
 	assert_true(pile.is_finished())
-	assert_false(pile.move_one_to_graded())
-	assert_eq(pile.ungraded, 0)
 	assert_eq(pile.graded, 2)
 
 
 func test_counts_always_add_up_to_total() -> void:
 	var pile := PileState.new(5)
 	for i in 8:
-		pile.move_one_to_graded()
-		assert_eq(pile.ungraded + pile.graded, pile.total)
+		pile.pick_up()
+		assert_eq(pile.ungraded + pile.held + pile.graded, pile.total)
+		pile.pick_up()
+		pile.put_down()
+		assert_eq(pile.ungraded + pile.held + pile.graded, pile.total)
 
 
 func test_visible_sheets_full_pile_shows_max() -> void:
