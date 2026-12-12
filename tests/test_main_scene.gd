@@ -193,3 +193,51 @@ func test_crosshair_finds_the_drawer() -> void:
 	camera.look_at(target.global_position + Vector3(0, 0, 0.2))
 	await wait_physics_frames(2)
 	assert_eq(main.get("_looked_at"), DeskState.Target.DRAWER)
+
+
+func test_running_out_of_ink_while_marking() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var panel: PaperPanel = main.get_node("HUD/PaperPanel")
+	var ink_bar: ProgressBar = main.get_node("HUD/Root/InkBar")
+	var desk: DeskState = main.desk_state()
+	assert_eq(ink_bar.value, 1.0)
+
+	main.interact(DeskState.Target.UNGRADED_PILE)
+	desk.pen.use(desk.pen.ink - Config.INK_PER_MARK)
+	main.start_marking()
+	assert_false(panel.is_out_of_ink_shown())
+	panel.press(0, Question.Mark.CHECK)
+	assert_eq(desk.held_paper.questions[0].mark, Question.Mark.CHECK)
+	assert_true(panel.is_out_of_ink_shown(), "the last drop was used")
+	assert_eq(ink_bar.value, 0.0)
+	panel.press(1, Question.Mark.CHECK)
+	assert_eq(desk.held_paper.questions[1].mark, Question.Mark.NONE, "no ink, no mark")
+	main.stop_marking()
+
+	assert_eq(main.interact(DeskState.Target.PEN_CUP), DeskState.Action.NEW_PEN)
+	assert_eq(ink_bar.value, 1.0)
+	main.start_marking()
+	assert_false(panel.is_out_of_ink_shown())
+	panel.press(1, Question.Mark.CHECK)
+	assert_eq(desk.held_paper.questions[1].mark, Question.Mark.CHECK)
+
+
+func test_crosshair_finds_the_pen_cup() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var camera: Camera3D = main.get_node("Player/Camera")
+	var target: Node3D = main.get_node("Desk/PenCup/Target")
+	await wait_physics_frames(2)
+	camera.look_at(target.global_position)
+	await wait_physics_frames(2)
+	assert_eq(main.get("_looked_at"), DeskState.Target.PEN_CUP)
+
+
+func test_drawer_keys_only_show_when_open() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var keys: Node3D = main.get_node("Desk/Drawer/Keys")
+	assert_false(keys.visible)
+	main.interact(DeskState.Target.DRAWER)
+	assert_true(keys.visible)
+	main.interact(DeskState.Target.DRAWER)
+	await wait_seconds(Config.DRAWER_SLIDE_SECONDS + 0.1)
+	assert_false(keys.visible, "hidden once the drawer has slid shut")

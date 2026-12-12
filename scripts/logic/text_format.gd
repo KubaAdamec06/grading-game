@@ -80,7 +80,7 @@ static func mark_symbol(mark: Question.Mark) -> String:
 
 ## The hint at the bottom of the screen.
 static func hint_for(action: DeskState.Action, mouse_captured: bool, holding: bool = false,
-		marking: bool = false) -> String:
+		marking: bool = false, out_of_ink: bool = false) -> String:
 	if marking:
 		return Strings.HINT_MARKING
 	if not mouse_captured:
@@ -104,4 +104,10 @@ static func hint_for(action: DeskState.Action, mouse_captured: bool, holding: bo
 			return Strings.HINT_TAKE_KEY
 		DeskState.Action.CLOSE_DRAWER:
 			return Strings.HINT_CLOSE_DRAWER
+		DeskState.Action.NEW_PEN:
+			return Strings.HINT_NEW_PEN
+		DeskState.Action.PEN_FULL:
+			return Strings.HINT_PEN_FULL
+	if out_of_ink:
+		return Strings.HINT_OUT_OF_INK
 	return Strings.HINT_READ_PAPER if holding else Strings.HINT_LOOK

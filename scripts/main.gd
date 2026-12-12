@@ -2,6 +2,9 @@ extends Node3D
 ## The desk scene: owns the desk state, handles clicks on the piles and marking, and keeps
 ## the piles, the paper in hand and the HUD in sync.
 
+const INK_FILL_COLOR := Color(0.2, 0.35, 0.85)
+const LOW_INK_FILL_COLOR := Color(0.9, 0.25, 0.2)
+
 @onready var _player: SeatedPlayer = $Player
 @onready var _camera: Camera3D = $Player/Camera
 @onready var _held_paper: HeldPaper = $Player/Camera/HeldPaper
@@ -19,12 +22,17 @@ extends Node3D
 @onready var _crosshair: Control = $HUD/Root/Center/Crosshair
 @onready var _points_label: Label = $HUD/Root/Points
 @onready var _result_label: Label = $HUD/Root/Result
+@onready var _ink_label: Label = $HUD/Root/InkLabel
+@onready var _ink_bar: ProgressBar = $HUD/Root/InkBar
+@onready var _pen_cup_target: CollisionObject3D = $Desk/PenCup/Target
 
 var _desk := DeskState.new(randi())
 ## What the crosshair points at, updated every physics frame.
 var _looked_at: DeskState.Target = DeskState.Target.NONE
 ## True while the paper is held up close for marking (mouse free, no looking around).
 var _marking: bool = false
+## The ink meter's fill; turns red when the pen runs low.
+var _ink_fill := StyleBoxFlat.new()
 ## Seconds the last result ("+10 points  ·  Perfect!") stays on screen.
 var _result_time_left: float = 0.0
 
@@ -35,6 +43,9 @@ func _ready() -> void:
 	_paper_panel.mark_chosen.connect(_on_mark_chosen)
 	_paper_panel.grade_chosen.connect(_on_grade_chosen)
 	_result_label.visible = false
+	_ink_label.text = Strings.INK_LABEL
+	_ink_fill.bg_color = INK_FILL_COLOR
+	_ink_bar.add_theme_stylebox_override("fill", _ink_fill)
 	_refresh()
 	_update_hud()
 
@@ -137,6 +148,10 @@ func _refresh() -> void:
 	# While marking, the paper is shown up close in the panel instead of in the hand.
 	_held_paper.show_paper(null if _marking else _desk.held_paper)
 	_paper_panel.visible = _marking
+	if _marking:
+		_paper_panel.set_ink(_desk.has_ink_to_mark(), _desk.has_ink_to_grade())
+	_ink_bar.value = _desk.pen.fraction()
+	_ink_fill.bg_color = LOW_INK_FILL_COLOR if _desk.pen.is_low() else INK_FILL_COLOR
 	_points_label.text = "%s\n%s" % [Strings.POINTS_FORMAT % _desk.points,
 		Strings.GRADED_COUNT_FORMAT % [_desk.pile.graded, _desk.pile.total]]
 
@@ -145,7 +160,7 @@ func _update_hud() -> void:
 	var captured: bool = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	_crosshair.visible = captured and not _marking
 	var text: String = TextFormat.hint_for(_desk.action_for(_looked_at), captured,
-		_desk.is_holding(), _marking)
+		_desk.is_holding(), _marking, _desk.is_out_of_ink())
 	if _hint.text != text:
 		_hint.text = text
 
@@ -169,4 +184,6 @@ func _target_under_crosshair() -> DeskState.Target:
 		return DeskState.Target.GRADED_PILE
 	if collider == _drawer_target:
 		return DeskState.Target.DRAWER
+	if collider == _pen_cup_target:
+		return DeskState.Target.PEN_CUP
 	return DeskState.Target.NONE

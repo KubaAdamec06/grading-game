@@ -6,6 +6,7 @@ extends RefCounted
 ## Marks every unmarked answer on the paper in hand with a check and writes the right grade
 ## for those marks' truth, so the paper can be filed.
 static func finish_paper(desk: DeskState) -> void:
+	_fresh_pen_if_low(desk)
 	for i in desk.held_paper.questions.size():
 		if not desk.held_paper.questions[i].is_marked():
 			desk.mark(i, Question.Mark.CHECK)
@@ -14,7 +15,15 @@ static func finish_paper(desk: DeskState) -> void:
 
 ## Marks every answer correctly and writes the right grade: a perfect job.
 static func grade_perfectly(desk: DeskState) -> void:
+	_fresh_pen_if_low(desk)
 	for i in desk.held_paper.questions.size():
 		var question: Question = desk.held_paper.questions[i]
 		desk.mark(i, Question.Mark.CHECK if question.is_student_correct() else Question.Mark.CROSS)
 	desk.write_grade(desk.held_paper.correct_count())
+
+
+## A paper needs ink for every mark plus the grade; swap pens first if this one can't finish.
+static func _fresh_pen_if_low(desk: DeskState) -> void:
+	var needed: int = Config.QUESTIONS_PER_TEST * Config.INK_PER_MARK + Config.INK_PER_GRADE
+	if not desk.pen.can_write(needed):
+		desk.interact(DeskState.Target.PEN_CUP)

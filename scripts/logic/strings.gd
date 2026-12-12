@@ -18,6 +18,9 @@ const HINT_NOT_FINISHED: String = "Mark every answer and write the grade first (
 const HINT_OPEN_DRAWER: String = "Click: open the drawer (answer keys)"
 const HINT_TAKE_KEY: String = "Click: take out the answer key for this quiz"
 const HINT_CLOSE_DRAWER: String = "Click: close the drawer"
+const HINT_NEW_PEN: String = "Click: take a fresh pen"
+const HINT_PEN_FULL: String = "Your pen is still full of ink"
+const HINT_OUT_OF_INK: String = "Your pen is out of ink! Take a fresh one from the cup"
 const HINT_MARKING: String = "Mark each answer right or wrong  ·  Right-click or Esc: lower the test"
 
 # --- Marks ---
@@ -39,6 +42,10 @@ const KEY_TITLE_FORMAT: String = "Answer key: %s"
 ## One key line: question number, correct letter.
 const KEY_LINE_FORMAT: String = "%d.   %s"
 const KEY_NONE_OUT: String = "No answer key out.\nOpen the desk drawer and\ntake out this quiz's key."
+
+# --- Ink ---
+const INK_LABEL: String = "Ink"
+const OUT_OF_INK_NOTE: String = "Out of ink! Lower the test (right-click) and take a fresh pen from the cup."
 
 # --- Points ---
 const POINTS_FORMAT: String = "Points: %d"

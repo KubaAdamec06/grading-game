@@ -15,6 +15,14 @@ const STUDENT_CORRECT_CHANCE: float = 0.7
 ## Choices per multiple-choice question (A, B, C, D).
 const QUIZ_CHOICES: int = 4
 
+# --- Pen ink ---
+## Ink in a fresh pen. Each mark and each written grade uses some.
+const PEN_INK_CAPACITY: int = 60
+const INK_PER_MARK: int = 1
+const INK_PER_GRADE: int = 1
+## At or below this fraction the ink meter warns that the pen is running low.
+const PEN_INK_LOW_FRACTION: float = 0.2
+
 # --- Points ---
 ## A perfectly graded paper: every mark right and the right final grade.
 const POINTS_PERFECT_TEST: int = 10

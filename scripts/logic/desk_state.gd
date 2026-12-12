@@ -3,11 +3,11 @@ extends RefCounted
 ## The teacher's desk: the piles, the paper in hand, and what clicking on things does.
 
 ## What the player is looking at.
-enum Target { NONE, UNGRADED_PILE, GRADED_PILE, DRAWER }
+enum Target { NONE, UNGRADED_PILE, GRADED_PILE, DRAWER, PEN_CUP }
 ## What a click would do (also picks the hint text).
 enum Action {
 	NONE, PICK_UP, PUT_DOWN, HANDS_FULL, PILE_EMPTY, NOTHING_IN_HAND, NOT_FINISHED,
-	OPEN_DRAWER, TAKE_KEY, CLOSE_DRAWER,
+	OPEN_DRAWER, TAKE_KEY, CLOSE_DRAWER, NEW_PEN, PEN_FULL,
 }
 
 var pile: PileState
@@ -24,6 +24,10 @@ var perfect_count: int = 0
 var drawer_open: bool = false
 ## Which quiz answer key is lying on the desk (a quiz subject index), or StudentTest.NO_KEY.
 var key_on_desk: int = StudentTest.NO_KEY
+## The pen in hand. Marks and grades use its ink.
+var pen := InkPen.new()
+## Fresh pens taken from the cup (for the end-of-year stats).
+var pens_used: int = 0
 
 
 func _init(game_seed: int, total_tests: int = Config.PILE_SIZE) -> void:
@@ -54,6 +58,8 @@ func action_for(target: Target) -> Action:
 			if _needs_key():
 				return Action.TAKE_KEY
 			return Action.CLOSE_DRAWER
+		Target.PEN_CUP:
+			return Action.PEN_FULL if pen.is_full() else Action.NEW_PEN
 	return Action.NONE
 
 
@@ -72,20 +78,41 @@ func _needs_key() -> bool:
 	return is_holding() and held_paper.key_id != StudentTest.NO_KEY and not has_matching_key()
 
 
-## Marks question `index` of the paper in hand. Returns false (no change) if the hand is
-## empty or the mark isn't accepted (see StudentTest.set_mark).
+## Marks question `index` of the paper in hand, using ink. Returns false (no change, no ink
+## used) if the hand is empty, the pen is too dry, or the mark isn't accepted
+## (see StudentTest.set_mark).
 func mark(index: int, new_mark: Question.Mark) -> bool:
-	if not is_holding():
+	if not is_holding() or not pen.can_write(Config.INK_PER_MARK):
 		return false
-	return held_paper.set_mark(index, new_mark)
+	if not held_paper.set_mark(index, new_mark):
+		return false
+	pen.use(Config.INK_PER_MARK)
+	return true
 
 
-## Writes the final grade on the paper in hand. Returns false (no change) if the hand is
-## empty or the grade isn't accepted (see StudentTest.set_grade).
+## Writes the final grade on the paper in hand, using ink. Returns false (no change, no ink
+## used) if the hand is empty, the pen is too dry, or the grade isn't accepted
+## (see StudentTest.set_grade).
 func write_grade(grade: int) -> bool:
-	if not is_holding():
+	if not is_holding() or not pen.can_write(Config.INK_PER_GRADE):
 		return false
-	return held_paper.set_grade(grade)
+	if not held_paper.set_grade(grade):
+		return false
+	pen.use(Config.INK_PER_GRADE)
+	return true
+
+
+func has_ink_to_mark() -> bool:
+	return pen.can_write(Config.INK_PER_MARK)
+
+
+func has_ink_to_grade() -> bool:
+	return pen.can_write(Config.INK_PER_GRADE)
+
+
+## True when the pen can't make a mark or write a grade (either one blocks finishing a paper).
+func is_out_of_ink() -> bool:
+	return not has_ink_to_mark() or not has_ink_to_grade()
 
 
 ## Clicks on `target`. Returns the action that actually happened (NONE if nothing did).
@@ -116,4 +143,9 @@ func interact(target: Target) -> Action:
 		Action.CLOSE_DRAWER:
 			drawer_open = false
 			return Action.CLOSE_DRAWER
+		Action.NEW_PEN:
+			# Swap for a fresh pen; the old one (and any ink left in it) is put aside.
+			pen = InkPen.new()
+			pens_used += 1
+			return Action.NEW_PEN
 	return Action.NONE

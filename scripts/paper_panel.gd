@@ -11,6 +11,8 @@ const PAPER_COLOR := Color(0.97, 0.96, 0.91)
 const KEY_PAPER_COLOR := Color(0.98, 0.93, 0.6)
 const KEY_INK_COLOR := Color(0.3, 0.12, 0.05)
 const SHEET_SPACING: int = 24
+const OUT_OF_INK_COLOR := Color(1.0, 0.35, 0.3)
+const NOTE_OUTLINE_SIZE: int = 6
 const INK_COLOR := Color(0.1, 0.1, 0.25)
 const CHECK_COLOR := Color(0.1, 0.55, 0.2)
 const CROSS_COLOR := Color(0.8, 0.15, 0.1)
@@ -31,14 +33,26 @@ var _grade_label: Label
 var _rows: VBoxContainer
 var _key_card: PanelContainer
 var _key_label: Label
+var _ink_note: Label
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var column := VBoxContainer.new()
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_theme_constant_override("separation", ROW_SPACING)
+	add_child(column)
 	var sheets := HBoxContainer.new()
 	sheets.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sheets.add_theme_constant_override("separation", SHEET_SPACING)
-	add_child(sheets)
+	column.add_child(sheets)
+	_ink_note = _make_label(Strings.OUT_OF_INK_NOTE, TEXT_FONT_SIZE)
+	_ink_note.add_theme_color_override("font_color", OUT_OF_INK_COLOR)
+	_ink_note.add_theme_color_override("font_outline_color", Color.BLACK)
+	_ink_note.add_theme_constant_override("outline_size", NOTE_OUTLINE_SIZE)
+	_ink_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_ink_note.visible = false
+	column.add_child(_ink_note)
 	var paper := _make_sheet(PAPER_COLOR)
 	sheets.add_child(paper)
 	_rows = VBoxContainer.new()
@@ -83,6 +97,20 @@ func refresh(paper: StudentTest) -> void:
 		if mark != Question.Mark.NONE:
 			_mark_labels[i].add_theme_color_override("font_color",
 				CHECK_COLOR if mark == Question.Mark.CHECK else CROSS_COLOR)
+
+
+## Without enough ink, the Right/Wrong buttons (or the grade buttons) stop working and a
+## note says why.
+func set_ink(can_mark: bool, can_grade: bool) -> void:
+	_ink_note.visible = not can_mark or not can_grade
+	for button in _right_buttons + _wrong_buttons:
+		button.disabled = not can_mark
+	for button in _grade_buttons:
+		button.disabled = not can_grade
+
+
+func is_out_of_ink_shown() -> bool:
+	return _ink_note.visible
 
 
 ## The key card text, or "" when the card is hidden (for tests).
