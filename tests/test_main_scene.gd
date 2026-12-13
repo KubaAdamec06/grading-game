@@ -275,6 +275,16 @@ func test_stand_up_walk_and_sit_down() -> void:
 	assert_almost_eq(camera.position.y, Config.SEATED_EYE_HEIGHT, 0.0001)
 
 
+func test_tests_are_graded_sitting_at_the_desk() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	main.interact(DeskState.Target.UNGRADED_PILE)
+	assert_true(main.toggle_standing(), "stood up")
+	assert_false(main.start_marking(), "not standing up")
+	assert_false(main.is_marking())  # (Right-click goes through start_marking too.)
+	assert_true(main.toggle_standing(), "sit back down")
+	assert_true(main.start_marking())
+
+
 func test_cannot_stand_up_while_marking() -> void:
 	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
 	main.interact(DeskState.Target.UNGRADED_PILE)

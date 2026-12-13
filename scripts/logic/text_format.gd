@@ -102,7 +102,7 @@ static func mark_symbol(mark: Question.Mark) -> String:
 static func hint_for(action: DeskState.Action, mouse_captured: bool, holding: bool = false,
 		marking: bool = false, out_of_ink: bool = false, coffee_low: bool = false,
 		standing: bool = false, near_chair: bool = false, bribe_inside: bool = false,
-		carrying: bool = false, next_room_name: String = "") -> String:
+		carrying: bool = false, next_room_name: String = "", paper_finished: bool = false) -> String:
 	if marking:
 		return Strings.HINT_MARKING
 	if not mouse_captured:
@@ -151,6 +151,8 @@ static func hint_for(action: DeskState.Action, mouse_captured: bool, holding: bo
 	# At the break (`next_room_name` given), where to take the tests comes first.
 	if not next_room_name.is_empty():
 		return (Strings.HINT_CARRY_FORMAT if carrying else Strings.HINT_BREAK_FORMAT) % next_room_name
+	if standing and holding and not paper_finished:  # (A finished one just goes on the pile.)
+		return Strings.HINT_SIT_TO_GRADE if near_chair else Strings.HINT_WALK_TO_GRADE
 	if standing:
 		return Strings.HINT_SIT if near_chair else Strings.HINT_WALK
 	if out_of_ink:

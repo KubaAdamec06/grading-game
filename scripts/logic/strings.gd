@@ -26,6 +26,8 @@ const HINT_COFFEE_FULL: String = "Your mug is already full"
 const HINT_COFFEE_LOW: String = "You need coffee! Space: stand up, then walk to the coffee machine"
 const HINT_WALK: String = "WASD: walk  ·  Space (next to your chair): sit down"
 const HINT_SIT: String = "Space: sit back down"
+const HINT_SIT_TO_GRADE: String = "Space: sit down to grade the test"
+const HINT_WALK_TO_GRADE: String = "Tests are graded at your desk: walk back to your chair (WASD)"
 const HINT_MARKING: String = "Draw a check or a cross by each answer, then the letter grade in its box  ·  Right-click or Esc: lower the test"
 
 # --- Marks ---

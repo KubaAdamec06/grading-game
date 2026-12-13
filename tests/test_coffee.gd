@@ -168,6 +168,14 @@ func test_coffee_and_walking_hints() -> void:
 		Strings.HINT_WALK)
 	assert_eq(TextFormat.hint_for(DeskState.Action.NONE, true, false, false, false, false, true, true),
 		Strings.HINT_SIT)
+	assert_eq(TextFormat.hint_for(DeskState.Action.NONE, true, true, false, false, false, true, true),
+		Strings.HINT_SIT_TO_GRADE, "holding a test: sit down to grade it")
+	assert_eq(TextFormat.hint_for(DeskState.Action.NONE, true, true, false, false, true, true, false),
+		Strings.HINT_WALK_TO_GRADE, "away from the desk")
+	assert_eq(TextFormat.hint_for(DeskState.Action.NONE, true, true, false, false, false, true, true,
+		false, false, "", true), Strings.HINT_SIT, "a finished test needs no more grading")
+	assert_eq(TextFormat.hint_for(DeskState.Action.NONE, true, true, false, false, false, true, true,
+		false, false, "Room 2"), Strings.HINT_BREAK_FORMAT % "Room 2", "the break comes first")
 	assert_eq(TextFormat.hint_for(DeskState.Action.REFILL_COFFEE, true, false, false, false, true, true),
 		Strings.HINT_REFILL_COFFEE, "looking at something beats the walking hint")
 

@@ -252,9 +252,10 @@ func _update_class() -> void:
 	_classroom.show_cheats(_desk.class_watch.cheats)
 
 
-## Holds the paper up close and frees the mouse for the mark buttons. False if the hand is empty.
+## Holds the paper up close and frees the mouse for drawing. False if the hand is empty or the
+## teacher isn't sitting at the desk (tests are graded there).
 func start_marking() -> bool:
-	if _marking or not _desk.can_mark():
+	if _marking or not _desk.can_mark() or not _player.is_seated():
 		return false
 	_marking = true
 	_looked_at = DeskState.Target.NONE
@@ -646,7 +647,8 @@ func _update_hud() -> void:
 	var text: String = TextFormat.hint_for(_desk.action_for(_looked_at), captured,
 		_desk.is_holding(), _marking, _desk.is_out_of_ink(), _desk.coffee.is_low(),
 		not _player.is_seated(), _is_near_chair(), _desk.has_unpocketed_bribe(), _desk.carrying,
-		Strings.ROOM_NAMES[_desk.next_room()] if _desk.lesson.ringing else "")
+		Strings.ROOM_NAMES[_desk.next_room()] if _desk.lesson.ringing else "",
+		_desk.is_holding() and _desk.held_paper.is_finished())
 	if _hint.text != text:
 		_hint.text = text
 
