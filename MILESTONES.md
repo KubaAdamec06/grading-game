@@ -48,3 +48,5 @@ Each milestone is small, tested, reviewed and committed on its own (see CLAUDE.m
     unreadable drawings stay as smudges.
 22. **Falling asleep** — when the coffee runs low the eyelids droop, hang, and pop open as the
     teacher jerks awake; the lower the coffee, the lower they sink.
+23. **The pen on the paper** — a red pen follows the mouse over the paper, writes on the line and
+    lifts between strokes; its barrel shows the ink left.

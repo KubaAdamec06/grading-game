@@ -47,6 +47,8 @@ const BRIBE_SPACING: int = 14
 ## The sticky note is narrow so it fits beside the paper; its text wraps.
 const BRIBE_NOTE_WIDTH: float = 250.0
 const BRIBE_FONT_SIZE: int = 18
+## Where the pen rests when the mouse is off the paper (from its bottom right corner).
+const PEN_REST_INSET := Vector2(60.0, 40.0)
 
 var _mark_labels: Array[Label] = []
 ## Uses ink for a length of line: (length: float, for_grade: bool) -> float drawn. Set by main.
@@ -61,6 +63,7 @@ var is_busy: Callable
 var _queued: Array[Vector2i] = []
 var _out_of_ink: bool = false
 var _canvas: InkCanvas
+var _pen: PenSprite
 var _paper: StudentTest
 ## The question rows and the grade row: where each mark is drawn.
 var _question_rows: Array[Control] = []
@@ -115,6 +118,12 @@ func _ready() -> void:
 	_canvas.mouse_default_cursor_shape = Control.CURSOR_CROSS
 	_canvas.gui_input.connect(_on_canvas_input)
 	paper.add_child(_canvas)
+	# The pen itself is drawn where the mouse is, so the system cursor hides over the paper.
+	_pen = PenSprite.new()
+	_canvas.add_child(_pen)
+	if DisplayServer.get_name() != "headless":
+		var blank := Image.create(1, 1, false, Image.FORMAT_RGBA8)
+		Input.set_custom_mouse_cursor(ImageTexture.create_from_image(blank), Input.CURSOR_CROSS)
 	# Beside the paper: the answer key card, and under it a sticky note if a bribe is taped in.
 	var side := VBoxContainer.new()
 	side.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -380,11 +389,51 @@ func _make_box(box_size: Vector2) -> Panel:
 # --- Drawing ---
 
 func _process(delta: float) -> void:
+	if visible and _canvas.size != Vector2.ZERO:  # (Not before the paper is laid out.)
+		_pen.move(_pen_target(), _stroke != null, delta)
 	if _since_lift >= 0.0:
 		_since_lift += delta
 		if _since_lift >= Config.STROKE_GROUP_SECONDS:
 			read_drawing()
 	_hand_over(false)
+
+
+## Where the pen goes: on the line being drawn, else to the mouse over the paper, else aside.
+func _pen_target() -> Vector2:
+	if _stroke != null:
+		return _stroke.points[_stroke.points.size() - 1]
+	var mouse: Vector2 = _canvas.get_local_mouse_position()
+	if Rect2(Vector2.ZERO, _canvas.size).has_point(mouse):
+		return mouse
+	return _canvas.size - PEN_REST_INSET
+
+
+## Where the pen's nib is (canvas pixels).
+func pen_tip() -> Vector2:
+	return _pen.motion.tip
+
+
+func pen_lift() -> float:
+	return _pen.motion.lift
+
+
+## How much ink the pen shows in its barrel window, 0..1.
+func set_pen_ink(fraction: float) -> void:
+	_pen.ink = fraction
+
+
+func pen_ink() -> float:
+	return _pen.ink
+
+
+## Moves the pen on by `seconds` as a frame would (for tests).
+func move_pen(seconds: float) -> void:
+	_pen.move(_pen_target(), _stroke != null, seconds)
+
+
+## Where the pen goes now (the line, the mouse or its rest spot).
+func pen_target() -> Vector2:
+	return _pen_target()
 
 
 func _on_canvas_input(event: InputEvent) -> void:

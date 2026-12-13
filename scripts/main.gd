@@ -344,8 +344,7 @@ func desk_state() -> DeskState:
 ## The pen moving on the paper: uses ink for `length` pixels of line (see DeskState.draw_ink).
 func _draw_ink(length: float, for_grade: bool) -> float:
 	var drawn: float = _desk.draw_ink(length, for_grade)
-	_ink_bar.value = _desk.pen.fraction()
-	_ink_fill.bg_color = LOW_INK_FILL_COLOR if _desk.pen.is_low() else INK_FILL_COLOR
+	_update_ink_display()
 	if drawn < length:
 		_update_panel_buttons()  # Ran dry: say so.
 	return drawn
@@ -595,8 +594,7 @@ func _refresh() -> void:
 	_paper_panel.visible = _marking
 	if _marking:
 		_update_panel_buttons()
-	_ink_bar.value = _desk.pen.fraction()
-	_ink_fill.bg_color = LOW_INK_FILL_COLOR if _desk.pen.is_low() else INK_FILL_COLOR
+	_update_ink_display()
 	_update_points_text()
 	_update_coffee()
 
@@ -622,6 +620,13 @@ func _update_points_text() -> void:
 func _update_panel_buttons() -> void:
 	_was_writing = _desk.is_writing()
 	_paper_panel.set_ink(_desk.has_ink_to_mark(), _desk.has_ink_to_grade(), _was_writing)
+
+
+## The ink bar and the ink window in the pen on the paper.
+func _update_ink_display() -> void:
+	_ink_bar.value = _desk.pen.fraction()
+	_ink_fill.bg_color = LOW_INK_FILL_COLOR if _desk.pen.is_low() else INK_FILL_COLOR
+	_paper_panel.set_pen_ink(_desk.pen.fraction())
 
 
 func _update_coffee() -> void:

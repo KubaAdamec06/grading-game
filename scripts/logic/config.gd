@@ -240,3 +240,9 @@ const DROWSY_MIN_TIREDNESS: float = 0.05
 const DROWSY_HOLD_SECONDS: float = 0.9
 ## How fast they pop open again (closure per second).
 const DROWSY_OPEN_SPEED: float = 3.5
+
+# --- The pen on the paper ---
+## How quickly the pen follows the mouse over the paper (higher = snappier; per second).
+const PEN_FOLLOW_RATE: float = 18.0
+## How quickly the pen is pressed down or lifted (0 down .. 1 up, per second).
+const PEN_PRESS_SPEED: float = 12.0
