@@ -150,40 +150,58 @@ func test_grading_and_filing_shows_points() -> void:
 	assert_eq(result.text, TextFormat.result_text(main.desk_state().last_result))
 
 
-func test_drawer_key_shows_on_desk_and_beside_the_quiz() -> void:
+## A spot on the desk top, clear of the piles (from the desk's origin).
+const ON_THE_DESK_TOP := Vector3(0.0, 0.75, 0.2)
+
+func test_key_sheets_come_out_of_the_drawer_and_go_down_anywhere() -> void:
 	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
-	var drawer: DeskDrawer = main.get_node("Desk/Drawer")
-	var key_sheet: KeySheet = main.get_node("Desk/KeySheet")
+	var camera: Camera3D = main.get_node("Player/Camera")
 	var panel: PaperPanel = main.get_node("HUD/PaperPanel")
 	var desk: DeskState = main.desk_state()
 
-	# Paper 0 is math: no key card while marking it.
+	# Paper 0 is math: no key while marking it.
 	main.interact(DeskState.Target.UNGRADED_PILE)
 	main.start_marking()
 	assert_eq(panel.key_text(), "")
+	assert_eq(panel.key_cell_texts().size(), 0)
 	main.stop_marking()
 	TestHelpers.finish_paper(desk)
 	main.interact(DeskState.Target.GRADED_PILE)
 
-	# Paper 1 is a quiz: the card says no key is out until one is taken from the drawer.
+	# Paper 1 is a quiz: no key at hand until one is taken from the drawer.
 	main.interact(DeskState.Target.UNGRADED_PILE)
 	main.start_marking()
 	assert_eq(panel.key_text(), Strings.KEY_NONE_OUT)
 	main.stop_marking()
+	var subject: int = desk.held_paper.key_id
+	var sheet: KeySheet = main.get_node("Desk/Drawer/Keys/KeySheet%d" % subject)
+	assert_false(sheet.is_clickable(), "the drawer is shut")
+	main.interact(DeskState.Target.DRAWER)
+	assert_true(sheet.is_clickable())
+	await wait_seconds(Config.DRAWER_SLIDE_SECONDS + 0.1)
+	camera.look_at(sheet.global_position)
+	await wait_physics_frames(2)
+	assert_eq(main.get("_looked_at"), DeskState.Target.KEY_SHEET)
+	assert_eq(main.get("_looked_key"), subject, "the sheet under the crosshair")
+	assert_eq(main.interact(DeskState.Target.KEY_SHEET), DeskState.Action.TAKE_KEY)
+	assert_eq(sheet.get_parent(), camera, "in hand")
 
-	assert_false(key_sheet.visible)
-	assert_eq(main.interact(DeskState.Target.DRAWER), DeskState.Action.OPEN_DRAWER)
-	assert_true(drawer.is_open())
-	assert_eq(main.interact(DeskState.Target.DRAWER), DeskState.Action.TAKE_KEY)
-	assert_true(key_sheet.visible)
-	var key_text: String = TextFormat.key_body(desk.key_on_desk, desk.key_on_desk_letters())
-	assert_eq(key_sheet.get_node("Text").text, key_text)
+	# Put it down on the desk top.
+	camera.look_at(main.get_node("Desk").global_position + ON_THE_DESK_TOP)
+	await wait_physics_frames(2)
+	assert_eq(main.get("_looked_at"), DeskState.Target.SURFACE)
+	assert_eq(main.interact(DeskState.Target.SURFACE), DeskState.Action.PUT_DOWN_KEY)
+	assert_eq(sheet.get_parent().name, "LooseKeys")
+	assert_almost_eq(sheet.global_position.distance_to(desk.keys.spots[subject]), 0.0, 0.001)
+	assert_true(desk.has_matching_key(), "lying on the desk")
 
+	# Marking: the key's letters by the answers, row by row.
 	main.start_marking()
-	assert_eq(panel.key_text(), key_text)
-	main.stop_marking()
-	assert_eq(main.interact(DeskState.Target.DRAWER), DeskState.Action.CLOSE_DRAWER)
-	assert_false(drawer.is_open())
+	assert_eq(panel.key_text(), Strings.KEY_TITLE_FORMAT % Strings.QUIZ_SUBJECTS[subject])
+	var letters: PackedStringArray = desk.generator.answer_key(subject)
+	assert_eq(panel.key_cell_texts().size(), desk.held_paper.questions.size())
+	for i in panel.key_cell_texts().size():
+		assert_eq(panel.key_cell_texts()[i], Strings.KEY_ROW_FORMAT % letters[i])
 
 
 func test_crosshair_finds_the_drawer() -> void:
@@ -545,7 +563,7 @@ func test_shop_does_not_open_from_menus() -> void:
 	assert_false(main.get_node("HUD/Shop").visible)
 
 
-func test_key_clipboard_shows_the_quiz_key_when_marking() -> void:
+func test_labelled_dividers_light_the_right_key_sheet() -> void:
 	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
 	var panel: PaperPanel = main.get_node("HUD/PaperPanel")
 	var desk: DeskState = main.desk_state()
@@ -558,10 +576,11 @@ func test_key_clipboard_shows_the_quiz_key_when_marking() -> void:
 			break
 		TestHelpers.grade_perfectly(desk)
 		main.interact(DeskState.Target.GRADED_PILE)
+	for subject in desk.keys.count():
+		var sheet: KeySheet = main.get_node("Desk/Drawer/Keys/KeySheet%d" % subject)
+		assert_eq(sheet.is_lit(), subject == desk.held_paper.key_id, "sheet %d" % subject)
 	main.start_marking()
-	assert_eq(panel.key_text(), TextFormat.key_body(desk.held_paper.key_id,
-		desk.generator.answer_key(desk.held_paper.key_id)))
-	assert_ne(panel.key_text(), Strings.KEY_NONE_OUT)
+	assert_eq(panel.key_text(), Strings.KEY_NONE_OUT, "it still has to be taken out")
 
 
 func _grade_one(main: Node3D, desk: DeskState) -> void:
@@ -699,3 +718,35 @@ func _ring(main: Node3D, desk: DeskState) -> void:
 	main.ring_bell()
 
 
+
+
+func test_a_key_cannot_go_down_through_a_wall() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	await wait_physics_frames(2)
+	var side: Vector3 = SchoolLayout.room_offset(SchoolLayout.FIRST_ROOM) \
+		+ Vector3(SchoolLayout.ROOM_HALF_WIDTH, 0.0, -2.0)
+	var eye: Vector3 = side + Vector3(-0.3, 1.5, 0.0)
+	assert_true(main.call("_in_sight", eye, side + Vector3(-0.6, 0.0, 0.0)), "this side of the wall")
+	assert_false(main.call("_in_sight", eye, side + Vector3(0.4, 0.0, 0.0)), "the other side")
+
+
+func test_a_new_game_relabels_the_key_sheets() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var desk := DeskState.new(12345)
+	main.use_desk_state(desk)
+	for subject in desk.keys.count():
+		var sheet: KeySheet = main.get_node("Desk/Drawer/Keys/KeySheet%d" % subject)
+		assert_eq(sheet.body_text(), TextFormat.key_body(subject, desk.generator.answer_key(subject)))
+
+
+func test_no_surface_to_put_a_key_on_while_carrying_the_stacks() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var camera: Camera3D = main.get_node("Player/Camera")
+	var desk: DeskState = main.desk_state()
+	desk.keys.take(0)
+	camera.look_at(main.get_node("Desk").global_position + ON_THE_DESK_TOP)
+	await wait_physics_frames(2)
+	assert_eq(main.get("_looked_at"), DeskState.Target.SURFACE)
+	desk.carrying = true
+	await wait_physics_frames(2)
+	assert_ne(main.get("_looked_at"), DeskState.Target.SURFACE)

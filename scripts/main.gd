@@ -11,6 +11,22 @@ const EYELID_SHADER: Shader = preload("res://shaders/eyelids.gdshader")
 const INTERACT_LAYER_MASK: int = 1
 ## Walls: students behind one can't be seen (or accused).
 const WALL_LAYER_MASK: int = 8
+## Surfaces a key sheet can be put down on: furniture (layer 2), or else the floor.
+const SURFACE_LAYER_MASK: int = 2
+## How flat a surface must be to put a key down on it (its normal's up share).
+const SURFACE_MIN_UP: float = 0.7
+## A key put down lies this far above the surface.
+const KEY_LIFT: float = 0.003
+## Key sheets lying this high above the desk top still count as on the desk.
+const DESK_KEY_HEIGHT: float = 0.15
+## Key sheets in the open drawer: side by side, smaller (to fit), each a little higher.
+const DRAWER_KEY_SCALE: float = 0.66
+const DRAWER_KEY_SPACING: float = 0.16
+const DRAWER_KEY_STEP_UP: float = 0.002
+const DRAWER_KEY_Z: float = 0.12
+## The key sheet in hand (in view, bottom left, tilted toward the eye).
+const HELD_KEY_AT := Vector3(-0.24, -0.2, -0.42)
+const HELD_KEY_TILT: float = 1.1
 ## The paper stacks in the teacher's arms after the bell (in front of the camera).
 const CARRIED_STACK_SIZE := Vector3(0.32, 0.14, 0.24)
 const CARRIED_STACK_AT := Vector3(0.0, -0.34, -0.48)
@@ -83,7 +99,8 @@ var _confetti: PaperConfetti
 ## Falling asleep when the coffee runs low, and the eyelids that show it.
 var _drowsiness := Drowsiness.new()
 var _eyelids: ColorRect
-@onready var _key_sheet: KeySheet = $Desk/KeySheet
+@onready var _drawer_keys: Node3D = $Desk/Drawer/Keys
+@onready var _desk_top: MeshInstance3D = $Desk/Top
 @onready var _ungraded_label: Label3D = $Desk/UngradedLabel
 @onready var _graded_label: Label3D = $Desk/GradedLabel
 @onready var _coffee_sign: Label3D = $Room/CoffeeCorner/Sign
@@ -115,6 +132,15 @@ var _desk := DeskState.new(randi())
 var _looked_at: DeskState.Target = DeskState.Target.NONE
 ## The student under the crosshair when _looked_at is STUDENT, else -1.
 var _looked_seat: int = -1
+## The key sheet under the crosshair (Target.KEY_SHEET), and where a key would be put down
+## (Target.SURFACE).
+var _looked_key: int = StudentTest.NO_KEY
+var _surface_spot: Vector3
+var _clickable_distance: float = INF
+## The quiz answer key sheets (one per subject), and the node holding those put down.
+var _key_sheets: Array[KeySheet] = []
+var _world_keys: Node3D
+var _key_bodies: Dictionary = {}
 ## True while the paper is held up close for marking (mouse free, no looking around).
 var _marking: bool = false
 ## Meter fills; they turn red when running low.
@@ -137,6 +163,7 @@ func _ready() -> void:
 	_targets[_school.catalog_target()] = DeskState.Target.CATALOG
 	_carried_stack = _make_carried_stack()
 	_make_mug_props()
+	_make_key_sheets()
 	_ending_caption = _make_ending_caption()
 	_eyelids = _make_eyelids()
 	_place_station()
@@ -238,7 +265,7 @@ func interact(target: DeskState.Target) -> DeskState.Action:
 			return DeskState.Action.NONE
 		accuse(_looked_seat)
 		return DeskState.Action.WATCH_STUDENT
-	var done: DeskState.Action = _desk.interact(target)
+	var done: DeskState.Action = _desk.interact(target, _looked_key, _surface_spot)
 	_sounds.play(SoundSynth.sound_for_action(done))
 	if done == DeskState.Action.PUT_DOWN_STACKS:
 		_place_station()
@@ -293,7 +320,7 @@ func start_marking() -> bool:
 	_looked_at = DeskState.Target.NONE
 	_player.set_look_enabled(false)
 	_paper_panel.show_paper(_desk.held_paper, TextFormat.marking_key_text(_desk.held_paper,
-		_desk.marking_key_id(), _desk.marking_key_letters()), _desk.marking_hint())
+		_desk.marking_key_id()), _desk.marking_hint(), _desk.marking_key_letters())
 	_paper_panel.show_bribe(TextFormat.bribe_text(_desk.held_paper), _desk.held_paper.bribe_pocketed)
 	_refresh()
 	return true
@@ -334,6 +361,8 @@ func toggle_standing() -> bool:
 ## Swaps in a different desk state (tests use a tiny pile). Call before playing.
 func use_desk_state(desk: DeskState) -> void:
 	_desk = desk
+	for sheet in _key_sheets:  # (A new game: its own answer keys.)
+		sheet.set_body_text(_key_sheet_text(sheet.subject))
 	_place_station()
 	_refresh()
 
@@ -344,6 +373,10 @@ func _place_station() -> void:
 		_station[index].position = _station_base[index] + SchoolLayout.room_offset(_desk.room)
 	_school.show_station_in(_desk.room)
 	_seat_class()
+	# Keys lying on the desk top can be read while marking.
+	var top: AABB = _desk_top.global_transform * _desk_top.get_aabb()
+	top.size.y += DESK_KEY_HEIGHT
+	_desk.desk_area = top
 
 
 ## Puts the class in its classroom (the other rooms stand empty).
@@ -380,6 +413,83 @@ func _make_pen_stand() -> Node3D:
 	cup.reparent(stand, false)
 	cup.position = Vector3(0.0, PEN_STAND_SIZE.y + PEN_CUP_LIFT, 0.0)
 	return stand
+
+
+## One answer key sheet per quiz subject, starting in the drawer.
+func _make_key_sheets() -> void:
+	_world_keys = Node3D.new()
+	_world_keys.name = "LooseKeys"
+	add_child(_world_keys)
+	for subject in _desk.keys.count():
+		var sheet := KeySheet.new(subject, Strings.QUIZ_SUBJECTS[subject], _key_sheet_text(subject))
+		_drawer_keys.add_child(sheet)
+		_key_sheets.append(sheet)
+		_key_bodies[sheet.body()] = subject
+		_targets[sheet.body()] = DeskState.Target.KEY_SHEET
+
+
+func _key_sheet_text(subject: int) -> String:
+	return TextFormat.key_body(subject, _desk.generator.answer_key(subject))
+
+
+## Puts each key sheet where it is: in the drawer (clickable while it is open; lit by the
+## labelled dividers), in hand (in view), or lying where it was put down.
+func _update_keys() -> void:
+	var lit: int = _desk.highlighted_key()
+	for sheet in _key_sheets:
+		match _desk.keys.place_of(sheet.subject):
+			AnswerKeys.Place.DRAWER:
+				_move_key(sheet, _drawer_keys)
+				sheet.position = Vector3((sheet.subject - (_key_sheets.size() - 1) / 2.0) * DRAWER_KEY_SPACING,
+					sheet.subject * DRAWER_KEY_STEP_UP, DRAWER_KEY_Z)
+				sheet.rotation = Vector3.ZERO
+				sheet.scale = Vector3.ONE * DRAWER_KEY_SCALE
+				sheet.set_clickable(_desk.drawer_open)
+			AnswerKeys.Place.HAND:
+				_move_key(sheet, _camera)
+				sheet.position = HELD_KEY_AT
+				sheet.rotation = Vector3(HELD_KEY_TILT, 0.0, 0.0)
+				sheet.scale = Vector3.ONE
+				sheet.set_clickable(false)
+			AnswerKeys.Place.WORLD:
+				_move_key(sheet, _world_keys)
+				sheet.global_position = _desk.keys.spots[sheet.subject]
+				sheet.rotation = Vector3.ZERO
+				sheet.scale = Vector3.ONE
+				sheet.set_clickable(true)
+		sheet.visible = not (_desk.keys.place_of(sheet.subject) == AnswerKeys.Place.HAND and _marking)
+		sheet.set_lit(sheet.subject == lit)
+
+
+static func _move_key(sheet: KeySheet, parent: Node) -> void:
+	if sheet.get_parent() != parent:
+		sheet.reparent(parent, false)
+
+
+## No wall between the eye and `spot` (a key can't be put down through one).
+func _in_sight(from: Vector3, spot: Vector3) -> bool:
+	var query := PhysicsRayQueryParameters3D.create(from, spot, WALL_LAYER_MASK, [_player.get_rid()])
+	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+
+## Where a key sheet in hand would go down: the flat top of whatever furniture is in reach,
+## or else the floor. Returns false if there is no such place (a wall, too far).
+func _find_surface(from: Vector3, forward: Vector3) -> bool:
+	var query := PhysicsRayQueryParameters3D.create(from, from + forward * Config.INTERACT_REACH,
+		SURFACE_LAYER_MASK, [_player.get_rid()])
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty():
+		if (hit["normal"] as Vector3).y < SURFACE_MIN_UP:
+			return false
+		_surface_spot = (hit["position"] as Vector3) + Vector3.UP * KEY_LIFT
+		return _in_sight(from, _surface_spot)
+	if forward.y >= 0.0:
+		return false
+	var along: float = -from.y / forward.y  # (The floor is at y = 0.)
+	if along > Config.INTERACT_REACH:
+		return false
+	_surface_spot = from + forward * along + Vector3.UP * KEY_LIFT
+	return _in_sight(from, _surface_spot)
 
 
 ## The thermos look, the coaster, the desk coffee machine and the mug in hand.
@@ -713,8 +823,7 @@ func _refresh() -> void:
 		_advanced_pile.set_count(stack_left, _desk.colleague.stack_total)
 	_drawer.set_open(_desk.drawer_open)
 	_stash.set_items(_desk.bribe_stash)
-	# With the key clipboard, the quiz's own key lies on the desk.
-	_key_sheet.show_key(TextFormat.key_body(_desk.marking_key_id(), _desk.marking_key_letters()))
+	_update_keys()
 	# While marking, the paper is shown up close in the panel instead of in the hand.
 	_held_paper.show_paper(null if _marking or _desk.carrying else _desk.held_paper)
 	_paper_panel.visible = _marking
@@ -799,15 +908,33 @@ static func _is_key_press(event: InputEvent, key: Key) -> bool:
 		and key_event.physical_keycode == key
 
 
-## What the crosshair is on: desk things within arm's reach, students across the room.
+## What the crosshair is on: desk things within arm's reach, students across the room, and,
+## with a key sheet in hand, a flat place in reach to put it down.
 func _target_under_crosshair() -> DeskState.Target:
 	_looked_seat = -1
+	_looked_key = StudentTest.NO_KEY
 	var from: Vector3 = _camera.global_position
-	var to: Vector3 = from - _camera.global_basis.z * Config.WATCH_REACH
+	var forward: Vector3 = -_camera.global_basis.z
+	var target: DeskState.Target = _clickable_under_crosshair(from, forward)
+	# A surface nearer than anything clickable (a student far behind the desk, the drawer under
+	# its top) is where a key in hand goes down.
+	if _desk.keys.in_hand() == StudentTest.NO_KEY or _desk.carrying or not _find_surface(from, forward) \
+			or from.distance_to(_surface_spot) >= _clickable_distance:
+		return target
+	_looked_seat = -1
+	_looked_key = StudentTest.NO_KEY
+	return DeskState.Target.SURFACE
+
+
+## The clickable thing under the crosshair (see _target_under_crosshair).
+func _clickable_under_crosshair(from: Vector3, forward: Vector3) -> DeskState.Target:
+	_clickable_distance = INF
+	var to: Vector3 = from + forward * Config.WATCH_REACH
 	var query := PhysicsRayQueryParameters3D.create(from, to, INTERACT_LAYER_MASK, [_player.get_rid()])
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
 		return DeskState.Target.NONE
+	_clickable_distance = from.distance_to(hit["position"])
 	var sight := PhysicsRayQueryParameters3D.create(from, hit["position"], WALL_LAYER_MASK)
 	if not get_world_3d().direct_space_state.intersect_ray(sight).is_empty():
 		return DeskState.Target.NONE  # A wall is in the way.
@@ -820,4 +947,5 @@ func _target_under_crosshair() -> DeskState.Target:
 	var shell_room: int = _school.shell_room(hit["collider"])
 	if shell_room >= 0:
 		return DeskState.Target.NEXT_DESK if shell_room == _desk.next_room() else DeskState.Target.OTHER_DESK
+	_looked_key = _key_bodies.get(hit["collider"], StudentTest.NO_KEY)
 	return _targets.get(hit["collider"], DeskState.Target.NONE)

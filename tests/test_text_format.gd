@@ -110,15 +110,16 @@ func test_key_body() -> void:
 
 func test_marking_key_text() -> void:
 	var math := _paper()
-	assert_eq(TextFormat.marking_key_text(math, 0, PackedStringArray(["A"])), "", "math has no key card")
+	assert_eq(TextFormat.marking_key_text(math, 0), "", "math has no key card")
 	var quiz := StudentTest.new(StudentTest.Kind.QUIZ, Strings.QUIZ_SUBJECTS[0], "Ben", 0)
-	assert_eq(TextFormat.marking_key_text(quiz, StudentTest.NO_KEY, PackedStringArray()), Strings.KEY_NONE_OUT)
-	var letters := PackedStringArray(["B"])
-	assert_eq(TextFormat.marking_key_text(quiz, 2, letters), TextFormat.key_body(2, letters),
+	assert_eq(TextFormat.marking_key_text(quiz, StudentTest.NO_KEY), Strings.KEY_NONE_OUT)
+	assert_eq(TextFormat.marking_key_text(quiz, 2), Strings.KEY_TITLE_FORMAT % Strings.QUIZ_SUBJECTS[2],
 		"a wrong key is shown as what it is")
 
 
 func test_drawer_hints() -> void:
 	assert_eq(TextFormat.hint_for(DeskState.Action.OPEN_DRAWER, true), Strings.HINT_OPEN_DRAWER)
 	assert_eq(TextFormat.hint_for(DeskState.Action.TAKE_KEY, true, true), Strings.HINT_TAKE_KEY)
+	assert_eq(TextFormat.hint_for(DeskState.Action.RETURN_KEY, true), Strings.HINT_RETURN_KEY)
+	assert_eq(TextFormat.hint_for(DeskState.Action.PUT_DOWN_KEY, true), Strings.HINT_PUT_DOWN_KEY)
 	assert_eq(TextFormat.hint_for(DeskState.Action.CLOSE_DRAWER, true), Strings.HINT_CLOSE_DRAWER)

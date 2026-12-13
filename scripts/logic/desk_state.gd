@@ -5,7 +5,7 @@ extends RefCounted
 ## What the player is looking at.
 enum Target {
 	NONE, UNGRADED_PILE, GRADED_PILE, DRAWER, PEN_CUP, COFFEE_MACHINE, MUG, ADVANCED_PILE, STUDENT,
-	CATALOG, NEXT_DESK, OTHER_DESK,
+	CATALOG, NEXT_DESK, OTHER_DESK, KEY_SHEET, SURFACE,
 }
 ## What a click would do (also picks the hint text).
 enum Action {
@@ -14,12 +14,13 @@ enum Action {
 	PICK_UP_ADVANCED, WATCH_STUDENT,
 	PICK_UP_STACKS, PUT_DOWN_STACKS, CARRYING, WRONG_ROOM, OPEN_SHOP,
 	TAKE_MUG, PUT_DOWN_MUG, DRINK, FILL_MUG, MUG_FULL, NEED_MUG,
+	RETURN_KEY, PUT_DOWN_KEY,
 }
 
 ## The teacher's own things (desk, mug, the pen stand in the corner): out of reach while carrying
 ## the stacks, hands full.
 const DESK_TARGETS: Array[Target] = [Target.UNGRADED_PILE, Target.GRADED_PILE, Target.DRAWER,
-	Target.PEN_CUP, Target.MUG, Target.ADVANCED_PILE]
+	Target.PEN_CUP, Target.MUG, Target.ADVANCED_PILE, Target.KEY_SHEET, Target.SURFACE]
 ## The stacks the teacher picks up at the bell.
 const PILE_TARGETS: Array[Target] = [Target.UNGRADED_PILE, Target.GRADED_PILE, Target.ADVANCED_PILE]
 
@@ -37,8 +38,12 @@ var last_result: Scoring.Result = null
 var perfect_count: int = 0
 ## Whether the desk drawer (where the quiz answer keys live) is pulled out.
 var drawer_open: bool = false
-## Which quiz answer key is lying on the desk (a quiz subject index), or StudentTest.NO_KEY.
-var key_on_desk: int = StudentTest.NO_KEY
+## The quiz answer key sheets (one per quiz subject): in the drawer, in hand, or lying about.
+var keys := AnswerKeys.new(Strings.QUIZ_SUBJECTS.size())
+## The top of the teacher's desk (global): key sheets lying here can be read while marking.
+## Main keeps it up to date as the desk moves from classroom to classroom. Until then it is
+## an empty box far away, so nothing counts as on the desk.
+var desk_area := AABB(Vector3.ONE * INF, Vector3.ZERO)
 ## The pen in hand. Marks and grades use its ink.
 var pen := InkPen.new()
 ## Fresh pens taken from the cup (for the end-of-year stats).
@@ -125,9 +130,13 @@ func action_for(target: Target) -> Action:
 		Target.DRAWER:
 			if not drawer_open:
 				return Action.OPEN_DRAWER
-			if _needs_key():
-				return Action.TAKE_KEY
+			if keys.in_hand() != StudentTest.NO_KEY:
+				return Action.RETURN_KEY
 			return Action.CLOSE_DRAWER
+		Target.KEY_SHEET:
+			return Action.TAKE_KEY
+		Target.SURFACE:
+			return Action.PUT_DOWN_KEY if keys.in_hand() != StudentTest.NO_KEY else Action.NONE
 		Target.PEN_CUP:
 			return Action.PEN_FULL if pen.is_full() else Action.NEW_PEN
 		Target.COFFEE_MACHINE:
@@ -263,17 +272,27 @@ func is_writing() -> bool:
 	return write_cooldown > 0.0
 
 
-## The answer key lying on the desk (one letter per question), or empty if none is out.
-func key_on_desk_letters() -> PackedStringArray:
-	return generator.answer_key(key_on_desk)
-
-
-## The key shown beside the paper while marking: the quiz's own key with the key clipboard,
-## otherwise whichever key is on the desk (or StudentTest.NO_KEY).
+## The key read while marking a quiz: its own key if that is in hand or on the desk, else
+## the key in hand, else any key on the desk (a wrong key just doesn't match), else
+## StudentTest.NO_KEY. Nothing for math tests.
 func marking_key_id() -> int:
-	if upgrades.has_key_clipboard() and is_holding() and held_paper.key_id != StudentTest.NO_KEY:
+	if not is_holding() or held_paper.key_id == StudentTest.NO_KEY:
+		return StudentTest.NO_KEY
+	if keys.is_at_hand(held_paper.key_id, desk_area):
 		return held_paper.key_id
-	return key_on_desk
+	if keys.in_hand() != StudentTest.NO_KEY:
+		return keys.in_hand()
+	var on_desk: Array[int] = keys.at_hand(desk_area)
+	return on_desk[0] if not on_desk.is_empty() else StudentTest.NO_KEY
+
+
+## With the labelled dividers: the drawer sheet to light up (the key for the quiz in hand, if
+## it is in the drawer), else StudentTest.NO_KEY.
+func highlighted_key() -> int:
+	if not upgrades.has_key_dividers() or not is_holding() or held_paper.key_id == StudentTest.NO_KEY:
+		return StudentTest.NO_KEY
+	return held_paper.key_id if keys.place_of(held_paper.key_id) == AnswerKeys.Place.DRAWER \
+		else StudentTest.NO_KEY
 
 
 ## The letters of the key shown while marking (empty if none).
@@ -293,15 +312,10 @@ func marking_hint(max_quick_maffs_level: int = -1) -> Upgrades.Hint:
 	return upgrades.hint_for(held_paper.kind, cap)
 
 
-## True if the key on the desk is the one for the quiz in hand.
+## True if the key for the quiz in hand is in hand or on the desk.
 func has_matching_key() -> bool:
-	return is_holding() and held_paper.key_id != StudentTest.NO_KEY and key_on_desk == held_paper.key_id
-
-
-## Holding a quiz whose key isn't on the desk yet.
-func _needs_key() -> bool:
-	return is_holding() and held_paper.key_id != StudentTest.NO_KEY and not has_matching_key() \
-		and not upgrades.has_key_clipboard()
+	return is_holding() and held_paper.key_id != StudentTest.NO_KEY \
+		and keys.is_at_hand(held_paper.key_id, desk_area)
 
 
 ## Marks question `index` of the paper in hand, using ink. Returns false (no change, no ink
@@ -467,8 +481,9 @@ func _start_write_wait() -> void:
 
 
 ## Clicks on `target`. Returns the action that actually happened (NONE if nothing did).
-## A paper is scored when it is put down, and only a finished paper can be put down.
-func interact(target: Target) -> Action:
+## A paper is scored when it is put down, and only a finished paper can be put down. `key` is
+## the key sheet clicked (Target.KEY_SHEET), `spot` where to put a key down (Target.SURFACE).
+func interact(target: Target, key: int = StudentTest.NO_KEY, spot: Vector3 = Vector3.ZERO) -> Action:
 	match action_for(target):
 		Action.PICK_UP:
 			var index: int = pile.taken_count()
@@ -500,6 +515,8 @@ func interact(target: Target) -> Action:
 			return Action.PICK_UP_STACKS
 		Action.PUT_DOWN_STACKS:
 			carrying = false
+			if upgrades.has_key_ring():
+				keys.gather()  # Nothing left behind in the last classroom.
 			room = next_room()
 			start_next_lesson()
 			return Action.PUT_DOWN_STACKS
@@ -509,9 +526,20 @@ func interact(target: Target) -> Action:
 			drawer_open = true
 			return Action.OPEN_DRAWER
 		Action.TAKE_KEY:
-			# Any other key on the desk goes back in the drawer: one key out at a time.
-			key_on_desk = held_paper.key_id
-			return Action.TAKE_KEY
+			# (A key already in hand goes back in the drawer.)
+			if keys.take(key):
+				return Action.TAKE_KEY
+			return Action.NONE
+		Action.RETURN_KEY:
+			keys.put_back()
+			return Action.RETURN_KEY
+		Action.PUT_DOWN_KEY:
+			# With the key ring a key left away from the desk finds its way back to the drawer.
+			if upgrades.has_key_ring() and not desk_area.has_point(spot):
+				keys.put_back()
+			else:
+				keys.put_down(spot)
+			return Action.PUT_DOWN_KEY
 		Action.CLOSE_DRAWER:
 			drawer_open = false
 			return Action.CLOSE_DRAWER

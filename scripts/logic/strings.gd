@@ -16,7 +16,9 @@ const HINT_NOTHING_IN_HAND: String = "Take a test from the left pile first"
 const HINT_READ_PAPER: String = "Right-click: read and mark the test"
 const HINT_NOT_FINISHED: String = "Mark every answer and write the grade first (right-click)"
 const HINT_OPEN_DRAWER: String = "Click: open the drawer (answer keys)"
-const HINT_TAKE_KEY: String = "Click: take out the answer key for this quiz"
+const HINT_TAKE_KEY: String = "Click: take this answer key"
+const HINT_RETURN_KEY: String = "Click: put the key back in the drawer"
+const HINT_PUT_DOWN_KEY: String = "Click: put the key down here"
 const HINT_CLOSE_DRAWER: String = "Click: close the drawer"
 const HINT_NEW_PEN: String = "Click: take a fresh pen"
 const HINT_PEN_FULL: String = "Your pen is still full of ink"
@@ -60,7 +62,9 @@ const PAPER_GRADE_EMPTY: String = "Grade: __"
 const KEY_TITLE_FORMAT: String = "Answer key: %s"
 ## One key line: question number, correct letter.
 const KEY_LINE_FORMAT: String = "%d.   %s"
-const KEY_NONE_OUT: String = "No answer key out.\nOpen the desk drawer and\ntake out this quiz's key."
+const KEY_NONE_OUT: String = "No answer key on your desk.\nOpen the desk drawer and\ntake out this quiz's key."
+## The key's letter by each answer while marking (the key sheet held beside the paper).
+const KEY_ROW_FORMAT: String = "Key: %s"
 
 # --- Ink ---
 const INK_LABEL: String = "Ink"
@@ -126,9 +130,10 @@ const STAMP_UPGRADE_DESCRIPTIONS: PackedStringArray = [
 	"Writing the grade uses no ink",
 	"Stamps the grade from your marks (so a wrong mark means a wrong grade too)",
 ]
-const KEY_UPGRADE_NAMES: PackedStringArray = ["Key clipboard", "See-through key"]
+const KEY_UPGRADE_NAMES: PackedStringArray = ["Labelled dividers", "Key ring", "See-through key"]
 const KEY_UPGRADE_DESCRIPTIONS: PackedStringArray = [
-	"The right key is always beside the quiz. No more drawer trips",
+	"The key for the quiz in your hand lights up in the drawer",
+	"Keys you leave lying around go back to the drawer by themselves",
 	"A see-through key shows which quiz answers don't match",
 ]
 const QUICK_MAFFS_UPGRADE_NAMES: PackedStringArray = ["Hunch", "Keen eye", "Quick Maffs"]

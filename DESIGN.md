@@ -48,7 +48,7 @@ Two test types alternate in the pile, and each is checked differently.
 | Type | How you check it | Progression |
 | --- | --- | --- |
 | Math test | Mental math, no key | Starts at 2+2, grows to multiplication, two-digit numbers and fractions |
-| Multiple-choice quiz | Pull the key from the drawer and compare | Key upgrades make comparing faster |
+| Multiple-choice quiz | Take the subject's key sheet out of the drawer (any sheet can be taken; a wrong key simply doesn't match) and read it beside the answers. Key sheets are real objects: put back, or left on the desk, another desk, anywhere, they stay there | Key upgrades make finding and keeping keys easier |
 
 Each test has about 5 questions with the student's handwritten answers.
 
@@ -67,7 +67,7 @@ Accurate grading earns points: a perfect test pays in full, each wrong mark cost
 | --- | --- |
 | Coffee | Slower drain, bigger mug (2 cups), thermos (4 cups), coffee machine on the desk (no more getting up) |
 | Stamps | Check and cross stamps (faster, no ink), grade stamp, auto-stamp for the most common grade |
-| Keys | Simpler key layout, mostly-A answers, see-through overlay key |
+| Keys | Labelled dividers (the right key lights up in the drawer), key ring (keys left anywhere snap back to the drawer, never lost), see-through key (shows which answers don't match). ("Mostly A" answers: maybe later) |
 | Pens | More ink, faster writing, pen holder with spares within reach |
 | Quick Maffs | Hint flashes on wrong answers, faint highlight on wrong answers, instant result at a glance |
 

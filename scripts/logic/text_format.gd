@@ -78,15 +78,15 @@ static func key_body(key_id: int, letters: PackedStringArray) -> String:
 	return "\n".join(lines)
 
 
-## What the key card beside a paper shows while marking: nothing for math, the key on the
-## desk for a quiz (whichever subject it is, so a wrong key is visible), or a note that no
-## key is out.
-static func marking_key_text(paper: StudentTest, key_on_desk: int, letters: PackedStringArray) -> String:
+## What the key card beside a paper says while marking: nothing for math; for a quiz, which
+## key is being read (whichever subject it is, so a wrong key shows), or a note that none is
+## at hand. The key's letters are shown by the answers themselves.
+static func marking_key_text(paper: StudentTest, key_id: int) -> String:
 	if paper.kind != StudentTest.Kind.QUIZ:
 		return ""
-	if key_on_desk == StudentTest.NO_KEY:
+	if key_id < 0 or key_id >= Strings.QUIZ_SUBJECTS.size():
 		return Strings.KEY_NONE_OUT
-	return key_body(key_on_desk, letters)
+	return Strings.KEY_TITLE_FORMAT % Strings.QUIZ_SUBJECTS[key_id]
 
 
 static func mark_symbol(mark: Question.Mark) -> String:
@@ -127,6 +127,10 @@ static func hint_for(action: DeskState.Action, mouse_captured: bool, holding: bo
 			return Strings.HINT_OPEN_DRAWER
 		DeskState.Action.TAKE_KEY:
 			return Strings.HINT_TAKE_KEY
+		DeskState.Action.RETURN_KEY:
+			return Strings.HINT_RETURN_KEY
+		DeskState.Action.PUT_DOWN_KEY:
+			return Strings.HINT_PUT_DOWN_KEY
 		DeskState.Action.CLOSE_DRAWER:
 			return Strings.HINT_CLOSE_DRAWER
 		DeskState.Action.NEW_PEN:

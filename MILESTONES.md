@@ -58,3 +58,12 @@ Each milestone is small, tested, reviewed and committed on its own (see CLAUDE.m
     are rarer, and innocent students make the same noises (false alarms).
 27. **Pen stand in the corner** — fresh pens are on a stand in the classroom's back corner, out
     of reach from the chair: getting a new pen means getting up.
+28. **Answer keys as real objects** — the drawer holds one labelled key sheet per quiz subject;
+    pick one (the wrong one too), put it back, or leave it anywhere (it stays put). Keys on the
+    desk or in hand are read while marking, lined up row by row with the answers. Key upgrades:
+    labelled dividers (the right key lights up), key ring (keys never get lost), see-through key.
+29. **Upgrades that change how you play** — stamps (one click marks, one click grades), income
+    upgrades (perfect-streak multiplier in the HUD, speed bonus, flat points boost); cheap first
+    tiers, steeper later, last upgrades around 70–80% through the year.
+30. **The pen** — the nib sits exactly on the cursor; thicker, smoothed strokes; no forced pause
+    when tired (a shaky line and the eyelids show it instead).

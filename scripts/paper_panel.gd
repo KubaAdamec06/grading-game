@@ -49,6 +49,9 @@ const BRIBE_NOTE_WIDTH: float = 250.0
 const BRIBE_FONT_SIZE: int = 18
 ## Where the pen rests when the mouse is off the paper (from its bottom right corner).
 const PEN_REST_INSET := Vector2(60.0, 40.0)
+## The key's letter by each answer.
+const KEY_CELL_MIN_WIDTH: float = 110.0
+const KEY_CELL_MARGIN: int = 4
 
 var _mark_labels: Array[Label] = []
 ## Uses ink for a length of line: (length: float, for_grade: bool) -> float drawn. Set by main.
@@ -63,6 +66,7 @@ var is_busy: Callable
 var _queued: Array[Vector2i] = []
 var _out_of_ink: bool = false
 var _canvas: InkCanvas
+var _key_cells: Array[Label] = []
 var _pen: PenSprite
 var _paper: StudentTest
 ## The question rows and the grade row: where each mark is drawn.
@@ -141,10 +145,11 @@ func _ready() -> void:
 
 
 ## Shows `paper`: grade row, then one row per question. Call refresh() after it changes.
-## `key_text` is shown on a card beside it (the answer key, or a note that none is out);
-## empty hides the card. `hint` is how much the teacher's upgrades point out wrong answers.
+## `key_text` is shown on a card beside it (which key is being read, or a note that none is
+## at hand); empty hides the card. `hint` is how much the teacher's upgrades point out wrong
+## answers. `key_letters` (the key being read) are shown by each answer, row by row.
 func show_paper(paper: StudentTest, key_text: String = "",
-		hint: Upgrades.Hint = Upgrades.Hint.NONE) -> void:
+		hint: Upgrades.Hint = Upgrades.Hint.NONE, key_letters: PackedStringArray = []) -> void:
 	if _flash_tween != null:
 		_flash_tween.kill()
 		_flash_tween = null
@@ -157,6 +162,7 @@ func show_paper(paper: StudentTest, key_text: String = "",
 		child.queue_free()
 	_mark_labels.clear()
 	_question_rows.clear()
+	_key_cells.clear()
 	# Normally main has finished the last paper's drawing; anything left is just ink.
 	for stroke in _pending:
 		stroke.smudge = true
@@ -176,7 +182,8 @@ func show_paper(paper: StudentTest, key_text: String = "",
 	_rows.add_child(scale)
 	var flashing: Array[Label] = []
 	for i in paper.questions.size():
-		var row := _make_row(paper.questions[i], i, hint, flashing)
+		var row := _make_row(paper.questions[i], i, hint, flashing,
+			key_letters[i] if i < key_letters.size() else "")
 		_rows.add_child(row)
 		_question_rows.append(row)
 	if not flashing.is_empty():
@@ -324,13 +331,17 @@ func _make_grade_row() -> HBoxContainer:
 	return row
 
 
+## One question's row: the answer, the key's letter beside it (on a strip of key paper, if
+## a key is being read), any upgrade hint, the mark box.
 func _make_row(question: Question, index: int, hint: Upgrades.Hint,
-		flashing: Array[Label]) -> HBoxContainer:
+		flashing: Array[Label], key_letter: String = "") -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var answer := _make_label(TextFormat.answer_line(question, index), TEXT_FONT_SIZE)
 	answer.custom_minimum_size.x = ANSWER_MIN_WIDTH
 	row.add_child(answer)
+	if not key_letter.is_empty():
+		row.add_child(_make_key_cell(key_letter))
 	var hinted: bool = TextFormat.shows_hint(question, hint)
 	var right_answer: String = TextFormat.hint_answer_text(question, hint)
 	_hinted.append(hinted)
@@ -351,6 +362,29 @@ func _make_row(question: Question, index: int, hint: Upgrades.Hint,
 	row.add_child(mark_label)
 	_mark_labels.append(mark_label)
 	return row
+
+
+## The key's letter for one row, on key-coloured paper.
+func _make_key_cell(letter: String) -> PanelContainer:
+	var cell := _make_sheet(KEY_PAPER_COLOR)
+	(cell.get_theme_stylebox("panel") as StyleBoxFlat).set_content_margin_all(KEY_CELL_MARGIN)
+	cell.custom_minimum_size.x = KEY_CELL_MIN_WIDTH
+	cell.size_flags_vertical = Control.SIZE_FILL
+	var label := _make_label(Strings.KEY_ROW_FORMAT % letter, TEXT_FONT_SIZE)
+	label.add_theme_color_override(FONT_COLOR, KEY_INK_COLOR)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	cell.add_child(label)
+	_key_cells.append(label)
+	return cell
+
+
+## The key letters shown by the answers (for tests), in row order.
+func key_cell_texts() -> PackedStringArray:
+	var texts := PackedStringArray()
+	for label in _key_cells:
+		texts.append(label.text)
+	return texts
 
 
 func _make_sheet(color: Color) -> PanelContainer:

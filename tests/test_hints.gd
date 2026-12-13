@@ -39,8 +39,9 @@ func test_quick_maffs_hint_levels() -> void:
 
 func test_see_through_key_helps_quizzes_only() -> void:
 	var upgrades := Upgrades.new()
-	upgrades.buy(KEYS)
-	assert_eq(upgrades.hint_for(StudentTest.Kind.QUIZ), Upgrades.Hint.NONE, "clipboard only")
+	for i in Config.KEY_OVERLAY_LEVEL - 1:
+		upgrades.buy(KEYS)
+	assert_eq(upgrades.hint_for(StudentTest.Kind.QUIZ), Upgrades.Hint.NONE, "dividers and ring only")
 	upgrades.buy(KEYS)
 	assert_eq(upgrades.hint_for(StudentTest.Kind.QUIZ), Upgrades.Hint.ANSWER)
 	assert_eq(upgrades.hint_for(StudentTest.Kind.MATH), Upgrades.Hint.NONE)
@@ -65,23 +66,12 @@ func test_marking_hint_follows_the_paper_in_hand() -> void:
 	assert_eq(desk.marking_hint(), Upgrades.Hint.HIGHLIGHT)
 
 
-func test_key_clipboard_means_no_drawer_trips() -> void:
-	var desk := _desk_with(KEYS, Config.KEY_CLIPBOARD_LEVEL)
-	var quiz: StudentTest = _hold(desk, StudentTest.Kind.QUIZ)
-	assert_eq(desk.marking_key_id(), quiz.key_id)
-	assert_eq(desk.action_for(DeskState.Target.DRAWER), DeskState.Action.OPEN_DRAWER)
-	desk.interact(DeskState.Target.DRAWER)
-	assert_eq(desk.action_for(DeskState.Target.DRAWER), DeskState.Action.CLOSE_DRAWER,
-		"no key to take: it's already on the clipboard")
-
-
-func test_without_the_clipboard_the_desk_key_is_shown() -> void:
-	var desk := _desk_with(KEYS, 0)
-	_hold(desk, StudentTest.Kind.QUIZ)
-	assert_eq(desk.marking_key_id(), StudentTest.NO_KEY)
-	desk.interact(DeskState.Target.DRAWER)
-	desk.interact(DeskState.Target.DRAWER)
-	assert_eq(desk.marking_key_id(), desk.held_paper.key_id)
+func test_key_upgrade_levels() -> void:
+	assert_eq(Config.KEY_UPGRADE_PRICES.size(), Strings.KEY_UPGRADE_NAMES.size())
+	assert_eq(Strings.KEY_UPGRADE_NAMES.size(), Strings.KEY_UPGRADE_DESCRIPTIONS.size())
+	assert_lt(Config.KEY_DIVIDERS_LEVEL, Config.KEY_RING_LEVEL)
+	assert_lt(Config.KEY_RING_LEVEL, Config.KEY_OVERLAY_LEVEL)
+	assert_eq(Config.KEY_OVERLAY_LEVEL, Config.KEY_UPGRADE_PRICES.size(), "see-through comes last")
 
 
 func test_new_categories_are_in_the_shop_text() -> void:
@@ -146,11 +136,14 @@ func test_quick_maffs_can_be_capped() -> void:
 	assert_eq(desk.marking_hint(9), Upgrades.Hint.ANSWER, "a cap above the level changes nothing")
 
 
-func test_clipboard_level() -> void:
+func test_dividers_then_key_ring() -> void:
 	var upgrades := Upgrades.new()
-	assert_false(upgrades.has_key_clipboard())
+	assert_false(upgrades.has_key_dividers())
 	upgrades.buy(KEYS)
-	assert_true(upgrades.has_key_clipboard())
+	assert_true(upgrades.has_key_dividers())
+	assert_false(upgrades.has_key_ring())
+	upgrades.buy(KEYS)
+	assert_true(upgrades.has_key_ring())
 
 
 func test_see_through_key_on_a_quiz_panel() -> void:

@@ -6,7 +6,6 @@
 [ext_resource type="Script" uid="uid://cruy4tedwxwdv" path="res://scripts/held_paper.gd" id="4_held"]
 [ext_resource type="Script" uid="uid://b553lbkhp4h0m" path="res://scripts/paper_panel.gd" id="5_panel"]
 [ext_resource type="Script" uid="uid://bjhwrg0bx1b6n" path="res://scripts/desk_drawer.gd" id="6_drawer"]
-[ext_resource type="Script" uid="uid://ccxodv1d6yjl1" path="res://scripts/key_sheet.gd" id="7_key"]
 [ext_resource type="Shader" uid="uid://1x8bvt35lurv" path="res://shaders/coffee_blur.gdshader" id="8_blur"]
 [ext_resource type="Script" uid="uid://d1hytatcenarm" path="res://scripts/menu_card.gd" id="9_menu"]
 [ext_resource type="Script" uid="uid://bbc4uawl3jyoj" path="res://scripts/sound_player.gd" id="10_sound"]
@@ -316,9 +315,8 @@ mesh = SubResource("mesh_drawer")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.26)
 mesh = SubResource("mesh_handle")
 
-[node name="Keys" type="MeshInstance3D" parent="Desk/Drawer" unique_id=1269946640]
+[node name="Keys" type="Node3D" parent="Desk/Drawer" unique_id=1269946640]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.052, 0)
-mesh = SubResource("mesh_key_paper")
 
 [node name="Stash" type="Node3D" parent="Desk/Drawer"]
 script = ExtResource("12_stash")
@@ -327,19 +325,6 @@ script = ExtResource("12_stash")
 
 [node name="Shape" type="CollisionShape3D" parent="Desk/Drawer/Target" unique_id=970536012]
 shape = SubResource("shape_drawer")
-
-[node name="KeySheet" type="Node3D" parent="Desk" unique_id=1285965639]
-transform = Transform3D(0.9887711, 0, 0.14943814, 0, 1, 0, -0.14943814, 0, 0.9887711, -0.05, 0.752, 0.16)
-script = ExtResource("7_key")
-
-[node name="Sheet" type="MeshInstance3D" parent="Desk/KeySheet" unique_id=1165910810]
-mesh = SubResource("mesh_key_paper")
-
-[node name="Text" type="Label3D" parent="Desk/KeySheet" unique_id=398735292]
-transform = Transform3D(1, 0, 0, 0, -3.6199901e-06, 1, 0, -1, -3.6199901e-06, 0, 0.002, 0)
-pixel_size = 0.0004
-modulate = Color(0.25, 0.1, 0.05, 1)
-outline_size = 0
 
 [node name="PenCup" type="Node3D" parent="Desk" unique_id=320749788]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 0.8, 0.2)

@@ -134,8 +134,12 @@ func has_auto_grade() -> bool:
 	return level(Category.STAMPS) >= Config.STAMP_AUTO_GRADE_LEVEL
 
 
-func has_key_clipboard() -> bool:
-	return level(Category.KEYS) >= Config.KEY_CLIPBOARD_LEVEL
+func has_key_dividers() -> bool:
+	return level(Category.KEYS) >= Config.KEY_DIVIDERS_LEVEL
+
+
+func has_key_ring() -> bool:
+	return level(Category.KEYS) >= Config.KEY_RING_LEVEL
 
 
 ## The help for spotting wrong answers on a test of this kind: Quick Maffs for math,
