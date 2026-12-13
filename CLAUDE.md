@@ -27,7 +27,7 @@ tests until the school year ends. Full design: `DESIGN.md` (read it before plann
 - Points: perfect test = full points, each wrong mark costs some, a wrong final grade costs a lot.
 - Math tests: no key, mental math (2+2 at first, harder later).
 - Multiple-choice quizzes: pull the key out of the drawer and compare.
-- Coffee meter drains; when low, grading is slower and the view blurs. Walk to the coffee machine to refill.
+- Coffee meter drains; when low, the pen line gets shaky, the eyelids droop and the view blurs (marking never pauses). Walk to the coffee machine to refill.
 - Pen ink: each mark uses ink; refill or swap the pen when empty.
 - Finite pile (≈500 tests, in config); grading the last one shows an ending stats screen.
 
