@@ -24,8 +24,8 @@ const INK_PER_GRADE: int = 1
 const PEN_INK_LOW_FRACTION: float = 0.2
 
 # --- Coffee ---
-## Coffee lost per second of play: a full mug lasts 1 / this seconds (4 minutes).
-const COFFEE_DRAIN_PER_SECOND: float = 1.0 / 240.0
+## Coffee lost per second of play: a full cup lasts 1 / this seconds (2 minutes).
+const COFFEE_DRAIN_PER_SECOND: float = 2.0 / 240.0
 ## At or below this level the teacher gets tired: blurry view, slower marking.
 const COFFEE_LOW_LEVEL: float = 0.3
 ## Wait after each mark or grade when the mug is completely empty (scales with tiredness).
