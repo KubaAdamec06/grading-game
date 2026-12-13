@@ -3,7 +3,9 @@ extends CenterContainer
 ## The paper held up close for marking. The teacher draws on it with the mouse: a check or a
 ## cross in the box by each answer, the letter grade in the grade box. After a short pause
 ## the drawing is read (StrokeRecognizer) and becomes the mark; what can't be read stays as
-## a smudge. Drawing uses ink as it goes. For quizzes, the answer key is shown beside it.
+## a smudge. Drawing uses ink as it goes. It looks like a real sheet: off-white and ruled,
+## slightly tilted, printed questions and handwritten answers, a pen-drawn grade circle and a
+## margin line for the marks. For quizzes, the answer key is the second sheet in hand.
 
 signal mark_chosen(index: int, mark: Question.Mark)
 signal grade_chosen(grade: int)
@@ -15,8 +17,20 @@ signal stamp_pressed(region: int)
 signal key_clicked
 
 const PAPER_COLOR := Color(0.97, 0.96, 0.91)
-const KEY_PAPER_COLOR := Color(0.98, 0.93, 0.6)
-const KEY_INK_COLOR := Color(0.3, 0.12, 0.05)
+const KEY_PAPER_COLOR := Color(0.94, 0.96, 1.0)
+const KEY_INK_COLOR := Color(0.1, 0.15, 0.35)
+## The answer key's printed header band.
+const KEY_HEADER_COLOR := Color(0.18, 0.33, 0.62)
+const KEY_HEADER_INK := Color(1.0, 1.0, 1.0)
+const KEY_HEADER_MARGIN: int = 10
+## The sheets in hand: tilted a little, with a soft shadow under them.
+const PAPER_TILT_DEG: float = -0.8
+const SHADOW_COLOR := Color(0.0, 0.0, 0.0, 0.35)
+const SHADOW_SIZE: int = 14
+const SHADOW_OFFSET := Vector2(6.0, 8.0)
+## The students' handwriting is a bit bigger than the print.
+const ANSWER_FONT_SIZE: int = 27
+const PROMPT_MIN_WIDTH: float = 210.0
 const SHEET_SPACING: int = 24
 const OUT_OF_INK_COLOR := Color(1.0, 0.35, 0.3)
 const NOTE_OUTLINE_SIZE: int = 6
@@ -30,21 +44,22 @@ const MARK_FONT_SIZE: int = 30
 ## A stamped mark or grade: big, bold-ish, inside its box (a hand-drawn one keeps its ink).
 const STAMP_FONT_SIZE: int = 40
 const STAMP_GRADE_COLOR := Color(0.15, 0.2, 0.55)
-const ANSWER_MIN_WIDTH: float = 300.0
+const ANSWER_MIN_WIDTH: float = 90.0
+## The grade's caption under its circle.
+const GRADE_CAPTION_FONT_SIZE: int = 16
 const MARK_MIN_WIDTH: float = 36.0
-## The boxes drawn in: one by each answer, a bigger one for the grade.
+## The areas that take the pen: a mark spot by each answer, the grade circle (bigger).
 const MARK_BOX_SIZE := Vector2(110.0, 46.0)
 const GRADE_BOX_SIZE := Vector2(110.0, 60.0)
-const BOX_BORDER_COLOR := Color(0.55, 0.55, 0.65)
-const BOX_BORDER_WIDTH: int = 2
 const SCALE_FONT_SIZE: int = 16
 const ROW_SPACING: int = 14
 ## Wrong answers pointed out by an upgrade (Quick Maffs, see-through key).
 const HINT_COLOR := Color(0.85, 0.2, 0.15)
 const HINT_ANSWER_COLOR := Color(0.15, 0.45, 0.2)
-const SHEET_CORNER_RADIUS: int = 4
+const SHEET_CORNER_RADIUS: int = 1
 ## Rows above the questions in the paper: title, name, grade box, grade scale.
-const FIRST_QUESTION_ROW: int = 4
+## Marks the empty Controls that are mark spots (see _spot_in).
+const MARK_SPOT_META: StringName = &"mark_spot"
 const FONT_COLOR: StringName = &"font_color"
 ## Room for "(right: 12)" on every row, so the buttons line up whether it shows or not.
 const HINT_ANSWER_MIN_WIDTH: float = 130.0
@@ -83,6 +98,8 @@ var shake: Callable
 var _out_of_ink: bool = false
 var _canvas: InkCanvas
 ## The test and the answer key, held as two sheets (see flip).
+## Holds the stack in the layout (a plain Control, so the stack keeps its tilt).
+var _holder: Control
 var _stack: Control
 var _paper_sheet: PanelContainer
 var _key_in_front: bool = false
@@ -98,7 +115,9 @@ var _pen: PenSprite
 var _paper: StudentTest
 ## The question rows and the grade row: where each mark is drawn.
 var _question_rows: Array[Control] = []
+## The test's header (the grade may be drawn anywhere on it) and the grade circle's column.
 var _grade_row: Control
+var _grade_column: Control
 ## The stroke being drawn, and the finished ones waiting to be read as one mark.
 var _stroke: InkStroke
 ## Where the hand guides the pen in the stroke being drawn (the line itself may wobble off it),
@@ -115,6 +134,10 @@ var _grade_label: Label
 var _rows: VBoxContainer
 var _key_card: PanelContainer
 var _key_label: Label
+var _key_header: Control
+var _ruled: RuledPaper
+## The handwritten answers, by question.
+var _answer_labels: Array[Label] = []
 var _ink_note: Label
 var _bribe_card: PanelContainer
 var _bribe_label: Label
@@ -144,22 +167,35 @@ func _ready() -> void:
 	_ink_note.visible = false
 	column.add_child(_ink_note)
 	# The two sheets in hand: positioned by hand (see _place_sheets), so they can slide.
+	_holder = Control.new()
+	_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_holder.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	sheets.add_child(_holder)
 	_stack = Control.new()
 	_stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_stack.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	sheets.add_child(_stack)
+	_holder.add_child(_stack)
 	_key_card = _make_sheet(KEY_PAPER_COLOR)
 	_stack.add_child(_key_card)
+	var key_column := VBoxContainer.new()
+	key_column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	key_column.add_theme_constant_override("separation", ROW_SPACING)
+	_key_card.add_child(key_column)
+	_key_header = _make_key_header()
+	key_column.add_child(_key_header)
 	_key_label = _make_label("", TEXT_FONT_SIZE)
 	_key_label.add_theme_color_override(FONT_COLOR, KEY_INK_COLOR)
 	_key_label.size_flags_vertical = Control.SIZE_SHRINK_BEGIN  # At the top of the sheet.
-	_key_card.add_child(_key_label)
+	key_column.add_child(_key_label)
 	var paper := _make_sheet(PAPER_COLOR)
 	_paper_sheet = paper
 	_stack.add_child(paper)
 	paper.resized.connect(_place_sheets)
 	paper.minimum_size_changed.connect(_place_sheets, CONNECT_DEFERRED)  # (New rows, fewer rows.)
 	_key_card.minimum_size_changed.connect(_place_sheets, CONNECT_DEFERRED)
+	_ruled = RuledPaper.new()
+	_ruled.bleed = PAPER_MARGIN
+	paper.add_child(_ruled)
+	paper.sort_children.connect(_ruled.queue_redraw)  # (The rules follow the rows.)
 	_rows = VBoxContainer.new()
 	_rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_rows.add_theme_constant_override("separation", ROW_SPACING)
@@ -200,6 +236,7 @@ func show_paper(paper: StudentTest, key_text: String = "",
 	_hint_answers.clear()
 	_key_card.visible = not key_text.is_empty()
 	_key_label.text = key_text
+	_key_header.visible = key_text != Strings.KEY_NONE_OUT  # (A note, not a printed key.)
 	if _flip_tween != null:
 		_flip_tween.kill()
 		_flip_tween = null
@@ -216,6 +253,7 @@ func show_paper(paper: StudentTest, key_text: String = "",
 	_mark_labels.clear()
 	_mark_stamps.clear()
 	_question_rows.clear()
+	_answer_labels.clear()
 	# Normally main has finished the last paper's drawing; anything left is just ink.
 	for stroke in _pending:
 		stroke.smudge = true
@@ -226,10 +264,8 @@ func show_paper(paper: StudentTest, key_text: String = "",
 	_canvas.current = null
 	_canvas.strokes = paper.strokes
 	_canvas.queue_redraw()
-	_rows.add_child(_make_label(paper.title, TITLE_FONT_SIZE))
-	_rows.add_child(_make_label(Strings.PAPER_NAME_FORMAT % paper.student_name, TEXT_FONT_SIZE))
-	_grade_row = _make_grade_row()
-	_rows.add_child(_grade_row)
+	var header := _make_header(paper)
+	_rows.add_child(header)
 	var scale := _make_label(TextFormat.grade_scale(paper.questions.size()), SCALE_FONT_SIZE)
 	_rows.add_child(scale)
 	var flashing: Array[Label] = []
@@ -239,6 +275,14 @@ func show_paper(paper: StudentTest, key_text: String = "",
 		_question_rows.append(row)
 	if not flashing.is_empty():
 		_flash(flashing)
+	var ruled: Array[Control] = [header]
+	ruled.append_array(_question_rows)
+	_ruled.ruled_rows = ruled
+	var spots: Array[Control] = []
+	for row in _question_rows:
+		spots.append(_spot_in(row))
+	_ruled.mark_spots = spots
+	_ruled.queue_redraw()
 	refresh(paper)
 
 
@@ -267,8 +311,7 @@ func refresh(paper: StudentTest) -> void:
 
 ## The colour of answer `index` (for tests).
 func answer_color(index: int) -> Color:
-	var row: HBoxContainer = _rows.get_child(index + FIRST_QUESTION_ROW)
-	return (row.get_child(0) as Label).get_theme_color(FONT_COLOR)
+	return _answer_labels[index].get_theme_color(FONT_COLOR)
 
 
 ## Shows what is taped inside the paper (empty `text` hides the note) and whether it was
@@ -386,6 +429,7 @@ func _set_leaf(amount: float) -> void:
 	_leaf_amount = amount
 	if amount >= 0.5:
 		_key_label.text = _leaf_text
+		_key_header.visible = _leaf_text != Strings.KEY_NONE_OUT
 	_place_sheets()
 
 
@@ -425,7 +469,11 @@ func _place_sheets() -> void:
 	var paper_size: Vector2 = _paper_sheet.size
 	_key_card.custom_minimum_size = paper_size
 	_key_card.size = _key_card.get_combined_minimum_size()
-	_stack.custom_minimum_size = paper_size + BACK_SHEET_OFFSET
+	_holder.custom_minimum_size = paper_size + BACK_SHEET_OFFSET
+	# Held a little askew (both sheets together; the pen and marks follow).
+	_stack.size = _holder.custom_minimum_size
+	_stack.pivot_offset = _stack.size * 0.5
+	_stack.rotation = deg_to_rad(PAPER_TILT_DEG)
 	var t: float = _flip_amount
 	var swing := Vector2(FLIP_SLIDE * sin(PI * t), 0.0)
 	_paper_sheet.position = Vector2.ZERO.lerp(BACK_SHEET_OFFSET, t) - swing
@@ -435,6 +483,7 @@ func _place_sheets() -> void:
 	var key_on_top: bool = t >= FLIP_SWAP_AT
 	_key_card.z_index = 1 if key_on_top else 0
 	_paper_sheet.self_modulate = Color.WHITE.lerp(BACK_SHEET_TINT, t)
+	_ruled.modulate = _paper_sheet.self_modulate
 	_key_card.modulate = BACK_SHEET_TINT.lerp(Color.WHITE, t)  # (Not the test: the pen is on it.)
 
 
@@ -460,30 +509,59 @@ func press(index: int, mark: Question.Mark) -> void:
 		mark_chosen.emit(index, mark)
 
 
-## "Grade: B" and the box the letter is drawn in.
-func _make_grade_row() -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_grade_label = _make_label("", TEXT_FONT_SIZE)
-	_grade_label.custom_minimum_size.x = ANSWER_MIN_WIDTH
-	row.add_child(_grade_label)
-	var grade_box := _make_box(GRADE_BOX_SIZE)
+## The top of the test: the printed title and "Name:" with the student's handwritten name on
+## the left, the pen-drawn grade circle in the corner.
+func _make_header(paper: StudentTest) -> HBoxContainer:
+	var header := HBoxContainer.new()
+	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var titles := VBoxContainer.new()
+	titles.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var title := _make_label(paper.title, TITLE_FONT_SIZE)
+	title.add_theme_font_override("font", PaperFonts.title())
+	titles.add_child(title)
+	var name_line := HBoxContainer.new()
+	name_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	name_line.add_child(_make_label(Strings.PAPER_NAME_LABEL, TEXT_FONT_SIZE))
+	name_line.add_child(_handwritten(paper.student_name))
+	titles.add_child(name_line)
+	header.add_child(titles)
+	_grade_column = _make_grade_column()
+	header.add_child(_grade_column)
+	_grade_row = header
+	return header
+
+
+## The grade circle (the grade is drawn or stamped in it) with a small printed caption.
+func _make_grade_column() -> VBoxContainer:
+	var column := VBoxContainer.new()
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var spot := GradeSpot.new()
+	spot.custom_minimum_size = GRADE_BOX_SIZE
 	var stamps: Array[Label] = []
-	grade_box.add_child(_make_stamp(stamps))
+	spot.add_child(_make_stamp(stamps))
 	_grade_stamp = stamps[0]
 	_grade_stamp.add_theme_color_override(FONT_COLOR, STAMP_GRADE_COLOR)
-	row.add_child(grade_box)
-	return row
+	column.add_child(spot)
+	_grade_label = _make_label("", GRADE_CAPTION_FONT_SIZE)
+	_grade_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(_grade_label)
+	return column
 
 
-## One question's row: the answer, any upgrade hint, the mark box.
+## One question's row: the printed question, the student's handwritten answer, any upgrade
+## hint, then the mark spot in the right margin.
 func _make_row(question: Question, index: int, hint: Upgrades.Hint,
 		flashing: Array[Label]) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var answer := _make_label(TextFormat.answer_line(question, index), TEXT_FONT_SIZE)
+	var prompt := _make_label(TextFormat.prompt_line(question, index), TEXT_FONT_SIZE)
+	prompt.custom_minimum_size.x = PROMPT_MIN_WIDTH
+	row.add_child(prompt)
+	var answer := _handwritten(question.student_answer)
 	answer.custom_minimum_size.x = ANSWER_MIN_WIDTH
 	row.add_child(answer)
+	_answer_labels.append(answer)
 	var hinted: bool = TextFormat.shows_hint(question, hint)
 	var right_answer: String = TextFormat.hint_answer_text(question, hint)
 	_hinted.append(hinted)
@@ -497,9 +575,9 @@ func _make_row(question: Question, index: int, hint: Upgrades.Hint,
 		shown.custom_minimum_size.x = HINT_ANSWER_MIN_WIDTH
 		shown.add_theme_color_override(FONT_COLOR, HINT_ANSWER_COLOR)
 		row.add_child(shown)
-	var box := _make_box(MARK_BOX_SIZE)
-	box.add_child(_make_stamp(_mark_stamps))
-	row.add_child(box)
+	var spot := _make_spot(MARK_BOX_SIZE)
+	spot.add_child(_make_stamp(_mark_stamps))
+	row.add_child(spot)
 	var mark_label := _make_label("", MARK_FONT_SIZE)
 	mark_label.custom_minimum_size.x = MARK_MIN_WIDTH
 	mark_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -508,6 +586,7 @@ func _make_row(question: Question, index: int, hint: Upgrades.Hint,
 	return row
 
 
+## A sheet of paper with a soft shadow under it.
 func _make_sheet(color: Color) -> PanelContainer:
 	var sheet := PanelContainer.new()
 	sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -515,8 +594,34 @@ func _make_sheet(color: Color) -> PanelContainer:
 	style.bg_color = color
 	style.set_content_margin_all(PAPER_MARGIN)
 	style.set_corner_radius_all(SHEET_CORNER_RADIUS)
+	style.shadow_color = SHADOW_COLOR
+	style.shadow_size = SHADOW_SIZE
+	style.shadow_offset = SHADOW_OFFSET
 	sheet.add_theme_stylebox_override("panel", style)
 	return sheet
+
+
+## The answer key's printed header band: "ANSWER KEY" in white on colour.
+func _make_key_header() -> PanelContainer:
+	var band := PanelContainer.new()
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := StyleBoxFlat.new()
+	style.bg_color = KEY_HEADER_COLOR
+	style.set_content_margin_all(KEY_HEADER_MARGIN)
+	band.add_theme_stylebox_override("panel", style)
+	var label := _make_label(Strings.KEY_SHEET_HEADER, TITLE_FONT_SIZE)
+	label.add_theme_font_override("font", PaperFonts.title())
+	label.add_theme_color_override(FONT_COLOR, KEY_HEADER_INK)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	band.add_child(label)
+	return band
+
+
+## Words written by the student, in handwriting.
+func _handwritten(text: String) -> Label:
+	var label := _make_label(text, ANSWER_FONT_SIZE)
+	label.add_theme_font_override("font", PaperFonts.handwriting())
+	return label
 
 
 func _make_label(text: String, font_size: int) -> Label:
@@ -554,17 +659,14 @@ func is_stamped(region: int) -> bool:
 	return region >= 0 and region < _mark_stamps.size() and _mark_stamps[region].visible
 
 
-## An empty box with a thin border, to draw a mark in.
-func _make_box(box_size: Vector2) -> Panel:
-	var box := Panel.new()
-	box.custom_minimum_size = box_size
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color.TRANSPARENT
-	style.border_color = BOX_BORDER_COLOR
-	style.set_border_width_all(BOX_BORDER_WIDTH)
-	box.add_theme_stylebox_override("panel", style)
-	return box
+## An empty spot to draw a mark in: nothing printed (the margin line runs beside it), just
+## the area that takes the pen.
+func _make_spot(spot_size: Vector2) -> Control:
+	var spot := Control.new()
+	spot.custom_minimum_size = spot_size
+	spot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	spot.set_meta(MARK_SPOT_META, true)
+	return spot
 
 
 # --- Drawing ---
@@ -799,24 +901,32 @@ func mark_box_rect(index: int) -> Rect2:
 
 
 func grade_box_rect() -> Rect2:
-	return _box_rect(_grade_row) if _grade_row != null else Rect2()
+	return _box_rect(_grade_column) if _grade_column != null else Rect2()
 
 
 func is_waiting_to_read() -> bool:
 	return not _pending.is_empty()
 
 
-func _box_rect(row: Control) -> Rect2:
+## The mark spot (or grade circle) in `row`, or null.
+func _spot_in(row: Control) -> Control:
 	for child in row.get_children():
-		if child is Panel:
-			return _to_canvas((child as Control).get_global_rect())
-	return Rect2()
+		if child is GradeSpot or (child as Node).has_meta(MARK_SPOT_META):
+			return child
+	return null
+
+
+func _box_rect(row: Control) -> Rect2:
+	var spot: Control = _spot_in(row)
+	return _on_canvas(spot) if spot != null else Rect2()
 
 
 ## A row's area on the canvas, reaching halfway into the gaps around it.
 func _row_rect(row: Control) -> Rect2:
-	return _to_canvas(row.get_global_rect()).grow_individual(0.0, ROW_SPACING * 0.5, 0.0, ROW_SPACING * 0.5)
+	return _on_canvas(row).grow_individual(0.0, ROW_SPACING * 0.5, 0.0, ROW_SPACING * 0.5)
 
 
-func _to_canvas(rect: Rect2) -> Rect2:
-	return _canvas.get_global_transform().affine_inverse() * rect
+## `control`'s rectangle in canvas coordinates (both lie on the same tilted sheet).
+func _on_canvas(control: Control) -> Rect2:
+	return _canvas.get_global_transform().affine_inverse() * control.get_global_transform() \
+		* Rect2(Vector2.ZERO, control.size)

@@ -45,8 +45,8 @@ const HINT_WALK: String = "WASD: walk  ·  Space (next to your chair): sit down"
 const HINT_SIT: String = "Space: sit back down"
 const HINT_SIT_TO_GRADE: String = "Space: sit down to grade the test"
 const HINT_WALK_TO_GRADE: String = "Tests are graded at your desk: walk back to your chair (WASD)"
-const HINT_MARKING: String = "Draw a check or a cross by each answer, then the letter grade in its box  ·  Right-click or Esc: lower the test"
-const HINT_MARKING_STAMPS: String = "Click a box to stamp it (again to flip), or draw by hand  ·  Right-click or Esc: lower the test"
+const HINT_MARKING: String = "Draw a check or a cross in the margin by each answer, then the grade in the circle  ·  Right-click or Esc: lower the test"
+const HINT_MARKING_STAMPS: String = "Click a mark spot or the grade circle to stamp it (again to flip), or draw by hand  ·  Right-click or Esc: lower the test"
 ## Added to the marking hint for a quiz, the first few times.
 const HINT_FLIP_TO_KEY: String = "Tab or mouse wheel: flip to the answer key"
 ## While the answer key is in front.
@@ -62,7 +62,7 @@ const MARK_CROSS: String = "X"
 ## Written on top of the paper: grade out of the number of questions.
 const PAPER_GRADE_FORMAT: String = "Grade: %s"
 const GRADE_LETTERS: PackedStringArray = ["A", "B", "C", "D", "F"]
-## The grade scale under the grade box: "A = 5 right  ·  B = 4  ·  ...".
+## The grade scale under the test's header: "A = 5 right  ·  B = 4  ·  ...".
 const GRADE_SCALE_FIRST_FORMAT: String = "%s = %s right"
 const GRADE_SCALE_FORMAT: String = "%s = %s"
 const GRADE_SCALE_SEPARATOR: String = "  ·  "
@@ -136,7 +136,7 @@ const STAMP_UPGRADE_NAMES: PackedStringArray = [
 ]
 const STAMP_UPGRADE_DESCRIPTIONS: PackedStringArray = [
 	"Click an answer's box to stamp a check, click again for a cross. No ink, no drawing",
-	"Click the grade box to stamp the grade your marks add up to. No ink",
+	"Click the grade circle to stamp the grade your marks add up to. No ink",
 	"The grade stamps itself once every answer is marked (a wrong mark means a wrong grade too)",
 ]
 const KEY_UPGRADE_NAMES: PackedStringArray = ["Labelled dividers", "Key ring", "See-through key"]
@@ -280,7 +280,12 @@ const RESULT_WRONG_GRADE: String = "wrong grade"
 const RESULT_SEPARATOR: String = "  ·  "
 
 # --- Paper layout ---
-const PAPER_NAME_FORMAT: String = "Name: %s"
+const PAPER_NAME_LABEL: String = "Name: "
+const PAPER_NAME_FORMAT: String = PAPER_NAME_LABEL + "%s"
+## The questions as printed on the test, without the student's answer.
+const PAPER_PROMPT_FORMAT: String = "%d.   %s"
+## The printed header of an answer key sheet.
+const KEY_SHEET_HEADER: String = "ANSWER KEY"
 ## One answer line: question number, prompt, student's answer.
 const PAPER_LINE_FORMAT: String = "%d.   %s   %s"
 ## Between an answer and the teacher's mark.

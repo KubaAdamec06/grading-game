@@ -66,7 +66,7 @@ Accurate grading earns points: a perfect test pays in full, each wrong mark cost
 | Category | Upgrade path |
 | --- | --- |
 | Coffee | Slower drain, bigger mug (2 cups), thermos (4 cups), coffee machine on the desk (no more getting up) |
-| Stamps | Check and cross stamps (one click in an answer's box stamps a check, another click flips it to a cross; no ink), grade stamp (one click in the grade box stamps the grade the marks add up to), auto-stamp (the grade stamps itself). Drawing by hand always still works |
+| Stamps | Check and cross stamps (one click in an answer's mark spot stamps a check, another click flips it to a cross; no ink), grade stamp (one click in the grade circle stamps the grade the marks add up to), auto-stamp (the grade stamps itself). Drawing by hand always still works |
 | Keys | Labelled dividers (the drawer is sorted: the right key lights up and is taken at once), key ring (keys left away from the desk snap back to the drawer, never lost; the desk stack and the graded pile keep theirs), see-through key (shows which answers don't match). ("Mostly A" answers: maybe later) |
 | Pens | More ink, a smooth nib (a steady line even when tired), pen holder with spares within reach |
 | Quick Maffs | Hint flashes on wrong answers, faint highlight on wrong answers, instant result at a glance |

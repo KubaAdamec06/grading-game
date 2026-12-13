@@ -18,6 +18,11 @@ static func answer_line(question: Question, index: int) -> String:
 	return Strings.PAPER_LINE_FORMAT % [index + 1, question.prompt, question.student_answer]
 
 
+## The printed part of an answer line: the number and the question ("3.   7 + 5 =").
+static func prompt_line(question: Question, index: int) -> String:
+	return Strings.PAPER_PROMPT_FORMAT % [index + 1, question.prompt]
+
+
 ## One answer line with the mark after it, if there is one.
 static func question_line(question: Question, index: int) -> String:
 	var line: String = answer_line(question, index)
