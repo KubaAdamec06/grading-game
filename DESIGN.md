@@ -56,7 +56,7 @@ Each test has about 5 questions with the student's handwritten answers.
 
 Two small needs pull the player away from grading now and then.
 
-- **Coffee:** a meter drains over time. When low, grading gets slower and the view gets blurry. The player walks to the coffee machine in the cabinet to refill (leaving the class unwatched), or does it between lessons.
+- **Coffee:** a meter drains over time. When low, grading gets slower, the view blurs and the teacher starts nodding off. Coffee is drunk at the desk from the mug; an empty mug is carried to the coffee machine in the cabinet to be filled (leaving the class unwatched), or filled between lessons. Tests are graded only sitting at the desk.
 - **Pen ink:** drawing uses ink by the length of line drawn; a stroke stops where the pen runs dry. When the pen runs dry, the player refills it or grabs a new one.
 
 ## Points and upgrades
@@ -65,7 +65,7 @@ Accurate grading earns points: a perfect test pays in full, each wrong mark cost
 
 | Category | Upgrade path |
 | --- | --- |
-| Coffee | Slower drain, bigger mug, thermos, coffee machine on the desk (no more getting up) |
+| Coffee | Slower drain, bigger mug (2 cups), thermos (4 cups), coffee machine on the desk (no more getting up) |
 | Stamps | Check and cross stamps (faster, no ink), grade stamp, auto-stamp for the most common grade |
 | Keys | Simpler key layout, mostly-A answers, see-through overlay key |
 | Pens | More ink, faster writing, pen holder with spares within reach |

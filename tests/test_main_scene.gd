@@ -311,6 +311,7 @@ func test_coffee_machine_is_clickable_and_refills() -> void:
 	var player: Teacher = main.get_node("Player")
 	var camera: Camera3D = main.get_node("Player/Camera")
 	var machine: Node3D = main.get_node("Room/CoffeeCorner/Target")
+	main.start_game()
 	var desk: DeskState = main.desk_state()
 	main.toggle_standing()
 	player.global_position = machine.global_position + Vector3(-1.0, 0, 0)
@@ -319,9 +320,15 @@ func test_coffee_machine_is_clickable_and_refills() -> void:
 	camera.look_at(machine.global_position)
 	await wait_physics_frames(2)
 	assert_eq(main.get("_looked_at"), DeskState.Target.COFFEE_MACHINE)
-	desk.coffee.level = 0.1
-	assert_eq(main.interact(DeskState.Target.COFFEE_MACHINE), DeskState.Action.REFILL_COFFEE)
-	assert_true(desk.coffee.is_full())
+	desk.mug_cups = 0
+	main.start_game()  # (Headless play pauses itself after a wait.)
+	assert_eq(main.interact(DeskState.Target.MUG), DeskState.Action.TAKE_MUG)
+	assert_true(main.get(&"_held_mug").visible, "the mug in hand")
+	assert_false(main.get_node("Desk/Mug").visible)
+	assert_eq(main.interact(DeskState.Target.COFFEE_MACHINE), DeskState.Action.FILL_MUG)
+	assert_eq(desk.mug_cups, desk.mug_capacity())
+	var label: Label = main.get_node("HUD/Root/CoffeeLabel")
+	assert_eq(label.text, Strings.COFFEE_MUG_FORMAT % [desk.mug_cups, desk.mug_capacity()], "cups shown")
 
 
 func test_desk_body_does_not_block_clicking_the_drawer() -> void:

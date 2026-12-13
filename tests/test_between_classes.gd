@@ -45,8 +45,8 @@ func test_carry_the_stacks_to_the_next_room() -> void:
 	assert_false(desk.drawer_open, "closed before leaving")
 	for target in DeskState.DESK_TARGETS:
 		assert_eq(desk.action_for(target), DeskState.Action.CARRYING)
-	assert_eq(desk.action_for(DeskState.Target.COFFEE_MACHINE), DeskState.Action.REFILL_COFFEE
-		if not desk.coffee.is_full() else DeskState.Action.COFFEE_FULL, "coffee on the way")
+	assert_eq(desk.action_for(DeskState.Target.COFFEE_MACHINE), DeskState.Action.NEED_MUG,
+		"the mug stays on the desk (it moves with it)")
 	assert_eq(desk.action_for(DeskState.Target.OTHER_DESK), DeskState.Action.WRONG_ROOM)
 	assert_eq(desk.interact(DeskState.Target.OTHER_DESK), DeskState.Action.NONE)
 	assert_eq(desk.interact(DeskState.Target.NEXT_DESK), DeskState.Action.PUT_DOWN_STACKS)

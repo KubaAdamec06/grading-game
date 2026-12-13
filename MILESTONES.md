@@ -49,5 +49,8 @@ Each milestone is small, tested, reviewed and committed on its own (see CLAUDE.m
 22. **Falling asleep** — when the coffee runs low the eyelids droop, hang, and pop open as the
     teacher jerks awake; the lower the coffee, the lower they sink.
 23. **The pen on the paper** — a red pen follows the mouse over the paper, writes on the line and
-    . **Graded at the desk** — tests are marked only sitting at the desk; standing with one, the
+    lifts between strokes; its barrel shows the ink left.
+24. **Graded at the desk** — tests are marked only sitting at the desk; standing with one, the
     hint says to sit down.
+25. **The mug and the thermos** — coffee is drunk at the desk from the mug; an empty mug is carried
+    to the cabinet's coffee machine and back; upgrades: better beans, bigger mug, thermos, desk machine.

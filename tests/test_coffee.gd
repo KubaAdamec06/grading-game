@@ -114,15 +114,45 @@ func test_refused_mark_starts_no_wait() -> void:
 	assert_false(desk.is_writing())
 
 
-func test_coffee_machine_refills() -> void:
+func test_drink_from_the_mug_then_fill_it_at_the_machine() -> void:
 	var desk := DeskState.new(4, 20)
-	assert_eq(desk.action_for(DeskState.Target.COFFEE_MACHINE), DeskState.Action.COFFEE_FULL)
+	assert_eq(desk.mug_cups, Config.MUG_CUPS[0], "the year starts with a full mug")
+	assert_eq(desk.action_for(DeskState.Target.COFFEE_MACHINE), DeskState.Action.NEED_MUG)
 	assert_eq(desk.interact(DeskState.Target.COFFEE_MACHINE), DeskState.Action.NONE)
 	desk.tick(30.0, false)
-	assert_eq(desk.action_for(DeskState.Target.COFFEE_MACHINE), DeskState.Action.REFILL_COFFEE)
-	assert_eq(desk.interact(DeskState.Target.COFFEE_MACHINE), DeskState.Action.REFILL_COFFEE)
+	assert_eq(desk.action_for(DeskState.Target.MUG), DeskState.Action.DRINK)
+	assert_eq(desk.interact(DeskState.Target.MUG), DeskState.Action.DRINK)
 	assert_true(desk.coffee.is_full())
 	assert_eq(desk.cups_drunk, 1)
+	assert_eq(desk.mug_cups, Config.MUG_CUPS[0] - 1)
+	desk.mug_cups = 0  # (Drunk the rest.)
+	desk.tick(30.0, false)
+	assert_eq(desk.action_for(DeskState.Target.MUG), DeskState.Action.TAKE_MUG, "empty: off to the machine")
+	assert_eq(desk.interact(DeskState.Target.MUG), DeskState.Action.TAKE_MUG)
+	assert_true(desk.is_mug_in_hand())
+	assert_eq(desk.action_for(DeskState.Target.MUG), DeskState.Action.PUT_DOWN_MUG)
+	assert_eq(desk.interact(DeskState.Target.COFFEE_MACHINE), DeskState.Action.FILL_MUG)
+	assert_eq(desk.mug_cups, desk.mug_capacity())
+	assert_eq(desk.action_for(DeskState.Target.COFFEE_MACHINE), DeskState.Action.MUG_FULL)
+	assert_false(desk.coffee.is_full(), "filling isn't drinking")
+	assert_eq(desk.interact(DeskState.Target.MUG), DeskState.Action.PUT_DOWN_MUG)
+	assert_false(desk.is_mug_in_hand())
+	assert_eq(desk.interact(DeskState.Target.MUG), DeskState.Action.DRINK, "back at the desk")
+	assert_eq(desk.cups_drunk, 2)
+
+
+func test_a_full_teacher_can_still_take_the_mug() -> void:
+	var desk := DeskState.new(4, 20)
+	assert_true(desk.coffee.is_full())
+	assert_eq(desk.action_for(DeskState.Target.MUG), DeskState.Action.TAKE_MUG, "not thirsty: take it")
+
+
+func test_mug_text() -> void:
+	for action in [DeskState.Action.TAKE_MUG, DeskState.Action.PUT_DOWN_MUG, DeskState.Action.DRINK,
+			DeskState.Action.FILL_MUG, DeskState.Action.MUG_FULL, DeskState.Action.NEED_MUG]:
+		assert_ne(TextFormat.hint_for(action, true), Strings.HINT_LOOK, "a hint for action %d" % action)
+	assert_eq(SoundSynth.sound_for_action(DeskState.Action.DRINK), SoundSynth.Sound.COFFEE)
+	assert_eq(SoundSynth.sound_for_action(DeskState.Action.FILL_MUG), SoundSynth.Sound.COFFEE)
 
 
 # --- Walking ---
@@ -186,3 +216,28 @@ func test_tired_teacher_waits_after_writing_a_grade() -> void:
 	assert_true(desk.write_grade(1))
 	assert_true(desk.is_writing())
 	assert_false(desk.mark(0, Question.Mark.CHECK))
+
+
+func test_the_coffee_hint_says_where_to_get_coffee() -> void:
+	var desk := DeskState.new(4, 20)
+	assert_eq(TextFormat.coffee_low_hint(desk), Strings.HINT_COFFEE_LOW, "drink from the mug")
+	desk.mug_cups = 0
+	assert_eq(TextFormat.coffee_low_hint(desk), Strings.HINT_COFFEE_LOW_EMPTY)
+	desk.interact(DeskState.Target.MUG)
+	assert_eq(TextFormat.coffee_low_hint(desk), Strings.HINT_COFFEE_LOW_FILL)
+	desk.points = 100000
+	for i in Config.COFFEE_DESK_MACHINE_LEVEL:
+		desk.buy_upgrade(Upgrades.Category.COFFEE)
+	assert_eq(TextFormat.coffee_low_hint(desk), Strings.HINT_COFFEE_LOW_DESK_MACHINE)
+	assert_eq(TextFormat.hint_for(DeskState.Action.NONE, true, false, false, false, true, false, false,
+		false, false, "", false, Strings.HINT_COFFEE_LOW_EMPTY), Strings.HINT_COFFEE_LOW_EMPTY)
+
+
+func test_the_mug_goes_along_with_the_stacks() -> void:
+	var desk := DeskState.new(4, 20)
+	desk.mug_cups = 0
+	desk.interact(DeskState.Target.MUG)
+	desk.carrying = true
+	assert_eq(desk.action_for(DeskState.Target.MUG), DeskState.Action.CARRYING)
+	assert_eq(desk.interact(DeskState.Target.COFFEE_MACHINE), DeskState.Action.FILL_MUG, "fill it on the way")
+	assert_true(desk.is_mug_in_hand())

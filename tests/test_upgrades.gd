@@ -30,6 +30,7 @@ func test_every_tier_has_a_price_a_name_and_effects() -> void:
 			last = price
 	assert_eq(Strings.UPGRADE_CATEGORY_NAMES.size(), Upgrades.Category.size())
 	assert_eq(Config.COFFEE_DRAIN_MULTIPLIERS.size(), Config.COFFEE_UPGRADE_PRICES.size() + 1)
+	assert_eq(Config.MUG_CUPS.size(), Config.COFFEE_UPGRADE_PRICES.size() + 1)
 	assert_eq(Config.PEN_INK_CAPACITIES.size(), Config.PEN_UPGRADE_PRICES.size() + 1)
 	assert_eq(Config.PEN_WRITE_DELAY_MULTIPLIERS.size(), Config.PEN_UPGRADE_PRICES.size() + 1)
 
@@ -116,7 +117,7 @@ func test_coffee_upgrades_slow_the_drain() -> void:
 func test_desk_coffee_machine_refills_from_the_mug() -> void:
 	var desk := _rich_desk()
 	desk.coffee.level = 0.2
-	assert_eq(desk.action_for(DeskState.Target.MUG), DeskState.Action.NONE, "just a mug at first")
+	assert_eq(desk.action_for(DeskState.Target.MUG), DeskState.Action.DRINK, "just a mug at first")
 	_buy_up_to(desk, COFFEE, Config.COFFEE_DESK_MACHINE_LEVEL)
 	assert_eq(desk.interact(DeskState.Target.MUG), DeskState.Action.REFILL_COFFEE)
 	assert_true(desk.coffee.is_full())
@@ -253,3 +254,36 @@ func test_a_refused_mark_does_not_waste_a_spare_pen() -> void:
 	assert_false(desk.write_grade(-1), "impossible grade")
 	assert_eq(desk.pens_used, pens)
 	assert_eq(desk.pen.ink, 0, "the dry pen is still in hand")
+
+
+func test_bigger_mug_and_thermos_hold_more() -> void:
+	var desk := _rich_desk()
+	assert_eq(desk.mug_capacity(), Config.MUG_CUPS[0])
+	assert_false(desk.has_thermos())
+	_buy_up_to(desk, COFFEE, Config.COFFEE_THERMOS_LEVEL)
+	assert_true(desk.has_thermos())
+	assert_eq(desk.mug_capacity(), Config.MUG_CUPS[Config.COFFEE_THERMOS_LEVEL])
+	assert_gt(desk.mug_capacity(), Config.MUG_CUPS[1], "a thermos holds more than a mug")
+	assert_eq(desk.mug_cups, desk.mug_capacity(), "the new thermos comes full")
+	for cup in desk.mug_capacity():
+		desk.coffee.level = 0.1
+		assert_eq(desk.interact(DeskState.Target.MUG), DeskState.Action.DRINK, "cup %d" % cup)
+	desk.coffee.level = 0.1
+	assert_eq(desk.action_for(DeskState.Target.MUG), DeskState.Action.TAKE_MUG, "thermos empty")
+
+
+func test_the_desk_machine_keeps_the_mug_on_the_desk() -> void:
+	var desk := _rich_desk()
+	desk.interact(DeskState.Target.MUG)
+	assert_true(desk.is_mug_in_hand())
+	_buy_up_to(desk, COFFEE, Config.COFFEE_DESK_MACHINE_LEVEL)
+	assert_false(desk.is_mug_in_hand(), "back on the desk, under the machine")
+	desk.coffee.level = 0.1
+	assert_eq(desk.action_for(DeskState.Target.COFFEE_MACHINE), DeskState.Action.REFILL_COFFEE)
+
+
+func test_a_new_mug_comes_full() -> void:
+	var desk := _rich_desk()
+	desk.mug_cups = 0
+	_buy_up_to(desk, COFFEE, Config.COFFEE_THERMOS_LEVEL)
+	assert_eq(desk.mug_cups, desk.mug_capacity())

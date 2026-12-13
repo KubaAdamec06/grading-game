@@ -23,7 +23,16 @@ const HINT_PEN_FULL: String = "Your pen is still full of ink"
 const HINT_OUT_OF_INK: String = "Your pen is out of ink! Take a fresh one from the cup"
 const HINT_REFILL_COFFEE: String = "Click: refill your coffee"
 const HINT_COFFEE_FULL: String = "Your mug is already full"
-const HINT_COFFEE_LOW: String = "You need coffee! Space: stand up, then walk to the coffee machine"
+const HINT_COFFEE_LOW: String = "You need coffee! Click your mug to drink"
+const HINT_COFFEE_LOW_EMPTY: String = "You need coffee, but your mug is empty: fill it at the coffee machine in your cabinet"
+const HINT_COFFEE_LOW_FILL: String = "You need coffee! Fill your mug at the coffee machine in your cabinet"
+const HINT_COFFEE_LOW_DESK_MACHINE: String = "You need coffee! Click the mug under your desk coffee machine"
+const HINT_TAKE_MUG: String = "Click: take your mug (fill it at the coffee machine in your cabinet)"
+const HINT_PUT_DOWN_MUG: String = "Click: put your mug down"
+const HINT_DRINK: String = "Click: drink a cup of coffee"
+const HINT_FILL_MUG: String = "Click: fill your mug"
+const HINT_MUG_FULL: String = "Your mug is full: drink it at your desk"
+const HINT_NEED_MUG: String = "Bring your mug from your desk to fill it"
 const HINT_WALK: String = "WASD: walk  ·  Space (next to your chair): sit down"
 const HINT_SIT: String = "Space: sit back down"
 const HINT_SIT_TO_GRADE: String = "Space: sit down to grade the test"
@@ -60,6 +69,8 @@ const TIRED_PEN_NOTE: String = "Your tired hand is slow... (coffee helps)"
 
 # --- Coffee ---
 const COFFEE_LABEL: String = "Coffee"
+## The coffee bar's label while there is a mug to fill: "Coffee (mug 1 / 2)".
+const COFFEE_MUG_FORMAT: String = "Coffee (mug %d / %d)"
 const COFFEE_MACHINE_SIGN: String = "COFFEE"
 
 # --- Menus ---
@@ -97,8 +108,8 @@ const COFFEE_UPGRADE_NAMES: PackedStringArray = [
 ]
 const COFFEE_UPGRADE_DESCRIPTIONS: PackedStringArray = [
 	"Coffee lasts longer",
-	"Coffee lasts even longer",
-	"Coffee stays good for ages",
+	"A bigger mug: three cups",
+	"A thermos: five cups per trip to the machine",
 	"Click the mug on your desk to refill. No more walking",
 ]
 const PEN_UPGRADE_NAMES: PackedStringArray = ["Fat cartridge", "Smooth nib", "Pen holder"]

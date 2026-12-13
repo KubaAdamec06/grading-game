@@ -61,7 +61,7 @@ static func sound_for_action(action: DeskState.Action) -> Sound:
 			return Sound.DRAWER
 		DeskState.Action.NEW_PEN:
 			return Sound.PEN_CLICK
-		DeskState.Action.REFILL_COFFEE:
+		DeskState.Action.REFILL_COFFEE, DeskState.Action.DRINK, DeskState.Action.FILL_MUG:
 			return Sound.COFFEE
 	return Sound.NONE
 

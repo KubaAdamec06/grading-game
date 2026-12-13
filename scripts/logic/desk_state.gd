@@ -13,6 +13,7 @@ enum Action {
 	OPEN_DRAWER, TAKE_KEY, CLOSE_DRAWER, NEW_PEN, PEN_FULL, REFILL_COFFEE, COFFEE_FULL,
 	PICK_UP_ADVANCED, WATCH_STUDENT,
 	PICK_UP_STACKS, PUT_DOWN_STACKS, CARRYING, WRONG_ROOM, OPEN_SHOP,
+	TAKE_MUG, PUT_DOWN_MUG, DRINK, FILL_MUG, MUG_FULL, NEED_MUG,
 }
 
 ## Things on the teacher's desk (out of reach while carrying the stacks).
@@ -43,8 +44,12 @@ var pen := InkPen.new()
 var pens_used: int = 0
 ## How awake the teacher is.
 var coffee := CoffeeMeter.new()
-## Mugs refilled at the machine (for the end-of-year stats).
+## Cups of coffee drunk (for the end-of-year stats).
 var cups_drunk: int = 0
+## Cups of coffee left in the mug (or thermos) on the desk.
+var mug_cups: int = Config.MUG_CUPS[0]
+## True while the teacher carries the mug (to the coffee machine and back).
+var _mug_in_hand: bool = false
 ## Seconds until the teacher can write the next mark or grade (longer when tired).
 var write_cooldown: float = 0.0
 ## Ink already taken from the pen but not drawn yet (ink is taken in whole units).
@@ -125,11 +130,18 @@ func action_for(target: Target) -> Action:
 		Target.PEN_CUP:
 			return Action.PEN_FULL if pen.is_full() else Action.NEW_PEN
 		Target.COFFEE_MACHINE:
-			return Action.COFFEE_FULL if coffee.is_full() else Action.REFILL_COFFEE
+			if upgrades.has_desk_coffee_machine():
+				return Action.COFFEE_FULL if coffee.is_full() else Action.REFILL_COFFEE
+			if not is_mug_in_hand():
+				return Action.NEED_MUG
+			return Action.MUG_FULL if mug_cups >= mug_capacity() else Action.FILL_MUG
 		Target.MUG:
-			if not upgrades.has_desk_coffee_machine():
-				return Action.NONE
-			return Action.COFFEE_FULL if coffee.is_full() else Action.REFILL_COFFEE
+			if upgrades.has_desk_coffee_machine():
+				return Action.COFFEE_FULL if coffee.is_full() else Action.REFILL_COFFEE
+			if is_mug_in_hand():
+				return Action.PUT_DOWN_MUG
+			# Drink while there is coffee (and room for it); else off to the machine with it.
+			return Action.DRINK if mug_cups > 0 and not coffee.is_full() else Action.TAKE_MUG
 		Target.ADVANCED_PILE:
 			if colleague.stack_remaining <= 0:
 				return Action.NONE
@@ -402,7 +414,24 @@ func buy_upgrade(category: Upgrades.Category) -> bool:
 	if category == Upgrades.Category.PENS and pen.capacity < upgrades.pen_capacity():
 		# The new cartridge comes full: a free bigger pen.
 		pen = InkPen.new(upgrades.pen_capacity())
+	if category == Upgrades.Category.COFFEE:
+		mug_cups = mug_capacity()  # A new mug (or thermos) comes full.
 	return true
+
+
+## Cups the mug (or thermos) holds at the current coffee upgrade.
+func mug_capacity() -> int:
+	return Config.MUG_CUPS[upgrades.level(Upgrades.Category.COFFEE)]
+
+
+## Whether the teacher is carrying the mug. (With the desk coffee machine it stays on the desk.)
+func is_mug_in_hand() -> bool:
+	return _mug_in_hand and not upgrades.has_desk_coffee_machine()
+
+
+## Whether the mug is a thermos by now.
+func has_thermos() -> bool:
+	return upgrades.level(Upgrades.Category.COFFEE) >= Config.COFFEE_THERMOS_LEVEL
 
 
 ## True if `cost` ink can be paid: by this pen, or by a spare from the pen holder.
@@ -495,4 +524,18 @@ func interact(target: Target) -> Action:
 			coffee.refill()
 			cups_drunk += 1
 			return Action.REFILL_COFFEE
+		Action.TAKE_MUG:
+			_mug_in_hand = true
+			return Action.TAKE_MUG
+		Action.PUT_DOWN_MUG:
+			_mug_in_hand = false
+			return Action.PUT_DOWN_MUG
+		Action.DRINK:
+			mug_cups -= 1
+			coffee.refill()
+			cups_drunk += 1
+			return Action.DRINK
+		Action.FILL_MUG:
+			mug_cups = mug_capacity()
+			return Action.FILL_MUG
 	return Action.NONE

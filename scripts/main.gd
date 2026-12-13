@@ -15,6 +15,20 @@ const WALL_LAYER_MASK: int = 8
 const CARRIED_STACK_SIZE := Vector3(0.32, 0.14, 0.24)
 const CARRIED_STACK_AT := Vector3(0.0, -0.34, -0.48)
 const CARRIED_STACK_COLOR := Color(0.95, 0.95, 0.92)
+## The mug carried to the coffee machine and back (in view, bottom right).
+const HELD_MUG_AT := Vector3(0.26, -0.24, -0.5)
+## The thermos (from Config.COFFEE_THERMOS_LEVEL): taller, steel.
+const THERMOS_RADIUS: float = 0.04
+const THERMOS_HEIGHT: float = 0.2
+const THERMOS_COLOR := Color(0.62, 0.66, 0.7)
+## Where the mug goes back down: a coaster under it.
+const COASTER_RADIUS: float = 0.065
+const COASTER_HEIGHT: float = 0.006
+const COASTER_COLOR := Color(0.25, 0.17, 0.12)
+## The desk coffee machine (last coffee upgrade), beside the mug.
+const DESK_MACHINE_SIZE := Vector3(0.12, 0.17, 0.13)
+const DESK_MACHINE_OFFSET := Vector3(-0.14, 0.035, 0.0)
+const DESK_MACHINE_COLOR := Color(0.18, 0.18, 0.2)
 ## The ending scene: its caption, and the camera tilting to look at the cheering class.
 const ENDING_CAPTION_FONT_SIZE: int = 30
 const ENDING_CAPTION_OUTLINE: int = 8
@@ -27,6 +41,7 @@ const HUD_LINE_GAP: float = 8.0
 
 @onready var _player: Teacher = $Player
 @onready var _camera: Camera3D = $Player/Camera
+@onready var _mug: MeshInstance3D = $Desk/Mug
 @onready var _seat_point: Marker3D = $SeatPoint
 @onready var _stand_point: Marker3D = $StandPoint
 @onready var _held_paper: HeldPaper = $Player/Camera/HeldPaper
@@ -45,6 +60,15 @@ var _classroom: Classroom
 @onready var _station: Array[Node3D] = [$Desk, $Chair, $SeatPoint, $StandPoint]
 var _station_base: Array[Vector3] = []
 var _carried_stack: MeshInstance3D
+## The mug in hand (on the way to the coffee machine), the desk mug's two looks, its coaster
+## and the desk coffee machine.
+var _held_mug: MeshInstance3D
+var _mug_mesh: Mesh
+var _thermos_mesh: Mesh
+var _mug_base_y: float
+var _mug_height: float
+var _mug_click_size: Vector3
+var _desk_machine: MeshInstance3D
 ## The end-of-year scene while it plays (null otherwise).
 var _ending: Ending
 var _ending_caption: Label
@@ -106,6 +130,7 @@ func _ready() -> void:
 		_station_base.append(part.position)
 	_targets[_school.catalog_target()] = DeskState.Target.CATALOG
 	_carried_stack = _make_carried_stack()
+	_make_mug_props()
 	_ending_caption = _make_ending_caption()
 	_eyelids = _make_eyelids()
 	_place_station()
@@ -320,6 +345,68 @@ func _seat_class() -> void:
 	_school.show_class_in(_desk.class_room())
 
 
+## The thermos look, the coaster, the desk coffee machine and the mug in hand.
+func _make_mug_props() -> void:
+	_mug_mesh = _mug.mesh
+	_mug_base_y = _mug.position.y
+	_mug_height = _mug.get_aabb().size.y
+	_mug_click_size = _mug_click_shape().size
+	var thermos := CylinderMesh.new()
+	thermos.top_radius = THERMOS_RADIUS
+	thermos.bottom_radius = THERMOS_RADIUS
+	thermos.height = THERMOS_HEIGHT
+	thermos.material = _plain_material(THERMOS_COLOR)
+	_thermos_mesh = thermos
+	var coaster := MeshInstance3D.new()
+	var disc := CylinderMesh.new()
+	disc.top_radius = COASTER_RADIUS
+	disc.bottom_radius = COASTER_RADIUS
+	disc.height = COASTER_HEIGHT
+	disc.material = _plain_material(COASTER_COLOR)
+	coaster.mesh = disc
+	coaster.position = _mug.position - Vector3(0.0, _mug_height * 0.5 - COASTER_HEIGHT * 0.5, 0.0)
+	_mug.get_parent().add_child(coaster)
+	_desk_machine = MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = DESK_MACHINE_SIZE
+	box.material = _plain_material(DESK_MACHINE_COLOR)
+	_desk_machine.mesh = box
+	_desk_machine.position = _mug.position + DESK_MACHINE_OFFSET
+	_desk_machine.visible = false
+	_mug.get_parent().add_child(_desk_machine)
+	_held_mug = MeshInstance3D.new()
+	_held_mug.position = HELD_MUG_AT
+	_held_mug.visible = false
+	_camera.add_child(_held_mug)
+
+
+## The mug on the desk (or in hand): a mug or a thermos, and where it is.
+func _update_mug() -> void:
+	var thermos: bool = _desk.has_thermos()
+	var mesh: Mesh = _thermos_mesh if thermos else _mug_mesh
+	_mug.mesh = mesh
+	_held_mug.mesh = mesh
+	_mug.position.y = _mug_base_y + ((THERMOS_HEIGHT - _mug_height) * 0.5 if thermos else 0.0)
+	# The click box grows with the thermos.
+	_mug_click_shape().size = Vector3(_mug_click_size.x,
+		_mug_click_size.y + (THERMOS_HEIGHT - _mug_height if thermos else 0.0), _mug_click_size.z)
+	var in_hand: bool = _desk.is_mug_in_hand()
+	_mug.visible = not in_hand  # (Its click target stays: the spot to put it back.)
+	# Out of view while a test is held up or the year is over.
+	_held_mug.visible = in_hand and not _marking and _screen == MenuFlow.Screen.PLAYING
+	_desk_machine.visible = _desk.upgrades.has_desk_coffee_machine()
+
+
+func _mug_click_shape() -> BoxShape3D:
+	return (_mug.get_node("Target/Shape") as CollisionShape3D).shape as BoxShape3D
+
+
+static func _plain_material(color: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	return material
+
+
 func _make_carried_stack() -> MeshInstance3D:
 	var mesh := BoxMesh.new()
 	mesh.size = CARRIED_STACK_SIZE
@@ -371,6 +458,7 @@ func _end_year() -> void:
 	stop_marking()
 	_screen = MenuFlow.Screen.ENDING
 	_hint.visible = false
+	_update_mug()  # The mug in hand is put away.
 	_result_label.visible = false
 	_player.set_look_enabled(false)
 	_desk.class_watch.calm_down()
@@ -598,6 +686,7 @@ func _refresh() -> void:
 	_update_ink_display()
 	_update_points_text()
 	_update_coffee()
+	_update_mug()
 
 
 ## The points block in the top left (the lesson clock in it changes every second).
@@ -632,6 +721,10 @@ func _update_ink_display() -> void:
 
 func _update_coffee() -> void:
 	_coffee_bar.value = _desk.coffee.level
+	var label: String = Strings.COFFEE_LABEL if _desk.upgrades.has_desk_coffee_machine() \
+		else Strings.COFFEE_MUG_FORMAT % [_desk.mug_cups, _desk.mug_capacity()]
+	if _coffee_label.text != label:
+		_coffee_label.text = label
 	_coffee_fill.bg_color = LOW_COFFEE_FILL_COLOR if _desk.coffee.is_low() else COFFEE_FILL_COLOR
 	var blur: float = _desk.coffee.tiredness()
 	_blur.visible = blur > 0.0
@@ -648,7 +741,8 @@ func _update_hud() -> void:
 		_desk.is_holding(), _marking, _desk.is_out_of_ink(), _desk.coffee.is_low(),
 		not _player.is_seated(), _is_near_chair(), _desk.has_unpocketed_bribe(), _desk.carrying,
 		Strings.ROOM_NAMES[_desk.next_room()] if _desk.lesson.ringing else "",
-		_desk.is_holding() and _desk.held_paper.is_finished())
+		_desk.is_holding() and _desk.held_paper.is_finished(),
+		TextFormat.coffee_low_hint(_desk))
 	if _hint.text != text:
 		_hint.text = text
 

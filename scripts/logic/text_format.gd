@@ -102,7 +102,8 @@ static func mark_symbol(mark: Question.Mark) -> String:
 static func hint_for(action: DeskState.Action, mouse_captured: bool, holding: bool = false,
 		marking: bool = false, out_of_ink: bool = false, coffee_low: bool = false,
 		standing: bool = false, near_chair: bool = false, bribe_inside: bool = false,
-		carrying: bool = false, next_room_name: String = "", paper_finished: bool = false) -> String:
+		carrying: bool = false, next_room_name: String = "", paper_finished: bool = false,
+		coffee_hint: String = Strings.HINT_COFFEE_LOW) -> String:
 	if marking:
 		return Strings.HINT_MARKING
 	if not mouse_captured:
@@ -136,6 +137,18 @@ static func hint_for(action: DeskState.Action, mouse_captured: bool, holding: bo
 			return Strings.HINT_REFILL_COFFEE
 		DeskState.Action.COFFEE_FULL:
 			return Strings.HINT_COFFEE_FULL
+		DeskState.Action.TAKE_MUG:
+			return Strings.HINT_TAKE_MUG
+		DeskState.Action.PUT_DOWN_MUG:
+			return Strings.HINT_PUT_DOWN_MUG
+		DeskState.Action.DRINK:
+			return Strings.HINT_DRINK
+		DeskState.Action.FILL_MUG:
+			return Strings.HINT_FILL_MUG
+		DeskState.Action.MUG_FULL:
+			return Strings.HINT_MUG_FULL
+		DeskState.Action.NEED_MUG:
+			return Strings.HINT_NEED_MUG
 		DeskState.Action.PICK_UP_ADVANCED:
 			return Strings.HINT_PICK_UP_ADVANCED
 		DeskState.Action.PICK_UP_STACKS:
@@ -158,10 +171,20 @@ static func hint_for(action: DeskState.Action, mouse_captured: bool, holding: bo
 	if out_of_ink:
 		return Strings.HINT_OUT_OF_INK
 	if coffee_low:
-		return Strings.HINT_COFFEE_LOW
+		return coffee_hint
 	if holding:
 		return Strings.HINT_READ_PAPER_BRIBE if bribe_inside else Strings.HINT_READ_PAPER
 	return Strings.HINT_LOOK
+
+
+## Where to get coffee when it runs low: drink from the mug, fill an empty one at the cabinet,
+## or click the desk machine.
+static func coffee_low_hint(desk: DeskState) -> String:
+	if desk.upgrades.has_desk_coffee_machine():
+		return Strings.HINT_COFFEE_LOW_DESK_MACHINE
+	if desk.is_mug_in_hand():
+		return Strings.HINT_COFFEE_LOW_FILL
+	return Strings.HINT_COFFEE_LOW if desk.mug_cups > 0 else Strings.HINT_COFFEE_LOW_EMPTY
 
 
 ## Play time as "1 h 05 min" (an hour or more) or "12 min 03 s". Negative time counts as 0.

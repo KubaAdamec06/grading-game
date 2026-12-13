@@ -93,8 +93,13 @@ const STANDING_EYE_HEIGHT: float = 1.6
 # Each category: a price per tier, and its effects indexed by the level owned (0 = none),
 # so every effect array has one more entry than its price array.
 const COFFEE_UPGRADE_PRICES: Array[int] = [40, 120, 300, 600]
-## Coffee drain speed by coffee level (better beans, bigger mug, thermos, desk machine).
-const COFFEE_DRAIN_MULTIPLIERS: Array[float] = [1.0, 0.75, 0.55, 0.4, 0.4]
+## Coffee drain speed by coffee level (better beans; the mug and thermos hold more instead).
+const COFFEE_DRAIN_MULTIPLIERS: Array[float] = [1.0, 0.75, 0.75, 0.75, 0.75]
+## Cups the mug holds by coffee level: a mug, a bigger mug, a thermos. Each drink at the desk
+## wakes the teacher right up; an empty one goes to the coffee machine in the cabinet.
+const MUG_CUPS: Array[int] = [2, 2, 3, 5, 5]
+## From this coffee level on the mug is a thermos (looks the part).
+const COFFEE_THERMOS_LEVEL: int = 3
 ## From this coffee level on, the mug on the desk refills itself: click it, no walking.
 const COFFEE_DESK_MACHINE_LEVEL: int = 4
 const PEN_UPGRADE_PRICES: Array[int] = [30, 100, 250]
