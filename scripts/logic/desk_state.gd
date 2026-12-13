@@ -16,7 +16,8 @@ enum Action {
 	TAKE_MUG, PUT_DOWN_MUG, DRINK, FILL_MUG, MUG_FULL, NEED_MUG,
 }
 
-## Things on the teacher's desk (out of reach while carrying the stacks).
+## The teacher's own things (desk, mug, the pen stand in the corner): out of reach while carrying
+## the stacks, hands full.
 const DESK_TARGETS: Array[Target] = [Target.UNGRADED_PILE, Target.GRADED_PILE, Target.DRAWER,
 	Target.PEN_CUP, Target.MUG, Target.ADVANCED_PILE]
 ## The stacks the teacher picks up at the bell.

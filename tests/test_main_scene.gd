@@ -229,14 +229,36 @@ func test_running_out_of_ink_while_marking() -> void:
 	assert_eq(desk.held_paper.questions[1].mark, Question.Mark.CHECK)
 
 
-func test_crosshair_finds_the_pen_cup() -> void:
+## Standing in front of the pen stand, facing the corner.
+const NEXT_TO_STAND := Vector3(0.9, 0.0, -0.6)
+
+func test_fresh_pens_are_in_the_corner() -> void:
 	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
 	var camera: Camera3D = main.get_node("Player/Camera")
-	var target: Node3D = main.get_node("Desk/PenCup/Target")
+	var player: Teacher = main.get_node("Player")
+	var target: Node3D = main.get_node("PenStand/PenCup/Target")
 	await wait_physics_frames(2)
 	camera.look_at(target.global_position)
 	await wait_physics_frames(2)
-	assert_eq(main.get("_looked_at"), DeskState.Target.PEN_CUP)
+	assert_ne(main.get("_looked_at"), DeskState.Target.PEN_CUP, "out of reach from the chair")
+	main.toggle_standing()
+	var stand: Node3D = main.get_node("PenStand")
+	player.global_position = stand.global_position + NEXT_TO_STAND
+	await wait_physics_frames(2)
+	camera.look_at(target.global_position)
+	await wait_physics_frames(2)
+	assert_eq(main.get("_looked_at"), DeskState.Target.PEN_CUP, "walk over to it")
+
+
+func test_the_pen_stand_moves_with_the_desk() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var stand: Node3D = main.get_node("PenStand")
+	var desk: Node3D = main.get_node("Desk")
+	var offset: Vector3 = stand.global_position - desk.global_position
+	main.desk_state().room = SchoolLayout.next_room(SchoolLayout.FIRST_ROOM)
+	main.call("_place_station")
+	assert_almost_eq((stand.global_position - desk.global_position).distance_to(offset), 0.0, 0.001)
+	assert_eq(SchoolLayout.room_at(stand.global_position), main.desk_state().room, "in the new classroom")
 
 
 func test_drawer_keys_only_show_when_open() -> void:

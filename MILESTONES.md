@@ -56,3 +56,5 @@ Each milestone is small, tested, reviewed and committed on its own (see CLAUDE.m
     to the cabinet's coffee machine and back; upgrades: better beans, bigger mug, thermos, desk machine.
 26. **Cheating sounds** — a note is whispered about, a phone beeps, a peek rustles paper; cheats
     are rarer, and innocent students make the same noises (false alarms).
+27. **Pen stand in the corner** — fresh pens are on a stand in the classroom's back corner, out
+    of reach from the chair: getting a new pen means getting up.

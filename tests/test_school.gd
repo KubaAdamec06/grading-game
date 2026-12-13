@@ -129,3 +129,17 @@ func test_the_teacher_cannot_walk_through_walls() -> void:
 	await wait_physics_frames(1)
 	assert_false(TestHelpers.walk(player, [Vector3(0.0, 0.0, 4.0)] as Array[Vector3]), "the blackboard wall")
 	assert_eq(SchoolLayout.room_at(player.global_position), SchoolLayout.FIRST_ROOM)
+
+
+## Well beyond arm's reach (eye height and leaning don't bring it closer).
+const STAND_REACH_MARGIN: float = 1.0
+
+func test_the_pen_stand_is_out_of_reach_from_the_chair() -> void:
+	var at: Vector3 = SchoolLayout.PEN_STAND_AT
+	assert_eq(SchoolLayout.room_at(at), SchoolLayout.FIRST_ROOM, "inside the classroom")
+	var main: Node = autofree((load("res://scenes/main.tscn") as PackedScene).instantiate())
+	var seat: Vector3 = (main.get_node("SeatPoint") as Node3D).position
+	assert_gt(Vector2(at.x, at.z).distance_to(Vector2(seat.x, seat.z)), Config.INTERACT_REACH + STAND_REACH_MARGIN,
+		"out of reach while sitting")
+	var door_x: float = SchoolLayout.room_center_x(SchoolLayout.FIRST_ROOM) + SchoolLayout.ROOM_DOOR_OFFSET
+	assert_gt(absf(at.x - door_x), SchoolLayout.DOOR_WIDTH, "not in front of the door")

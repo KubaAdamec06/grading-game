@@ -29,6 +29,11 @@ const COASTER_COLOR := Color(0.25, 0.17, 0.12)
 const DESK_MACHINE_SIZE := Vector3(0.12, 0.17, 0.13)
 const DESK_MACHINE_OFFSET := Vector3(-0.14, 0.035, 0.0)
 const DESK_MACHINE_COLOR := Color(0.18, 0.18, 0.2)
+## The pen stand in the corner: a small table with the pen cup on it.
+const PEN_STAND_SIZE := Vector3(0.45, 0.9, 0.45)
+const PEN_STAND_COLOR := Color(0.5, 0.33, 0.2)
+## How far the cup sits above its stand (half the cup's height).
+const PEN_CUP_LIFT: float = 0.05
 ## The ending scene: its caption, and the camera tilting to look at the cheering class.
 const ENDING_CAPTION_FONT_SIZE: int = 30
 const ENDING_CAPTION_OUTLINE: int = 8
@@ -126,6 +131,7 @@ var _menu_choices: Array[MenuFlow.Choice] = []
 
 
 func _ready() -> void:
+	_station.append(_make_pen_stand())
 	for part in _station:
 		_station_base.append(part.position)
 	_targets[_school.catalog_target()] = DeskState.Target.CATALOG
@@ -344,6 +350,36 @@ func _place_station() -> void:
 func _seat_class() -> void:
 	_classroom = _school.classroom(_desk.class_room())
 	_school.show_class_in(_desk.class_room())
+
+
+## The pen stand in the classroom corner, with the desk's pen cup moved onto it. It moves
+## with the desk from classroom to classroom.
+func _make_pen_stand() -> Node3D:
+	var stand := Node3D.new()
+	stand.name = "PenStand"
+	stand.position = SchoolLayout.PEN_STAND_AT
+	add_child(stand)
+	var table := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = PEN_STAND_SIZE
+	box.material = _plain_material(PEN_STAND_COLOR)
+	table.mesh = box
+	table.position.y = PEN_STAND_SIZE.y * 0.5
+	stand.add_child(table)
+	var body := StaticBody3D.new()  # Furniture: the teacher walks around it.
+	body.collision_layer = ($Desk/Body as StaticBody3D).collision_layer
+	body.collision_mask = 0
+	var shape := CollisionShape3D.new()
+	var solid := BoxShape3D.new()
+	solid.size = PEN_STAND_SIZE
+	shape.shape = solid
+	shape.position.y = PEN_STAND_SIZE.y * 0.5
+	body.add_child(shape)
+	stand.add_child(body)
+	var cup: Node3D = $Desk/PenCup
+	cup.reparent(stand, false)
+	cup.position = Vector3(0.0, PEN_STAND_SIZE.y + PEN_CUP_LIFT, 0.0)
+	return stand
 
 
 ## The thermos look, the coaster, the desk coffee machine and the mug in hand.

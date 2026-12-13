@@ -24,6 +24,11 @@ const DOOR_HEIGHT: float = 2.2
 ## is in the middle).
 const ROOM_DOOR_OFFSET: float = 2.0
 
+## The pen stand (fresh pens) in the classroom's back left corner, behind the teacher and
+## away from the door, so a new pen means getting up. Same place in every classroom, like the
+## desk (relative to the first classroom).
+const PEN_STAND_AT := Vector3(-2.6, 0.0, 2.6)
+
 const CORRIDOR_FAR_Z: float = 5.0
 const CABINET_HALF_WIDTH: float = 2.5
 const CABINET_FAR_Z: float = 9.0

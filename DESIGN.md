@@ -57,7 +57,7 @@ Each test has about 5 questions with the student's handwritten answers.
 Two small needs pull the player away from grading now and then.
 
 - **Coffee:** a meter drains over time. When low, grading gets slower, the view blurs and the teacher starts nodding off. Coffee is drunk at the desk from the mug; an empty mug is carried to the coffee machine in the cabinet to be filled (leaving the class unwatched), or filled between lessons. Tests are graded only sitting at the desk.
-- **Pen ink:** drawing uses ink by the length of line drawn; a stroke stops where the pen runs dry. When the pen runs dry, the player refills it or grabs a new one.
+- **Pen ink:** drawing uses ink by the length of line drawn; a stroke stops where the pen runs dry. Fresh pens are on a stand in the corner of the classroom, so the teacher has to get up for one. When the pen runs dry, the player refills it or grabs a new one.
 
 ## Points and upgrades
 
