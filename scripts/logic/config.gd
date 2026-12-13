@@ -194,7 +194,7 @@ const ADV_DERIVATIVE_X_MAX: int = 5
 
 # --- Lessons ---
 ## Seconds of play in one lesson; when the bell rings the upgrade shop opens.
-const LESSON_SECONDS: float = 150.0
+const LESSON_SECONDS: float = 360.0
 
 # --- The class ---
 ## Students sit in rows in front of the teacher's desk.
@@ -267,6 +267,14 @@ const STROKE_MIN_LENGTH: float = 6.0
 ## After lifting the pen, wait this long for another stroke of the same mark (a cross or an
 ## A has several) before reading what was drawn.
 const STROKE_GROUP_SECONDS: float = 0.55
+## A single straight line by an answer may be the first half of a cross: it waits this long for
+## the second line before it is read.
+const STROKE_CROSS_WAIT_SECONDS: float = 1.5
+## A stroke this straight (end-to-end distance over length) counts as a straight line...
+const STROKE_STRAIGHT_SHARE: float = 0.95
+## ...if it also strays no further than this share of its length from the line between its ends
+## (a shallow check dips further than that).
+const STROKE_STRAIGHT_MAX_BEND: float = 0.06
 ## A mark or letter smaller than this (its longest side, in pixels) is a smudge: tiny marks
 ## would save ink.
 const STROKE_MIN_DRAWING_SIZE: float = 20.0

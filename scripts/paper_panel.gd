@@ -676,8 +676,18 @@ func _process(delta: float) -> void:
 		_pen.move(_pen_target(), _stroke != null, delta, _pen_resting())
 	if _since_lift >= 0.0:
 		_since_lift += delta
-		if _since_lift >= Config.STROKE_GROUP_SECONDS:
+		if _since_lift >= read_wait():
 			read_drawing()
+
+
+## How long after the pen is lifted the drawing is read: a moment, or longer for a lone straight
+## line by an answer (the first half of a cross, the second line still to come).
+func read_wait() -> float:
+	if _pending.size() == 1 and StrokeRecognizer.is_straight(_pending[0].points):
+		var region: int = _pending[0].region
+		if region != InkStroke.NO_REGION and region != InkStroke.GRADE_REGION:
+			return Config.STROKE_CROSS_WAIT_SECONDS
+	return Config.STROKE_GROUP_SECONDS
 
 
 ## Where the pen goes: where the hand guides it while drawing, else to the mouse over the

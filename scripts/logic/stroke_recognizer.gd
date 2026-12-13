@@ -38,8 +38,27 @@ static var _templates: Array[Dictionary] = []
 ## The best match for `strokes` (each a list of points) among `allowed`, or Shape.NONE if
 ## nothing is close enough (a scribble).
 static func recognize(strokes: Array[PackedVector2Array], allowed: Array[Shape]) -> Shape:
+	if strokes.size() == 1 and is_straight(strokes[0]):
+		return Shape.NONE  # One straight line is no mark and no letter (half a cross, at most).
 	var result: Dictionary = best_match(strokes, allowed)
 	return result["shape"] if result["distance"] <= Config.STROKE_MATCH_MAX_DISTANCE else Shape.NONE
+
+
+## True if `points` run (nearly) straight: end to end almost as far as along the line, and never far from it.
+static func is_straight(points: PackedVector2Array) -> bool:
+	if points.size() < 2:
+		return false
+	var length: float = 0.0
+	for i in range(1, points.size()):
+		length += points[i - 1].distance_to(points[i])
+	if length <= 0.0 or points[0].distance_to(points[points.size() - 1]) / length < Config.STROKE_STRAIGHT_SHARE:
+		return false
+	var start: Vector2 = points[0]
+	var end: Vector2 = points[points.size() - 1]
+	var bend: float = 0.0
+	for point in points:
+		bend = maxf(bend, Geometry2D.get_closest_point_to_segment(point, start, end).distance_to(point))
+	return bend <= length * Config.STROKE_STRAIGHT_MAX_BEND
 
 
 ## {"shape": the closest allowed template, "distance": how far off it is}.
@@ -110,8 +129,13 @@ static func _build_templates() -> void:
 	_add(Shape.CHECK, [[Vector2(0.0, 0.6), Vector2(0.35, 1.0), Vector2(1.0, 0.0)]])
 	_add(Shape.CHECK, [[Vector2(0.0, 0.45), Vector2(0.4, 1.0), Vector2(1.0, 0.1)]])
 	_add(Shape.CHECK, [[Vector2(0.1, 0.75), Vector2(0.3, 1.0), Vector2(0.9, 0.0)]])
+	# Wide, flat checks (drawn to fill the wide mark spot).
+	_add(Shape.CHECK, [[Vector2(0.0, 0.25), Vector2(0.35, 0.45), Vector2(1.0, 0.0)]])
 	_add(Shape.CROSS, [[Vector2(0.0, 0.0), Vector2(1.0, 1.0)], [Vector2(1.0, 0.0), Vector2(0.0, 1.0)]])
 	_add(Shape.CROSS, [[Vector2(0.2, 0.0), Vector2(0.8, 1.0)], [Vector2(0.8, 0.0), Vector2(0.2, 1.0)]])
+	# Wide, flat crosses: the mark spot is wider than it is tall, so crosses drawn in it often are.
+	_add(Shape.CROSS, [[Vector2(0.0, 0.0), Vector2(1.0, 0.5)], [Vector2(1.0, 0.0), Vector2(0.0, 0.5)]])
+	_add(Shape.CROSS, [[Vector2(0.0, 0.0), Vector2(1.0, 0.3)], [Vector2(1.0, 0.0), Vector2(0.0, 0.3)]])
 	_add(Shape.A, [[Vector2(0.0, 1.0), Vector2(0.5, 0.0), Vector2(1.0, 1.0)],
 		[Vector2(0.25, 0.6), Vector2(0.75, 0.6)]])
 	_add(Shape.A, [[Vector2(0.15, 1.0), Vector2(0.5, 0.0), Vector2(0.85, 1.0)],
