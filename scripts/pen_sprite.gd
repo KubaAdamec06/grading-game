@@ -38,7 +38,7 @@ var ink: float = 1.0:
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	z_index = 1  # Over the answer key card beside the paper too.
+	z_index = 2  # Over the answer key sheet in front (z 1) too: the pen stays in hand.
 
 
 ## Moves the pen on (see PenMotion.follow); redraws only if it moved.

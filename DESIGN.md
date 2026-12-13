@@ -48,7 +48,7 @@ Two test types alternate in the pile, and each is checked differently.
 | Type | How you check it | Progression |
 | --- | --- | --- |
 | Math test | Mental math, no key | Starts at 2+2, grows to multiplication, two-digit numbers and fractions |
-| Multiple-choice quiz | Take the subject's key sheet out of the drawer (any sheet can be taken; a wrong key simply doesn't match) and read it beside the answers. Key sheets are real objects: put back, or left on the desk, another desk, anywhere, they stay there | Key upgrades make finding and keeping keys easier |
+| Multiple-choice quiz | Take the subject's key sheet out of the drawer (any sheet can be taken; a wrong key simply doesn't match). While marking, Tab or the mouse wheel flips between the test and the key at hand, like two sheets in your hands (no marking while the key is in front). Key sheets are real objects: put back, or left on the desk, another desk, anywhere, they stay there | Key upgrades make finding and keeping keys easier |
 
 Each test has about 5 questions with the student's handwritten answers.
 

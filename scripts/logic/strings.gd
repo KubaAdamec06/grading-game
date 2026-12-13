@@ -41,6 +41,11 @@ const HINT_SIT_TO_GRADE: String = "Space: sit down to grade the test"
 const HINT_WALK_TO_GRADE: String = "Tests are graded at your desk: walk back to your chair (WASD)"
 const HINT_MARKING: String = "Draw a check or a cross by each answer, then the letter grade in its box  ·  Right-click or Esc: lower the test"
 const HINT_MARKING_STAMPS: String = "Click a box to stamp it (again to flip), or draw by hand  ·  Right-click or Esc: lower the test"
+## Added to the marking hint for a quiz, the first few times.
+const HINT_FLIP_TO_KEY: String = "Tab or mouse wheel: flip to the answer key"
+## While the answer key is in front.
+const HINT_KEY_IN_FRONT: String = "Answer key in front: flip back to mark (Tab or mouse wheel)  ·  Right-click or Esc: lower the test"
+const HINT_SEPARATOR: String = "  ·  "
 
 # --- Marks ---
 ## Drawn next to an answer. (The default font has no ✓/✗ glyphs, so these are plain characters.)
@@ -63,9 +68,7 @@ const PAPER_GRADE_EMPTY: String = "Grade: __"
 const KEY_TITLE_FORMAT: String = "Answer key: %s"
 ## One key line: question number, correct letter.
 const KEY_LINE_FORMAT: String = "%d.   %s"
-const KEY_NONE_OUT: String = "No answer key on your desk.\nOpen the desk drawer and\ntake out this quiz's key."
-## The key's letter by each answer while marking (the key sheet held beside the paper).
-const KEY_ROW_FORMAT: String = "Key: %s"
+const KEY_NONE_OUT: String = "No answer key in hand\nor on your desk.\n\nGet this quiz's key\nfrom the desk drawer."
 
 # --- Ink ---
 const INK_LABEL: String = "Ink"

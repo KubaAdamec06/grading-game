@@ -135,6 +135,8 @@ var _looked_seat: int = -1
 ## The key sheet under the crosshair (Target.KEY_SHEET), and where a key would be put down
 ## (Target.SURFACE).
 var _looked_key: int = StudentTest.NO_KEY
+## Times the player has flipped to the key (the hint mentions the flip key until enough).
+var _flips_done: int = 0
 var _surface_spot: Vector3
 var _clickable_distance: float = INF
 ## The quiz answer key sheets (one per subject), and the node holding those put down.
@@ -240,6 +242,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.is_action_pressed("ui_cancel") or _is_press(event, MOUSE_BUTTON_RIGHT):
 			stop_marking()
 			get_viewport().set_input_as_handled()
+		elif _is_key_press(event, KEY_TAB):
+			flip_key()
+			get_viewport().set_input_as_handled()
+		elif _is_press(event, MOUSE_BUTTON_WHEEL_UP) or _is_press(event, MOUSE_BUTTON_WHEEL_DOWN):
+			# One flip per scroll: wheel clicks while the sheets are moving are ignored.
+			if not _paper_panel.is_flipping():
+				flip_key()
+			get_viewport().set_input_as_handled()
 		return
 	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
@@ -285,6 +295,17 @@ func interact(target: DeskState.Target) -> DeskState.Action:
 	return done
 
 
+## Flips between the test being marked and the answer key in hand (see PaperPanel.flip).
+## Public for tests.
+func flip_key() -> bool:
+	if not _marking or not _paper_panel.flip():
+		return false
+	_sounds.play(SoundSynth.Sound.PAPER)
+	if _paper_panel.is_key_in_front():
+		_flips_done += 1  # (Only flips to the key count toward learning the flip key.)
+	return true
+
+
 ## Points at the student in `seat`: catches them if they are cheating. Public for tests.
 func accuse(seat: int) -> ClassWatch.Cheat:
 	if seat < 0 or _marking or _desk.is_year_over() or _desk.lesson.ringing:
@@ -318,7 +339,7 @@ func start_marking() -> bool:
 	_looked_at = DeskState.Target.NONE
 	_player.set_look_enabled(false)
 	_paper_panel.show_paper(_desk.held_paper, TextFormat.marking_key_text(_desk.held_paper,
-		_desk.marking_key_id()), _desk.marking_hint(), _desk.marking_key_letters())
+		_desk.marking_key_id(), _desk.marking_key_letters()), _desk.marking_hint())
 	_paper_panel.show_bribe(TextFormat.bribe_text(_desk.held_paper), _desk.held_paper.bribe_pocketed)
 	_refresh()
 	return true
@@ -903,6 +924,10 @@ func _update_hud() -> void:
 		TextFormat.coffee_low_hint(_desk))
 	if _marking and _desk.upgrades.has_mark_stamps():
 		text = Strings.HINT_MARKING_STAMPS
+	if _marking and _paper_panel.is_key_in_front():
+		text = Strings.HINT_KEY_IN_FRONT
+	elif _marking and not _paper_panel.key_text().is_empty() and _flips_done < Config.KEY_FLIP_HINT_TIMES:
+		text = Strings.HINT_FLIP_TO_KEY + Strings.HINT_SEPARATOR + text
 	if _hint.text != text:
 		_hint.text = text
 

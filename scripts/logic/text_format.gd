@@ -82,15 +82,14 @@ static func key_body(key_id: int, letters: PackedStringArray) -> String:
 	return "\n".join(lines)
 
 
-## What the key card beside a paper says while marking: nothing for math; for a quiz, which
-## key is being read (whichever subject it is, so a wrong key shows), or a note that none is
-## at hand. The key's letters are shown by the answers themselves.
-static func marking_key_text(paper: StudentTest, key_id: int) -> String:
+## The sheet behind a quiz while marking (flip to it): the key being read, whichever subject
+## it is (so a wrong key shows as itself), or a note that none is at hand. Nothing for math.
+static func marking_key_text(paper: StudentTest, key_id: int, letters: PackedStringArray) -> String:
 	if paper.kind != StudentTest.Kind.QUIZ:
 		return ""
 	if key_id < 0 or key_id >= Strings.QUIZ_SUBJECTS.size():
 		return Strings.KEY_NONE_OUT
-	return Strings.KEY_TITLE_FORMAT % Strings.QUIZ_SUBJECTS[key_id]
+	return key_body(key_id, letters)
 
 
 static func mark_symbol(mark: Question.Mark) -> String:

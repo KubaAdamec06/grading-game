@@ -110,10 +110,11 @@ func test_key_body() -> void:
 
 func test_marking_key_text() -> void:
 	var math := _paper()
-	assert_eq(TextFormat.marking_key_text(math, 0), "", "math has no key card")
+	assert_eq(TextFormat.marking_key_text(math, 0, PackedStringArray(["A"])), "", "math has no key")
 	var quiz := StudentTest.new(StudentTest.Kind.QUIZ, Strings.QUIZ_SUBJECTS[0], "Ben", 0)
-	assert_eq(TextFormat.marking_key_text(quiz, StudentTest.NO_KEY), Strings.KEY_NONE_OUT)
-	assert_eq(TextFormat.marking_key_text(quiz, 2), Strings.KEY_TITLE_FORMAT % Strings.QUIZ_SUBJECTS[2],
+	assert_eq(TextFormat.marking_key_text(quiz, StudentTest.NO_KEY, PackedStringArray()), Strings.KEY_NONE_OUT)
+	var letters := PackedStringArray(["B"])
+	assert_eq(TextFormat.marking_key_text(quiz, 2, letters), TextFormat.key_body(2, letters),
 		"a wrong key is shown as what it is")
 
 

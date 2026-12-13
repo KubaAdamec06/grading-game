@@ -163,7 +163,7 @@ func test_key_sheets_come_out_of_the_drawer_and_go_down_anywhere() -> void:
 	main.interact(DeskState.Target.UNGRADED_PILE)
 	main.start_marking()
 	assert_eq(panel.key_text(), "")
-	assert_eq(panel.key_cell_texts().size(), 0)
+	assert_false(main.flip_key(), "nothing to flip to")
 	main.stop_marking()
 	TestHelpers.finish_paper(desk)
 	main.interact(DeskState.Target.GRADED_PILE)
@@ -195,13 +195,9 @@ func test_key_sheets_come_out_of_the_drawer_and_go_down_anywhere() -> void:
 	assert_almost_eq(sheet.global_position.distance_to(desk.keys.spots[subject]), 0.0, 0.001)
 	assert_true(desk.has_matching_key(), "lying on the desk")
 
-	# Marking: the key's letters by the answers, row by row.
+	# Marking: the key is the sheet behind the test.
 	main.start_marking()
-	assert_eq(panel.key_text(), Strings.KEY_TITLE_FORMAT % Strings.QUIZ_SUBJECTS[subject])
-	var letters: PackedStringArray = desk.generator.answer_key(subject)
-	assert_eq(panel.key_cell_texts().size(), desk.held_paper.questions.size())
-	for i in panel.key_cell_texts().size():
-		assert_eq(panel.key_cell_texts()[i], Strings.KEY_ROW_FORMAT % letters[i])
+	assert_eq(panel.key_text(), TextFormat.key_body(subject, desk.generator.answer_key(subject)))
 
 
 func test_crosshair_finds_the_drawer() -> void:

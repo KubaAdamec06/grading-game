@@ -130,6 +130,10 @@ const KEY_OVERLAY_LEVEL: int = 3
 const QUICK_MAFFS_UPGRADE_PRICES: Array[int] = [30, 250, 650]
 ## How long wrong math answers flash when the test is held up (first Quick Maffs tier).
 const QUICK_MAFFS_FLASH_SECONDS: float = 0.8
+## How long flipping between the test and the answer key takes (the sheets slide).
+const KEY_FLIP_SECONDS: float = 0.3
+## The marking hint mentions the flip key until the player has flipped this many times.
+const KEY_FLIP_HINT_TIMES: int = 3
 const BONUS_UPGRADE_PRICES: Array[int] = [15, 150, 400]
 ## Bonus levels (for perfect tests only): a flat boost, then a multiplier for perfect tests
 ## in a row, then a bonus for grading quickly.

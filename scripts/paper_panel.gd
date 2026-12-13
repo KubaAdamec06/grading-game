@@ -55,9 +55,15 @@ const BRIBE_NOTE_WIDTH: float = 250.0
 const BRIBE_FONT_SIZE: int = 18
 ## Where the pen rests when the mouse is off the paper (from its bottom right corner).
 const PEN_REST_INSET := Vector2(60.0, 40.0)
-## The key's letter by each answer.
-const KEY_CELL_MIN_WIDTH: float = 110.0
-const KEY_CELL_MARGIN: int = 4
+## The second sheet in hand (the answer key) sits this far behind the test, peeking out, and
+## darker; while flipping, the sheet going back slides this far aside.
+const BACK_SHEET_OFFSET := Vector2(28.0, 22.0)
+const BACK_SHEET_TINT := Color(0.82, 0.82, 0.82)
+const FLIP_SLIDE: float = 260.0
+## The sheet coming forward swings out this share as far; the sheets change places this far
+## through the flip.
+const FLIP_FORWARD_SWING: float = 0.3
+const FLIP_SWAP_AT: float = 0.5
 ## The line's heading turns fully toward a new direction over this share of a wobble.
 const HEADING_EASE_SHARE: float = 0.25
 
@@ -72,7 +78,13 @@ var can_stamp: Callable
 var shake: Callable
 var _out_of_ink: bool = false
 var _canvas: InkCanvas
-var _key_cells: Array[Label] = []
+## The test and the answer key, held as two sheets (see flip).
+var _stack: Control
+var _paper_sheet: PanelContainer
+var _key_in_front: bool = false
+## 0 the test in front .. 1 the key in front; animated by flip().
+var _flip_amount: float = 0.0
+var _flip_tween: Tween
 var _mark_stamps: Array[Label] = []
 var _grade_stamp: Label
 var _pen: PenSprite
@@ -124,9 +136,23 @@ func _ready() -> void:
 	_ink_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_ink_note.visible = false
 	column.add_child(_ink_note)
+	# The two sheets in hand: positioned by hand (see _place_sheets), so they can slide.
+	_stack = Control.new()
+	_stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stack.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	sheets.add_child(_stack)
+	_key_card = _make_sheet(KEY_PAPER_COLOR)
+	_stack.add_child(_key_card)
+	_key_label = _make_label("", TEXT_FONT_SIZE)
+	_key_label.add_theme_color_override(FONT_COLOR, KEY_INK_COLOR)
+	_key_label.size_flags_vertical = Control.SIZE_SHRINK_BEGIN  # At the top of the sheet.
+	_key_card.add_child(_key_label)
 	var paper := _make_sheet(PAPER_COLOR)
-	paper.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	sheets.add_child(paper)
+	_paper_sheet = paper
+	_stack.add_child(paper)
+	paper.resized.connect(_place_sheets)
+	paper.minimum_size_changed.connect(_place_sheets, CONNECT_DEFERRED)  # (New rows, fewer rows.)
+	_key_card.minimum_size_changed.connect(_place_sheets, CONNECT_DEFERRED)
 	_rows = VBoxContainer.new()
 	_rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_rows.add_theme_constant_override("separation", ROW_SPACING)
@@ -143,28 +169,23 @@ func _ready() -> void:
 	if DisplayServer.get_name() != "headless":
 		var blank := Image.create(1, 1, false, Image.FORMAT_RGBA8)
 		Input.set_custom_mouse_cursor(ImageTexture.create_from_image(blank), Input.CURSOR_CROSS)
-	# Beside the paper: the answer key card, and under it a sticky note if a bribe is taped in.
+	# Beside the paper: a sticky note if a bribe is taped in.
 	var side := VBoxContainer.new()
 	side.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	side.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	side.add_theme_constant_override("separation", SHEET_SPACING)
 	sheets.add_child(side)
-	_key_card = _make_sheet(KEY_PAPER_COLOR)
-	side.add_child(_key_card)
 	_bribe_card = _make_bribe_card()
 	side.add_child(_bribe_card)
-	_key_label = _make_label("", TEXT_FONT_SIZE)
-	_key_label.add_theme_color_override(FONT_COLOR, KEY_INK_COLOR)
-	_key_card.add_child(_key_label)
 	visible = false
 
 
 ## Shows `paper`: grade row, then one row per question. Call refresh() after it changes.
-## `key_text` is shown on a card beside it (which key is being read, or a note that none is
-## at hand); empty hides the card. `hint` is how much the teacher's upgrades point out wrong
-## answers. `key_letters` (the key being read) are shown by each answer, row by row.
+## `key_text` is the second sheet in hand, behind the test (the answer key being read, or a
+## note that none is at hand); empty: no second sheet (math). `hint` is how much the
+## teacher's upgrades point out wrong answers.
 func show_paper(paper: StudentTest, key_text: String = "",
-		hint: Upgrades.Hint = Upgrades.Hint.NONE, key_letters: PackedStringArray = []) -> void:
+		hint: Upgrades.Hint = Upgrades.Hint.NONE) -> void:
 	if _flash_tween != null:
 		_flash_tween.kill()
 		_flash_tween = null
@@ -172,13 +193,18 @@ func show_paper(paper: StudentTest, key_text: String = "",
 	_hint_answers.clear()
 	_key_card.visible = not key_text.is_empty()
 	_key_label.text = key_text
+	if _flip_tween != null:
+		_flip_tween.kill()
+		_flip_tween = null
+	_key_in_front = false
+	_flip_amount = 0.0
+	_place_sheets()
 	for child in _rows.get_children():
 		_rows.remove_child(child)
 		child.queue_free()
 	_mark_labels.clear()
 	_mark_stamps.clear()
 	_question_rows.clear()
-	_key_cells.clear()
 	# Normally main has finished the last paper's drawing; anything left is just ink.
 	for stroke in _pending:
 		stroke.smudge = true
@@ -197,8 +223,7 @@ func show_paper(paper: StudentTest, key_text: String = "",
 	_rows.add_child(scale)
 	var flashing: Array[Label] = []
 	for i in paper.questions.size():
-		var row := _make_row(paper.questions[i], i, hint, flashing,
-			key_letters[i] if i < key_letters.size() else "")
+		var row := _make_row(paper.questions[i], i, hint, flashing)
 		_rows.add_child(row)
 		_question_rows.append(row)
 	if not flashing.is_empty():
@@ -313,9 +338,74 @@ func is_out_of_ink_shown() -> bool:
 	return _ink_note.visible and _out_of_ink
 
 
-## The key card text, or "" when the card is hidden (for tests).
+## The sheet text behind the test (the key being read or a "no key" note), or "" with none.
 func key_text() -> String:
 	return _key_label.text if _key_card.visible else ""
+
+
+## Swaps the test and the answer key in hand (a quick slide, see Config.KEY_FLIP_SECONDS).
+## False if there is no second sheet (a math test). No marking while the key is in front.
+func flip() -> bool:
+	if _paper == null or not _key_card.visible:
+		return false
+	finish_drawing()  # A mark half drawn is read before the test goes back.
+	_key_in_front = not _key_in_front
+	if _flip_tween != null:
+		_flip_tween.kill()
+	var target: float = 1.0 if _key_in_front else 0.0
+	var seconds: float = Config.KEY_FLIP_SECONDS * absf(target - _flip_amount)
+	_flip_tween = create_tween()
+	_flip_tween.tween_method(_set_flip, _flip_amount, target, seconds) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	return true
+
+
+## True while the sheets are still sliding.
+func is_flipping() -> bool:
+	return _flip_tween != null and _flip_tween.is_running()
+
+
+## True once the key is (or is coming) in front.
+func is_key_in_front() -> bool:
+	return _key_in_front
+
+
+## True while the test is all the way in front: only then can it be marked.
+func can_mark() -> bool:
+	return not _key_in_front and _flip_amount <= 0.0
+
+
+## How far the flip has got (0 the test in front .. 1 the key), for tests.
+func flip_amount() -> float:
+	return _flip_amount
+
+
+func _set_flip(amount: float) -> void:
+	_flip_amount = amount
+	_place_sheets()
+
+
+## Lays out the two sheets for the flip so far: the one in front at the top left, the other
+## behind it (offset, darker); the sheet going back swings out aside on its way. The key sheet
+## is as big as the test.
+func _place_sheets() -> void:
+	if _stack == null:
+		return
+	# Sized to what is on them now (a plain Control never shrinks its children by itself).
+	_paper_sheet.size = _paper_sheet.get_combined_minimum_size()
+	var paper_size: Vector2 = _paper_sheet.size
+	_key_card.custom_minimum_size = paper_size
+	_key_card.size = _key_card.get_combined_minimum_size()
+	_stack.custom_minimum_size = paper_size + BACK_SHEET_OFFSET
+	var t: float = _flip_amount
+	var swing := Vector2(FLIP_SLIDE * sin(PI * t), 0.0)
+	_paper_sheet.position = Vector2.ZERO.lerp(BACK_SHEET_OFFSET, t) - swing
+	_key_card.position = BACK_SHEET_OFFSET.lerp(Vector2.ZERO, t) + swing * FLIP_FORWARD_SWING
+	# Half way through, the sheets change places.
+	var key_on_top: bool = t >= FLIP_SWAP_AT
+	_key_card.z_index = 1 if key_on_top else 0
+	_paper_sheet.self_modulate = Color.WHITE.lerp(BACK_SHEET_TINT, t)
+	_key_card.modulate = BACK_SHEET_TINT.lerp(Color.WHITE, t)  # (Not the test: the pen is on it.)
 
 
 ## The grade line as shown (for tests).
@@ -356,17 +446,14 @@ func _make_grade_row() -> HBoxContainer:
 	return row
 
 
-## One question's row: the answer, the key's letter beside it (on a strip of key paper, if
-## a key is being read), any upgrade hint, the mark box.
+## One question's row: the answer, any upgrade hint, the mark box.
 func _make_row(question: Question, index: int, hint: Upgrades.Hint,
-		flashing: Array[Label], key_letter: String = "") -> HBoxContainer:
+		flashing: Array[Label]) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var answer := _make_label(TextFormat.answer_line(question, index), TEXT_FONT_SIZE)
 	answer.custom_minimum_size.x = ANSWER_MIN_WIDTH
 	row.add_child(answer)
-	if not key_letter.is_empty():
-		row.add_child(_make_key_cell(key_letter))
 	var hinted: bool = TextFormat.shows_hint(question, hint)
 	var right_answer: String = TextFormat.hint_answer_text(question, hint)
 	_hinted.append(hinted)
@@ -389,29 +476,6 @@ func _make_row(question: Question, index: int, hint: Upgrades.Hint,
 	row.add_child(mark_label)
 	_mark_labels.append(mark_label)
 	return row
-
-
-## The key's letter for one row, on key-coloured paper.
-func _make_key_cell(letter: String) -> PanelContainer:
-	var cell := _make_sheet(KEY_PAPER_COLOR)
-	(cell.get_theme_stylebox("panel") as StyleBoxFlat).set_content_margin_all(KEY_CELL_MARGIN)
-	cell.custom_minimum_size.x = KEY_CELL_MIN_WIDTH
-	cell.size_flags_vertical = Control.SIZE_FILL
-	var label := _make_label(Strings.KEY_ROW_FORMAT % letter, TEXT_FONT_SIZE)
-	label.add_theme_color_override(FONT_COLOR, KEY_INK_COLOR)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	cell.add_child(label)
-	_key_cells.append(label)
-	return cell
-
-
-## The key letters shown by the answers (for tests), in row order.
-func key_cell_texts() -> PackedStringArray:
-	var texts := PackedStringArray()
-	for label in _key_cells:
-		texts.append(label.text)
-	return texts
 
 
 func _make_sheet(color: Color) -> PanelContainer:
@@ -544,7 +608,7 @@ func _on_canvas_input(event: InputEvent) -> void:
 ## Puts the pen down at `at` (canvas pixels). Does nothing without a paper, while tired or
 ## without ink.
 func begin_stroke(at: Vector2) -> void:
-	if _paper == null or _stroke != null:
+	if _paper == null or _stroke != null or not can_mark():
 		return
 	var region: int = region_at(at)
 	if not _pending.is_empty() and region != _pending[0].region:
@@ -605,7 +669,7 @@ func end_stroke() -> void:
 
 
 func _stampable(region: int) -> bool:
-	return region != InkStroke.NO_REGION and can_stamp.is_valid() and can_stamp.call(region)
+	return can_mark() and region != InkStroke.NO_REGION and can_stamp.is_valid() and can_stamp.call(region)
 
 
 ## Stamps `region` (also for tests): whatever was drawn in that box is replaced. A drawing
