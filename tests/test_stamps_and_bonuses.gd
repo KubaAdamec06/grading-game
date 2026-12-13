@@ -3,7 +3,6 @@ extends GutTest
 
 const MAIN_SCENE: PackedScene = preload("res://scenes/main.tscn")
 const SEED: int = 9
-const STAMPS := Upgrades.Category.STAMPS
 const BONUSES := Upgrades.Category.BONUSES
 
 
@@ -14,8 +13,14 @@ func _desk_with(category: Upgrades.Category, level: int) -> DeskState:
 	return desk
 
 
+func _desk_with_stamps(stamp_set: int) -> DeskState:
+	var desk := DeskState.new(SEED, 50)
+	TestHelpers.give_stamps(desk.upgrades, stamp_set)
+	return desk
+
+
 func test_no_stamps_without_the_upgrade() -> void:
-	var desk := _desk_with(STAMPS, 0)
+	var desk := _desk_with_stamps(0)
 	desk.interact(DeskState.Target.UNGRADED_PILE)
 	assert_false(desk.can_stamp(0))
 	assert_false(desk.stamp_mark(0))
@@ -23,7 +28,7 @@ func test_no_stamps_without_the_upgrade() -> void:
 
 
 func test_a_click_stamps_a_check_then_a_cross() -> void:
-	var desk := _desk_with(STAMPS, Config.STAMP_MARKS_LEVEL)
+	var desk := _desk_with_stamps(TestHelpers.STAMPS_MARKS)
 	assert_false(desk.can_stamp(0), "nothing in hand")
 	desk.interact(DeskState.Target.UNGRADED_PILE)
 	var ink: int = desk.pen.ink
@@ -39,14 +44,14 @@ func test_a_click_stamps_a_check_then_a_cross() -> void:
 
 
 func test_stamps_work_with_an_empty_pen() -> void:
-	var desk := _desk_with(STAMPS, Config.STAMP_MARKS_LEVEL)
+	var desk := _desk_with_stamps(TestHelpers.STAMPS_MARKS)
 	desk.interact(DeskState.Target.UNGRADED_PILE)
 	desk.pen.ink = 0
 	assert_true(desk.stamp_mark(1))
 
 
 func test_the_grade_stamp_counts_the_marks() -> void:
-	var desk := _desk_with(STAMPS, Config.STAMP_GRADE_LEVEL)
+	var desk := _desk_with_stamps(TestHelpers.STAMPS_GRADES)
 	desk.interact(DeskState.Target.UNGRADED_PILE)
 	assert_false(desk.can_stamp(InkStroke.GRADE_REGION), "not every answer is marked")
 	for i in desk.held_paper.questions.size():
@@ -124,8 +129,7 @@ func _marking(main: Node3D) -> PaperPanel:
 func test_clicking_a_box_stamps_it_and_drawing_still_works() -> void:
 	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
 	var desk: DeskState = main.desk_state()
-	for i in Config.STAMP_GRADE_LEVEL:
-		desk.upgrades.buy(STAMPS)
+	TestHelpers.give_stamps(desk.upgrades, TestHelpers.STAMPS_GRADES)
 	var panel := _marking(main)
 	await wait_process_frames(2)
 	var box: Rect2 = panel.mark_box_rect(0)
@@ -169,14 +173,13 @@ func test_the_streak_shows_in_the_hud() -> void:
 func _stamping_main(level: int) -> Array:
 	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
 	var desk: DeskState = main.desk_state()
-	for i in level:
-		desk.upgrades.buy(STAMPS)
+	TestHelpers.give_stamps(desk.upgrades, level)
 	var panel := _marking(main)
 	return [main, desk, panel]
 
 
 func test_a_stamp_replaces_a_drawn_mark() -> void:
-	var setup: Array = _stamping_main(Config.STAMP_MARKS_LEVEL)
+	var setup: Array = _stamping_main(TestHelpers.STAMPS_MARKS)
 	var desk: DeskState = setup[1]
 	var panel: PaperPanel = setup[2]
 	await wait_process_frames(2)
@@ -191,7 +194,7 @@ func test_a_stamp_replaces_a_drawn_mark() -> void:
 
 
 func test_a_click_right_after_drawing_drops_the_unread_drawing() -> void:
-	var setup: Array = _stamping_main(Config.STAMP_MARKS_LEVEL)
+	var setup: Array = _stamping_main(TestHelpers.STAMPS_MARKS)
 	var desk: DeskState = setup[1]
 	var panel: PaperPanel = setup[2]
 	await wait_process_frames(2)
@@ -207,7 +210,7 @@ func test_a_click_right_after_drawing_drops_the_unread_drawing() -> void:
 
 
 func test_the_grade_stamp_reads_a_last_mark_still_drawn() -> void:
-	var setup: Array = _stamping_main(Config.STAMP_GRADE_LEVEL)
+	var setup: Array = _stamping_main(TestHelpers.STAMPS_GRADES)
 	var desk: DeskState = setup[1]
 	var panel: PaperPanel = setup[2]
 	await wait_process_frames(2)
@@ -222,7 +225,7 @@ func test_the_grade_stamp_reads_a_last_mark_still_drawn() -> void:
 
 
 func test_stamping_the_same_grade_again_still_shows_it() -> void:
-	var setup: Array = _stamping_main(Config.STAMP_GRADE_LEVEL)
+	var setup: Array = _stamping_main(TestHelpers.STAMPS_GRADES)
 	var desk: DeskState = setup[1]
 	var panel: PaperPanel = setup[2]
 	await wait_process_frames(2)

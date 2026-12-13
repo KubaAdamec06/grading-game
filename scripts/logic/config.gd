@@ -95,7 +95,7 @@ const STANDING_EYE_HEIGHT: float = 1.6
 # --- Upgrades ---
 # Each category: a price per tier, and its effects indexed by the level owned (0 = none),
 # so every effect array has one more entry than its price array.
-const COFFEE_UPGRADE_PRICES: Array[int] = [25, 200, 600, 1200]
+const COFFEE_UPGRADE_PRICES: Array[int] = [25, 200, 550, 1000]
 ## Coffee drain speed by coffee level (better beans; the mug and thermos hold more instead).
 const COFFEE_DRAIN_MULTIPLIERS: Array[float] = [1.0, 0.75, 0.75, 0.75, 0.75]
 ## Cups the mug holds by coffee level: a mug, a bigger mug, a thermos. Each drink at the desk
@@ -113,21 +113,22 @@ const PEN_INK_CAPACITIES: Array[int] = [PEN_INK_CAPACITY, PEN_INK_CAPACITY * 2,
 const PEN_SHAKE_MULTIPLIERS: Array[float] = [1.0, 1.0, 0.3, 0.3]
 ## From this pen level on, an empty pen is swapped for a spare automatically.
 const PEN_AUTO_SPARE_LEVEL: int = 3
-const STAMP_UPGRADE_PRICES: Array[int] = [20, 200, 700]
-## Stamp levels: a click in an answer's box stamps a check (again: a cross), then a click in
-## the grade box stamps the grade your marks add up to, then the grade stamps itself. Stamps
-## use no ink; drawing by hand still works and still uses ink.
-const STAMP_MARKS_LEVEL: int = 1
-const STAMP_GRADE_LEVEL: int = 2
-const STAMP_AUTO_GRADE_LEVEL: int = 3
-const KEY_UPGRADE_PRICES: Array[int] = [25, 200, 550]
+## Stamps are bought one by one (see Upgrades.Stamp): a grade stamp per letter, all the same
+## price (finding out which letters are worth it is up to the player: with 5 questions B and C
+## come up most), the check and cross stamps, and the auto-stamp last, once every letter is
+## owned. A click stamps (no ink); drawing by hand always still works.
+const STAMP_LETTER_PRICE: int = 50
+const STAMP_CHECK_PRICE: int = 250
+const STAMP_CROSS_PRICE: int = 150
+const STAMP_AUTO_PRICE: int = 700
+const KEY_UPGRADE_PRICES: Array[int] = [25, 200, 500]
 ## Key levels: labelled dividers (the right key in the drawer is highlighted), a key ring
 ## (sheets left lying around find their way back to the drawer: never lost), then a
 ## see-through key that marks the answers that don't match.
 const KEY_DIVIDERS_LEVEL: int = 1
 const KEY_RING_LEVEL: int = 2
 const KEY_OVERLAY_LEVEL: int = 3
-const QUICK_MAFFS_UPGRADE_PRICES: Array[int] = [30, 250, 650]
+const QUICK_MAFFS_UPGRADE_PRICES: Array[int] = [30, 250, 550]
 ## How long wrong math answers flash when the test is held up (first Quick Maffs tier).
 const QUICK_MAFFS_FLASH_SECONDS: float = 0.8
 ## How long flipping between the test and the answer key takes (the sheets slide).

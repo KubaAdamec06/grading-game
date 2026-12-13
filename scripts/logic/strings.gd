@@ -46,7 +46,7 @@ const HINT_SIT: String = "Space: sit back down"
 const HINT_SIT_TO_GRADE: String = "Space: sit down to grade the test"
 const HINT_WALK_TO_GRADE: String = "Tests are graded at your desk: walk back to your chair (WASD)"
 const HINT_MARKING: String = "Draw a check or a cross in the margin by each answer, then the grade in the circle  ·  Right-click or Esc: lower the test"
-const HINT_MARKING_STAMPS: String = "Click a mark spot or the grade circle to stamp it (again to flip), or draw by hand  ·  Right-click or Esc: lower the test"
+const HINT_MARKING_STAMPS: String = "Click a mark spot to stamp it, or draw by hand (a grade stamp works in the circle)  ·  Right-click or Esc: lower the test"
 ## Added to the marking hint for a quiz, the first few times.
 const HINT_FLIP_TO_KEY: String = "Tab or mouse wheel: flip to the answer key"
 ## While the answer key is in front.
@@ -113,7 +113,7 @@ const SHOP_LEVEL_FORMAT: String = "%s  (%d / %d)"
 const SHOP_NEXT_FORMAT: String = "Next: %s. %s"
 const SHOP_MAXED: String = "Nothing left to buy here."
 const UPGRADE_CATEGORY_NAMES: PackedStringArray = [
-	"Coffee", "Pens", "Stamps", "Answer keys", "Quick Maffs", "Bonuses",
+	"Coffee", "Pens", "Answer keys", "Quick Maffs", "Bonuses",
 ]
 ## Each category: a name and a description per tier, in the order they are bought.
 const COFFEE_UPGRADE_NAMES: PackedStringArray = [
@@ -131,14 +131,18 @@ const PEN_UPGRADE_DESCRIPTIONS: PackedStringArray = [
 	"A steady line even when you're tired",
 	"An empty pen is swapped for a spare by itself",
 ]
-const STAMP_UPGRADE_NAMES: PackedStringArray = [
-	"Check and cross stamps", "Grade stamp", "Auto-stamp",
+## The stamps, one by one (in Upgrades.Stamp order).
+const STAMP_NAMES: PackedStringArray = [
+	"A stamp", "B stamp", "C stamp", "D stamp", "F stamp", "Check stamp", "Cross stamp", "Auto-stamp",
 ]
-const STAMP_UPGRADE_DESCRIPTIONS: PackedStringArray = [
-	"Click an answer's box to stamp a check, click again for a cross. No ink, no drawing",
-	"Click the grade circle to stamp the grade your marks add up to. No ink",
-	"The grade stamps itself once every answer is marked (a wrong mark means a wrong grade too)",
-]
+## The auto-stamp's face on the stamp rack.
+const STAMP_AUTO_FACE: String = "auto"
+## The stamp section of the shop.
+const SHOP_STAMPS_TITLE_FORMAT: String = "Stamps  (%d / %d)"
+const SHOP_STAMPS_NOTE: String = "Click a mark spot or the grade circle to stamp instead of drawing: no ink. A letter stamp stamps only its own grade. The auto-stamp (once you own every letter) grades by itself."
+const SHOP_STAMP_BUY_FORMAT: String = "%s  ·  %d"
+const SHOP_STAMP_OWNED_FORMAT: String = "%s  ✓"
+const SHOP_STAMP_LOCKED_FORMAT: String = "%s  (every letter first)"
 const KEY_UPGRADE_NAMES: PackedStringArray = ["Labelled dividers", "Key ring", "See-through key"]
 const KEY_UPGRADE_DESCRIPTIONS: PackedStringArray = [
 	"The key for the quiz in your hand lights up in the drawer",

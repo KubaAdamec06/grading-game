@@ -122,7 +122,7 @@ func test_when_drawing_is_allowed() -> void:
 func test_stamps_make_drawing_free() -> void:
 	var desk := _desk_holding()
 	desk.points = 10000
-	desk.buy_upgrade(Upgrades.Category.STAMPS)
+	TestHelpers.give_stamps(desk.upgrades, TestHelpers.STAMPS_MARKS)
 	var ink: int = desk.pen.ink
 	assert_eq(desk.draw_ink(500.0, false), 500.0)
 	assert_eq(desk.pen.ink, ink, "marks are free")

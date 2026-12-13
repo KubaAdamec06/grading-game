@@ -404,23 +404,36 @@ func _write_mark(index: int, new_mark: Question.Mark, cost: int) -> bool:
 	return true
 
 
-## True if a click (no drawing) in `region` of the paper in hand stamps it: an answer's box
-## (InkStroke region 0, 1, 2...) with the check and cross stamps, the grade box
-## (InkStroke.GRADE_REGION) with the grade stamp once every answer is marked.
+## True if a click (no drawing) in `region` of the paper in hand stamps it: an answer's mark
+## spot (InkStroke region 0, 1, 2...) with a check or cross stamp that would change it, the
+## grade circle (InkStroke.GRADE_REGION) once every answer is marked and the letter the marks
+## add up to has its stamp.
 func can_stamp(region: int) -> bool:
 	if not is_holding():
 		return false
 	if region == InkStroke.GRADE_REGION:
-		return upgrades.has_grade_stamp() and held_paper.is_fully_marked()
-	return upgrades.has_mark_stamps() and region >= 0 and region < held_paper.questions.size()
+		return held_paper.is_fully_marked() and upgrades.has_letter_stamp(held_paper.grade_from_marks())
+	if region < 0 or region >= held_paper.questions.size():
+		return false
+	return _stamped_mark(held_paper.questions[region].mark) != Question.Mark.NONE
 
 
-## Stamps answer `index`: a check, or a cross over a check (a cross turns back into a check).
+## The mark a stamp click puts over `now`: a check (with the check stamp) unless it is one,
+## else a cross (with the cross stamp). With both, clicks go check, cross, check... NONE: no
+## stamp owned changes it.
+func _stamped_mark(now: Question.Mark) -> Question.Mark:
+	if now != Question.Mark.CHECK and upgrades.has_stamp(Upgrades.Stamp.CHECK):
+		return Question.Mark.CHECK
+	if now != Question.Mark.CROSS and upgrades.has_stamp(Upgrades.Stamp.CROSS):
+		return Question.Mark.CROSS
+	return Question.Mark.NONE
+
+
+## Stamps answer `index` (see _stamped_mark).
 func stamp_mark(index: int) -> bool:
 	if not can_stamp(index):
 		return false
-	var now: Question.Mark = held_paper.questions[index].mark
-	return _write_mark(index, Question.Mark.CROSS if now == Question.Mark.CHECK else Question.Mark.CHECK, 0)
+	return _write_mark(index, _stamped_mark(held_paper.questions[index].mark), 0)
 
 
 ## Stamps the grade the marks add up to.
@@ -495,8 +508,8 @@ func is_out_of_ink() -> bool:
 
 ## True if at least one upgrade in the shop is affordable right now.
 func can_afford_any_upgrade() -> bool:
-	for category in Upgrades.Category.values():
-		var price: int = upgrades.next_price(category)
+	for item in Upgrades.all_items():
+		var price: int = upgrades.item_price(item)
 		if price >= 0 and points >= price:
 			return true
 	return false
@@ -504,11 +517,24 @@ func can_afford_any_upgrade() -> bool:
 
 ## Buys the next tier in `category` if there are enough points. Returns true if bought.
 func buy_upgrade(category: Upgrades.Category) -> bool:
-	var price: int = upgrades.next_price(category)
+	return buy_item(category)
+
+
+## Buys `stamp` if there are enough points (and it can be bought). Returns true if bought.
+func buy_stamp(stamp: Upgrades.Stamp) -> bool:
+	return buy_item(Upgrades.stamp_item(stamp))
+
+
+## Buys a shop item (see Upgrades.all_items) if there are enough points. True if bought.
+func buy_item(item: int) -> bool:
+	var price: int = upgrades.item_price(item)
 	if price < 0 or points < price:
 		return false
 	points -= price
-	upgrades.buy(category)
+	upgrades.buy_item(item)
+	if Upgrades.is_stamp_item(item):
+		return true
+	var category: Upgrades.Category = item as Upgrades.Category
 	if category == Upgrades.Category.PENS and pen.capacity < upgrades.pen_capacity():
 		# The new cartridge comes full: a free bigger pen.
 		pen = InkPen.new(upgrades.pen_capacity())

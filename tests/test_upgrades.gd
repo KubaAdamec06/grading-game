@@ -2,7 +2,6 @@ extends GutTest
 
 const COFFEE := Upgrades.Category.COFFEE
 const PENS := Upgrades.Category.PENS
-const STAMPS := Upgrades.Category.STAMPS
 
 
 func _rich_desk(points: int = 100000) -> DeskState:
@@ -49,12 +48,12 @@ func test_new_upgrades_start_empty() -> void:
 
 func test_cannot_buy_past_the_last_tier() -> void:
 	var upgrades := Upgrades.new()
-	for i in upgrades.max_level(STAMPS):
-		assert_true(upgrades.buy(STAMPS))
-	assert_true(upgrades.is_maxed(STAMPS))
-	assert_eq(upgrades.next_price(STAMPS), -1)
-	assert_false(upgrades.buy(STAMPS))
-	assert_eq(upgrades.level(STAMPS), upgrades.max_level(STAMPS))
+	for i in upgrades.max_level(PENS):
+		assert_true(upgrades.buy(PENS))
+	assert_true(upgrades.is_maxed(PENS))
+	assert_eq(upgrades.next_price(PENS), -1)
+	assert_false(upgrades.buy(PENS))
+	assert_eq(upgrades.level(PENS), upgrades.max_level(PENS))
 
 
 # --- Buying ---
@@ -77,9 +76,9 @@ func test_cannot_buy_without_enough_points() -> void:
 
 func test_cannot_buy_a_maxed_category() -> void:
 	var desk := _rich_desk()
-	_buy_up_to(desk, STAMPS, Config.STAMP_UPGRADE_PRICES.size())
+	_buy_up_to(desk, PENS, Config.PEN_UPGRADE_PRICES.size())
 	var points: int = desk.points
-	assert_false(desk.buy_upgrade(STAMPS))
+	assert_false(desk.buy_upgrade(PENS))
 	assert_eq(desk.points, points)
 
 
@@ -88,6 +87,8 @@ func test_nothing_affordable_when_broke_or_done() -> void:
 	var desk := _rich_desk()
 	for category in Upgrades.Category.values():
 		_buy_up_to(desk, category, desk.upgrades.max_level(category))
+	assert_true(desk.can_afford_any_upgrade(), "the stamps are left")
+	TestHelpers.give_stamps(desk.upgrades, TestHelpers.STAMPS_ALL)
 	assert_false(desk.can_afford_any_upgrade(), "everything owned")
 
 
@@ -171,21 +172,21 @@ func test_without_the_pen_holder_an_empty_pen_stops_you() -> void:
 
 func test_stamps_save_ink() -> void:
 	var desk := _rich_desk()
-	desk.buy_upgrade(STAMPS)
+	TestHelpers.give_stamps(desk.upgrades, TestHelpers.STAMPS_MARKS)
 	desk.interact(DeskState.Target.UNGRADED_PILE)
 	var ink: int = desk.pen.ink
 	desk.mark(0, Question.Mark.CHECK)
 	assert_eq(desk.pen.ink, ink, "marks are stamped")
 	desk.write_grade(1)
 	assert_eq(desk.pen.ink, ink - Config.INK_PER_GRADE, "the grade is still written")
-	desk.buy_upgrade(STAMPS)
+	TestHelpers.give_stamps(desk.upgrades, TestHelpers.STAMPS_GRADES)
 	desk.write_grade(2)
 	assert_eq(desk.pen.ink, ink - Config.INK_PER_GRADE, "now the grade is stamped too")
 
 
 func test_stamps_work_with_an_empty_pen() -> void:
 	var desk := _rich_desk()
-	_buy_up_to(desk, STAMPS, Config.STAMP_GRADE_LEVEL)
+	TestHelpers.give_stamps(desk.upgrades, TestHelpers.STAMPS_GRADES)
 	desk.interact(DeskState.Target.UNGRADED_PILE)
 	desk.pen.use(desk.pen.ink)
 	assert_false(desk.is_out_of_ink())
@@ -195,7 +196,7 @@ func test_stamps_work_with_an_empty_pen() -> void:
 
 func test_auto_stamp_grades_from_the_marks() -> void:
 	var desk := _rich_desk()
-	_buy_up_to(desk, STAMPS, Config.STAMP_AUTO_GRADE_LEVEL)
+	TestHelpers.give_stamps(desk.upgrades, TestHelpers.STAMPS_ALL)
 	desk.interact(DeskState.Target.UNGRADED_PILE)
 	var paper: StudentTest = desk.held_paper
 	for i in paper.questions.size() - 1:
@@ -210,7 +211,7 @@ func test_auto_stamp_grades_from_the_marks() -> void:
 
 func test_auto_stamp_gives_the_right_grade_for_right_marks() -> void:
 	var desk := _rich_desk()
-	_buy_up_to(desk, STAMPS, Config.STAMP_AUTO_GRADE_LEVEL)
+	TestHelpers.give_stamps(desk.upgrades, TestHelpers.STAMPS_ALL)
 	desk.interact(DeskState.Target.UNGRADED_PILE)
 	var paper: StudentTest = desk.held_paper
 	for i in paper.questions.size():
@@ -232,10 +233,10 @@ func test_shop_text() -> void:
 			Strings.COFFEE_UPGRADE_DESCRIPTIONS[0]])
 	assert_eq(TextFormat.shop_buy_label(COFFEE, upgrades),
 		Strings.SHOP_BUY_FORMAT % Config.COFFEE_UPGRADE_PRICES[0])
-	for i in upgrades.max_level(STAMPS):
-		upgrades.buy(STAMPS)
-	assert_eq(TextFormat.shop_next_line(STAMPS, upgrades), Strings.SHOP_MAXED)
-	assert_eq(TextFormat.shop_buy_label(STAMPS, upgrades), Strings.SHOP_OWNED_ALL)
+	for i in upgrades.max_level(COFFEE):
+		upgrades.buy(COFFEE)
+	assert_eq(TextFormat.shop_next_line(COFFEE, upgrades), Strings.SHOP_MAXED)
+	assert_eq(TextFormat.shop_buy_label(COFFEE, upgrades), Strings.SHOP_OWNED_ALL)
 
 
 func test_purchase_sound_exists() -> void:

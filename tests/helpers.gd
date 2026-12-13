@@ -70,3 +70,23 @@ static func draw_shape(panel: PaperPanel, shape: StrokeRecognizer.Shape, box: Re
 		panel.end_stroke()
 	if read:
 		panel.read_drawing()
+
+
+## Stamp sets for tests: the check and cross stamps; those and every letter; everything.
+const STAMPS_MARKS: int = 1
+const STAMPS_GRADES: int = 2
+const STAMPS_ALL: int = 3
+
+
+## Gives `upgrades` a stamp set (see STAMPS_MARKS...), free.
+static func give_stamps(upgrades: Upgrades, stamp_set: int) -> void:
+	var stamps: Array[Upgrades.Stamp] = []
+	if stamp_set >= STAMPS_MARKS:
+		stamps.append_array([Upgrades.Stamp.CHECK, Upgrades.Stamp.CROSS])
+	if stamp_set >= STAMPS_GRADES:
+		stamps.append_array([Upgrades.Stamp.A, Upgrades.Stamp.B, Upgrades.Stamp.C,
+			Upgrades.Stamp.D, Upgrades.Stamp.F])
+	if stamp_set >= STAMPS_ALL:
+		stamps.append(Upgrades.Stamp.AUTO)
+	for stamp in stamps:
+		upgrades.buy_item(Upgrades.stamp_item(stamp))

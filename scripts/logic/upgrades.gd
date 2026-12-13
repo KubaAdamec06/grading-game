@@ -1,9 +1,16 @@
 class_name Upgrades
 extends RefCounted
-## Upgrades bought from the shop, in tiers per category, and what they do.
-## Prices and effects live in Config; names and descriptions in Strings.
+## Upgrades bought from the shop, and what they do: tiers per category, bought in order, and
+## the stamps, bought one by one. Prices and effects live in Config; names and descriptions
+## in Strings. The shop sells "items": a category's next tier (the item is the category) or
+## a stamp (STAMP_ITEMS + the stamp).
 
-enum Category { COFFEE, PENS, STAMPS, KEYS, QUICK_MAFFS, BONUSES }
+enum Category { COFFEE, PENS, KEYS, QUICK_MAFFS, BONUSES }
+## The stamps: a grade stamp per letter (in LetterGrade order), the check and cross stamps,
+## and the auto-stamp (only once every letter is owned).
+enum Stamp { A, B, C, D, F, CHECK, CROSS, AUTO }
+## Shop items from here on are stamps (must stay above every Category value).
+const STAMP_ITEMS: int = 100
 ## How much the teacher is helped to spot wrong answers while marking.
 enum Hint { NONE, FLASH, HIGHLIGHT, ANSWER }
 
@@ -12,11 +19,15 @@ const QUICK_MAFFS_HINTS: Array[Hint] = [Hint.NONE, Hint.FLASH, Hint.HIGHLIGHT, H
 
 ## Tiers owned per category (0 = none).
 var _levels: Array[int] = []
+## The stamps owned, by Stamp.
+var _stamps: Array[bool] = []
 
 
 func _init() -> void:
 	_levels.resize(Category.size())
 	_levels.fill(0)
+	_stamps.resize(Stamp.size())
+	_stamps.fill(false)
 
 
 func level(category: Category) -> int:
@@ -50,7 +61,83 @@ func total_bought() -> int:
 	var total: int = 0
 	for owned in _levels:
 		total += owned
-	return total
+	return total + _stamps.count(true)
+
+
+# --- Stamps ---
+
+func has_stamp(stamp: Stamp) -> bool:
+	return _stamps[stamp]
+
+
+## The grade stamp for `letter` (a LetterGrade).
+func has_letter_stamp(letter: int) -> bool:
+	return LetterGrade.is_valid(letter) and _stamps[letter]
+
+
+func has_every_letter_stamp() -> bool:
+	for letter in LetterGrade.COUNT:
+		if not _stamps[letter]:
+			return false
+	return true
+
+
+## Whether `stamp` can be bought now (not owned; the auto-stamp needs every letter first).
+func can_buy_stamp(stamp: Stamp) -> bool:
+	if _stamps[stamp]:
+		return false
+	return stamp != Stamp.AUTO or has_every_letter_stamp()
+
+
+static func stamp_price(stamp: Stamp) -> int:
+	match stamp:
+		Stamp.CHECK:
+			return Config.STAMP_CHECK_PRICE
+		Stamp.CROSS:
+			return Config.STAMP_CROSS_PRICE
+		Stamp.AUTO:
+			return Config.STAMP_AUTO_PRICE
+	return Config.STAMP_LETTER_PRICE
+
+
+# --- Shop items (a category's next tier, or a stamp) ---
+
+## Every item the shop sells: the categories, then the stamps.
+static func all_items() -> Array[int]:
+	var items: Array[int] = []
+	for category in Category.values():
+		items.append(category)
+	for stamp in Stamp.values():
+		items.append(STAMP_ITEMS + stamp)
+	return items
+
+
+static func is_stamp_item(item: int) -> bool:
+	return item >= STAMP_ITEMS and item < STAMP_ITEMS + Stamp.size()
+
+
+static func stamp_item(stamp: Stamp) -> int:
+	return STAMP_ITEMS + stamp
+
+
+## What `item` costs now, or -1 if it can't be bought (owned, maxed, locked or no such item).
+func item_price(item: int) -> int:
+	if is_stamp_item(item):
+		var stamp: Stamp = (item - STAMP_ITEMS) as Stamp
+		return stamp_price(stamp) if can_buy_stamp(stamp) else -1
+	if item < 0 or item >= Category.size():
+		return -1
+	return next_price(item as Category)
+
+
+## Takes `item` (paying is the caller's job). False if it can't be bought.
+func buy_item(item: int) -> bool:
+	if item_price(item) < 0:
+		return false
+	if is_stamp_item(item):
+		_stamps[item - STAMP_ITEMS] = true
+		return true
+	return buy(item as Category)
 
 
 static func prices(category: Category) -> Array[int]:
@@ -59,8 +146,6 @@ static func prices(category: Category) -> Array[int]:
 			return Config.COFFEE_UPGRADE_PRICES
 		Category.PENS:
 			return Config.PEN_UPGRADE_PRICES
-		Category.STAMPS:
-			return Config.STAMP_UPGRADE_PRICES
 		Category.KEYS:
 			return Config.KEY_UPGRADE_PRICES
 		Category.QUICK_MAFFS:
@@ -77,8 +162,6 @@ static func names(category: Category) -> PackedStringArray:
 			return Strings.COFFEE_UPGRADE_NAMES
 		Category.PENS:
 			return Strings.PEN_UPGRADE_NAMES
-		Category.STAMPS:
-			return Strings.STAMP_UPGRADE_NAMES
 		Category.KEYS:
 			return Strings.KEY_UPGRADE_NAMES
 		Category.QUICK_MAFFS:
@@ -95,8 +178,6 @@ static func descriptions(category: Category) -> PackedStringArray:
 			return Strings.COFFEE_UPGRADE_DESCRIPTIONS
 		Category.PENS:
 			return Strings.PEN_UPGRADE_DESCRIPTIONS
-		Category.STAMPS:
-			return Strings.STAMP_UPGRADE_DESCRIPTIONS
 		Category.KEYS:
 			return Strings.KEY_UPGRADE_DESCRIPTIONS
 		Category.QUICK_MAFFS:
@@ -133,26 +214,24 @@ func has_auto_spare_pen() -> bool:
 	return level(Category.PENS) >= Config.PEN_AUTO_SPARE_LEVEL
 
 
+## Ink a drawn mark costs: none once both the check and the cross stamp are owned (every mark
+## can be stamped, so the pen never holds up marking).
 func ink_per_mark() -> int:
-	return 0 if has_mark_stamps() else Config.INK_PER_MARK
+	return 0 if has_stamp(Stamp.CHECK) and has_stamp(Stamp.CROSS) else Config.INK_PER_MARK
 
 
+## Ink a written grade costs: none once every letter stamp is owned.
 func ink_per_grade() -> int:
-	return 0 if has_grade_stamp() else Config.INK_PER_GRADE
+	return 0 if has_every_letter_stamp() else Config.INK_PER_GRADE
 
 
-## A click in an answer's box stamps a mark (no ink).
+## A click in an answer's mark spot stamps a mark: true with either the check or the cross stamp.
 func has_mark_stamps() -> bool:
-	return level(Category.STAMPS) >= Config.STAMP_MARKS_LEVEL
-
-
-## A click in the grade box stamps the grade the marks add up to (no ink).
-func has_grade_stamp() -> bool:
-	return level(Category.STAMPS) >= Config.STAMP_GRADE_LEVEL
+	return has_stamp(Stamp.CHECK) or has_stamp(Stamp.CROSS)
 
 
 func has_auto_grade() -> bool:
-	return level(Category.STAMPS) >= Config.STAMP_AUTO_GRADE_LEVEL
+	return has_stamp(Stamp.AUTO)
 
 
 func has_key_dividers() -> bool:

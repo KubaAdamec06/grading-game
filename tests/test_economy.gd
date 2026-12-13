@@ -1,5 +1,6 @@
 extends GutTest
 ## Upgrade prices against the pile: cheap first tiers, the last upgrade late in the year.
+## (Stamps are bought one by one, not in tiers: they don't follow the first-tier rule.)
 
 ## A good year: a mistake every 8th test, every other test filed fast.
 const MISTAKE_EVERY: int = 8
@@ -11,7 +12,7 @@ func _year() -> Array[int]:
 
 
 func test_every_upgrade_gets_bought() -> void:
-	var total: int = 0
+	var total: int = Upgrades.Stamp.size()
 	for category in Upgrades.Category.values():
 		total += Upgrades.prices(category).size()
 	assert_eq(_year().size(), total)

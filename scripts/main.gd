@@ -33,6 +33,9 @@ const KEY_STACK_JITTER: float = 0.015
 const KEY_STACK_TURN_DEG: float = 12.0
 ## Where the desk's key stack lies (on the desk top, in front of the mug).
 const DESK_KEY_STACK_AT := Vector3(-0.15, 0.752, 0.13)
+## The stamp rack along the desk's left edge (beside the pile to grade), stamps facing in.
+const STAMP_RACK_AT := Vector3(-0.62, 0.75, -0.04)
+const STAMP_RACK_TURN: float = PI * 0.5
 ## A key buried in the graded pile: shifted and turned so a corner sticks out.
 const BURIED_KEY_AT := Vector3(0.07, 0.0, 0.09)
 const BURIED_KEY_TURN: float = 0.6
@@ -152,6 +155,7 @@ var _clickable_distance: float = INF
 var _key_sheets: Array[KeySheet] = []
 var _world_keys: Node3D
 var _desk_keys: Node3D
+var _stamp_rack: StampRack
 var _key_bodies: Dictionary = {}
 ## True while the paper is held up close for marking (mouse free, no looking around).
 var _marking: bool = false
@@ -174,6 +178,11 @@ func _ready() -> void:
 	_carried_stack = _make_carried_stack()
 	_make_mug_props()
 	_make_key_sheets()
+	_stamp_rack = StampRack.new()
+	_stamp_rack.name = "StampRack"
+	_stamp_rack.position = STAMP_RACK_AT
+	_stamp_rack.rotation.y = STAMP_RACK_TURN
+	$Desk.add_child(_stamp_rack)
 	_ending_caption = _make_ending_caption()
 	_eyelids = _make_eyelids()
 	_place_station()
@@ -835,8 +844,8 @@ func close_shop() -> void:
 	start_game()
 
 
-func _on_shop_buy(category: Upgrades.Category) -> void:
-	if _screen != MenuFlow.Screen.SHOP or not _desk.buy_upgrade(category):
+func _on_shop_buy(item: int) -> void:
+	if _screen != MenuFlow.Screen.SHOP or not _desk.buy_item(item):
 		return
 	_sounds.play(SoundSynth.Sound.PURCHASE)
 	_shop.refresh(_desk)
@@ -921,6 +930,7 @@ func _refresh() -> void:
 	_drawer.set_open(_desk.drawer_open)
 	_stash.set_items(_desk.bribe_stash)
 	_update_keys()
+	_stamp_rack.show_owned(_desk.upgrades)
 	# While marking, the paper is shown up close in the panel instead of in the hand.
 	_held_paper.show_paper(null if _marking or _desk.carrying else _desk.held_paper)
 	_paper_panel.visible = _marking

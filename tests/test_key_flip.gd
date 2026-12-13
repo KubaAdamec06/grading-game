@@ -144,7 +144,7 @@ func test_only_flips_to_the_key_count_toward_the_hint() -> void:
 func test_no_stamps_while_the_key_is_in_front() -> void:
 	var main := _marking_quiz(0)
 	var desk: DeskState = main.desk_state()
-	desk.upgrades.buy(Upgrades.Category.STAMPS)
+	TestHelpers.give_stamps(desk.upgrades, TestHelpers.STAMPS_MARKS)
 	var panel := _panel(main)
 	await wait_process_frames(2)
 	main.flip_key()

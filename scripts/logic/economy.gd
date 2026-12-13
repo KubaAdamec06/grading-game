@@ -25,20 +25,22 @@ static func purchase_points(pile_size: int, mistake_every: int, fast_every: int)
 				0.0 if fast else Config.SPEED_BONUS_SECONDS * 2.0)
 		while true:
 			var cheapest: int = _cheapest(upgrades)
-			if cheapest < 0 or upgrades.next_price(cheapest) > points:
+			if cheapest < 0 or upgrades.item_price(cheapest) > points:
 				break
-			points -= upgrades.next_price(cheapest)
-			upgrades.buy(cheapest)
+			points -= upgrades.item_price(cheapest)
+			upgrades.buy_item(cheapest)
 			bought.append(index)
 	return bought
 
 
-## The category whose next tier costs least, or -1 when everything is owned.
+## The shop item that costs least right now (see Upgrades.all_items), or -1 when everything
+## is owned.
 static func _cheapest(upgrades: Upgrades) -> int:
 	var best: int = -1
-	for category in Upgrades.Category.values():
-		if upgrades.is_maxed(category):
+	for item in Upgrades.all_items():
+		var price: int = upgrades.item_price(item)
+		if price < 0:
 			continue
-		if best < 0 or upgrades.next_price(category) < upgrades.next_price(best):
-			best = category
+		if best < 0 or price < upgrades.item_price(best):
+			best = item
 	return best

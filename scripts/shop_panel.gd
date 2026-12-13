@@ -1,10 +1,11 @@
 class_name ShopPanel
 extends ColorRect
 ## The break between lessons: what the last lesson brought, then the upgrade shop (one row per
-## category with the next tier and a Buy button; ones you can't afford are disabled) and a
-## button to start the next lesson.
+## category with the next tier and a Buy button, then the stamps, a button each; ones you
+## can't afford are disabled) and a button to start the next lesson. Buttons are keyed by shop
+## item (see Upgrades.all_items: a category, or Upgrades.STAMP_ITEMS + a stamp).
 
-signal buy_pressed(category: Upgrades.Category)
+signal buy_pressed(item: int)
 signal close_pressed
 
 const DIM_COLOR := Color(0.05, 0.05, 0.08, 0.75)
@@ -21,11 +22,17 @@ const NOTE_FONT_SIZE: int = 18
 const BUTTON_FONT_SIZE: int = 20
 const TEXT_MIN_WIDTH: float = 720.0
 const BUY_MIN_WIDTH: float = 140.0
+## The stamp buttons, in a grid.
+const STAMP_COLUMNS: int = 4
+const STAMP_BUTTON_MIN_WIDTH: float = 200.0
+## The upgrade list scrolls past this height (so the card always fits the screen).
+const LIST_MAX_HEIGHT: float = 440.0
 
 var _title_label: Label
 var _report_label: Label
 var _points_label: Label
 var _rows: VBoxContainer
+var _scroll: ScrollContainer
 var _buy_buttons: Dictionary = {}
 
 
@@ -54,9 +61,14 @@ func _ready() -> void:
 	_points_label = _label("", POINTS_FONT_SIZE, NOTE_COLOR, true)
 	column.add_child(_points_label)
 	column.add_child(HSeparator.new())
+	_scroll = ScrollContainer.new()
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	column.add_child(_scroll)
 	_rows = VBoxContainer.new()
 	_rows.add_theme_constant_override("separation", ROW_SPACING)
-	column.add_child(_rows)
+	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.add_child(_rows)
+	_rows.minimum_size_changed.connect(_fit_list)
 	column.add_child(HSeparator.new())
 	var close := _button(Strings.SHOP_CLOSE)
 	close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -76,6 +88,7 @@ func show_shop(desk: DeskState) -> void:
 
 ## Rebuilds the rows (after buying something).
 func refresh(desk: DeskState) -> void:
+	var scrolled: int = _scroll.scroll_vertical  # (Kept: buying something mustn't jump to the top.)
 	_points_label.text = Strings.SHOP_SUBTITLE_FORMAT % desk.points
 	for child in _rows.get_children():
 		_rows.remove_child(child)
@@ -83,20 +96,22 @@ func refresh(desk: DeskState) -> void:
 	_buy_buttons.clear()
 	for category in Upgrades.Category.values():
 		_rows.add_child(_make_row(category, desk))
+	_rows.add_child(_make_stamps(desk))
+	_restore_scroll.call_deferred(scrolled)
 
 
-func is_buy_enabled(category: Upgrades.Category) -> bool:
-	return _buy_buttons.has(category) and not (_buy_buttons[category] as Button).disabled
+func is_buy_enabled(item: int) -> bool:
+	return _buy_buttons.has(item) and not (_buy_buttons[item] as Button).disabled
 
 
-func buy_text(category: Upgrades.Category) -> String:
-	return (_buy_buttons[category] as Button).text if _buy_buttons.has(category) else ""
+func buy_text(item: int) -> String:
+	return (_buy_buttons[item] as Button).text if _buy_buttons.has(item) else ""
 
 
 ## Presses a Buy button, as a click would (for tests). Disabled buttons do nothing.
-func press_buy(category: Upgrades.Category) -> void:
-	if is_buy_enabled(category):
-		(_buy_buttons[category] as Button).pressed.emit()
+func press_buy(item: int) -> void:
+	if is_buy_enabled(item):
+		(_buy_buttons[item] as Button).pressed.emit()
 
 
 func _make_row(category: Upgrades.Category, desk: DeskState) -> HBoxContainer:
@@ -113,12 +128,47 @@ func _make_row(category: Upgrades.Category, desk: DeskState) -> HBoxContainer:
 	var buy := _button(TextFormat.shop_buy_label(category, desk.upgrades))
 	buy.custom_minimum_size.x = BUY_MIN_WIDTH
 	buy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var price: int = desk.upgrades.next_price(category)
-	buy.disabled = price < 0 or desk.points < price
-	buy.pressed.connect(func() -> void: buy_pressed.emit(category))
+	_wire_buy(buy, category, desk)
 	row.add_child(buy)
-	_buy_buttons[category] = buy
 	return row
+
+
+## The stamps: a title, what stamping does, and a button per stamp (bought one by one).
+func _make_stamps(desk: DeskState) -> VBoxContainer:
+	var section := VBoxContainer.new()
+	section.add_child(_label(TextFormat.shop_stamps_title(desk.upgrades), NAME_FONT_SIZE, INK_COLOR, false))
+	var note := _label(Strings.SHOP_STAMPS_NOTE, NOTE_FONT_SIZE, NOTE_COLOR, false)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.custom_minimum_size.x = TEXT_MIN_WIDTH + BUY_MIN_WIDTH
+	section.add_child(note)
+	var grid := GridContainer.new()
+	grid.columns = STAMP_COLUMNS
+	section.add_child(grid)
+	for stamp in Upgrades.Stamp.values():
+		var buy := _button(TextFormat.shop_stamp_label(stamp, desk.upgrades))
+		buy.custom_minimum_size.x = STAMP_BUTTON_MIN_WIDTH
+		_wire_buy(buy, Upgrades.stamp_item(stamp), desk)
+		grid.add_child(buy)
+	return section
+
+
+## Disables `buy` when `item` can't be bought or afforded; a press asks to buy it.
+func _wire_buy(buy: Button, item: int, desk: DeskState) -> void:
+	var price: int = desk.upgrades.item_price(item)
+	buy.disabled = price < 0 or desk.points < price
+	buy.pressed.connect(func() -> void: buy_pressed.emit(item))
+	_buy_buttons[item] = buy
+
+
+func _restore_scroll(scrolled: int) -> void:
+	_fit_list()
+	_scroll.scroll_vertical = scrolled
+
+
+## The list is as tall as its rows, up to LIST_MAX_HEIGHT (then it scrolls), and as wide.
+func _fit_list() -> void:
+	var wanted: Vector2 = _rows.get_combined_minimum_size()
+	_scroll.custom_minimum_size = Vector2(wanted.x, minf(wanted.y, LIST_MAX_HEIGHT))
 
 
 func _label(text: String, font_size: int, font_color: Color, centered: bool) -> Label:

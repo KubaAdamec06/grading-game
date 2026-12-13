@@ -256,6 +256,26 @@ static func shop_buy_label(category: Upgrades.Category, upgrades: Upgrades) -> S
 	return Strings.SHOP_BUY_FORMAT % upgrades.next_price(category)
 
 
+## "Stamps  (3 / 8)": how many of the stamps are owned.
+static func shop_stamps_title(upgrades: Upgrades) -> String:
+	var owned: int = 0
+	for stamp in Upgrades.Stamp.values():
+		if upgrades.has_stamp(stamp):
+			owned += 1
+	return Strings.SHOP_STAMPS_TITLE_FORMAT % [owned, Upgrades.Stamp.size()]
+
+
+## A stamp's shop button: "B stamp  ·  50", "B stamp  ✓" once owned, or a note that the
+## auto-stamp needs every letter first.
+static func shop_stamp_label(stamp: Upgrades.Stamp, upgrades: Upgrades) -> String:
+	var stamp_name: String = Strings.STAMP_NAMES[stamp]
+	if upgrades.has_stamp(stamp):
+		return Strings.SHOP_STAMP_OWNED_FORMAT % stamp_name
+	if not upgrades.can_buy_stamp(stamp):
+		return Strings.SHOP_STAMP_LOCKED_FORMAT % stamp_name
+	return Strings.SHOP_STAMP_BUY_FORMAT % [stamp_name, Upgrades.stamp_price(stamp)]
+
+
 ## True if `hint` points out this answer (only wrong answers are pointed out).
 static func shows_hint(question: Question, hint: Upgrades.Hint) -> bool:
 	return hint != Upgrades.Hint.NONE and not question.is_student_correct()
