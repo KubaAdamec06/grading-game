@@ -3,7 +3,7 @@ extends RefCounted
 ## Upgrades bought from the shop, in tiers per category, and what they do.
 ## Prices and effects live in Config; names and descriptions in Strings.
 
-enum Category { COFFEE, PENS, STAMPS, KEYS, QUICK_MAFFS }
+enum Category { COFFEE, PENS, STAMPS, KEYS, QUICK_MAFFS, BONUSES }
 ## How much the teacher is helped to spot wrong answers while marking.
 enum Hint { NONE, FLASH, HIGHLIGHT, ANSWER }
 
@@ -65,6 +65,8 @@ static func prices(category: Category) -> Array[int]:
 			return Config.KEY_UPGRADE_PRICES
 		Category.QUICK_MAFFS:
 			return Config.QUICK_MAFFS_UPGRADE_PRICES
+		Category.BONUSES:
+			return Config.BONUS_UPGRADE_PRICES
 	return []
 
 
@@ -81,6 +83,8 @@ static func names(category: Category) -> PackedStringArray:
 			return Strings.KEY_UPGRADE_NAMES
 		Category.QUICK_MAFFS:
 			return Strings.QUICK_MAFFS_UPGRADE_NAMES
+		Category.BONUSES:
+			return Strings.BONUS_UPGRADE_NAMES
 	return PackedStringArray()
 
 
@@ -97,6 +101,13 @@ static func descriptions(category: Category) -> PackedStringArray:
 			return Strings.KEY_UPGRADE_DESCRIPTIONS
 		Category.QUICK_MAFFS:
 			return Strings.QUICK_MAFFS_UPGRADE_DESCRIPTIONS
+		Category.BONUSES:
+			var bonuses := Strings.BONUS_UPGRADE_DESCRIPTIONS
+			return PackedStringArray([
+				bonuses[0] % Config.BONUS_FLAT_POINTS,
+				bonuses[1] % [roundi(Config.STREAK_MULTIPLIER_STEP * 100.0), roundi(Config.STREAK_MAX_MULTIPLIER)],
+				bonuses[2] % [Config.SPEED_BONUS_POINTS, roundi(Config.SPEED_BONUS_SECONDS)],
+			])
 	return PackedStringArray()
 
 
@@ -123,11 +134,21 @@ func has_auto_spare_pen() -> bool:
 
 
 func ink_per_mark() -> int:
-	return 0 if level(Category.STAMPS) >= Config.STAMP_FREE_MARKS_LEVEL else Config.INK_PER_MARK
+	return 0 if has_mark_stamps() else Config.INK_PER_MARK
 
 
 func ink_per_grade() -> int:
-	return 0 if level(Category.STAMPS) >= Config.STAMP_FREE_GRADE_LEVEL else Config.INK_PER_GRADE
+	return 0 if has_grade_stamp() else Config.INK_PER_GRADE
+
+
+## A click in an answer's box stamps a mark (no ink).
+func has_mark_stamps() -> bool:
+	return level(Category.STAMPS) >= Config.STAMP_MARKS_LEVEL
+
+
+## A click in the grade box stamps the grade the marks add up to (no ink).
+func has_grade_stamp() -> bool:
+	return level(Category.STAMPS) >= Config.STAMP_GRADE_LEVEL
 
 
 func has_auto_grade() -> bool:
@@ -152,3 +173,28 @@ func hint_for(kind: StudentTest.Kind, max_quick_maffs_level: int = -1) -> Hint:
 			maffs = mini(maffs, max_quick_maffs_level)
 		return QUICK_MAFFS_HINTS[maffs]
 	return Hint.ANSWER if level(Category.KEYS) >= Config.KEY_OVERLAY_LEVEL else Hint.NONE
+
+
+func has_streak_bonus() -> bool:
+	return level(Category.BONUSES) >= Config.BONUS_STREAK_LEVEL
+
+
+## The multiplier for the `streak`-th perfect test in a row (1 = the first): 1.0 without the
+## streak chart.
+func streak_multiplier(streak: int) -> float:
+	if not has_streak_bonus() or streak <= 1:
+		return 1.0
+	return minf(1.0 + Config.STREAK_MULTIPLIER_STEP * (streak - 1), Config.STREAK_MAX_MULTIPLIER)
+
+
+## What a perfect test worth `base` points really earns with the bonus upgrades: the flat
+## boost and the speed bonus (filed `seconds` after picking it up) are added, then the whole
+## is multiplied by the streak (`streak` = this test's place in the run of perfect tests).
+func perfect_points(base: int, streak: int, seconds: float) -> int:
+	var bonuses: int = level(Category.BONUSES)
+	var points: int = base
+	if bonuses >= Config.BONUS_FLAT_LEVEL:
+		points += Config.BONUS_FLAT_POINTS
+	if bonuses >= Config.BONUS_SPEED_LEVEL and seconds <= Config.SPEED_BONUS_SECONDS:
+		points += Config.SPEED_BONUS_POINTS
+	return roundi(points * streak_multiplier(streak))

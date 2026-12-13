@@ -40,6 +40,7 @@ const HINT_SIT: String = "Space: sit back down"
 const HINT_SIT_TO_GRADE: String = "Space: sit down to grade the test"
 const HINT_WALK_TO_GRADE: String = "Tests are graded at your desk: walk back to your chair (WASD)"
 const HINT_MARKING: String = "Draw a check or a cross by each answer, then the letter grade in its box  ·  Right-click or Esc: lower the test"
+const HINT_MARKING_STAMPS: String = "Click a box to stamp it (again to flip), or draw by hand  ·  Right-click or Esc: lower the test"
 
 # --- Marks ---
 ## Drawn next to an answer. (The default font has no ✓/✗ glyphs, so these are plain characters.)
@@ -104,7 +105,7 @@ const SHOP_LEVEL_FORMAT: String = "%s  (%d / %d)"
 const SHOP_NEXT_FORMAT: String = "Next: %s. %s"
 const SHOP_MAXED: String = "Nothing left to buy here."
 const UPGRADE_CATEGORY_NAMES: PackedStringArray = [
-	"Coffee", "Pens", "Stamps", "Answer keys", "Quick Maffs",
+	"Coffee", "Pens", "Stamps", "Answer keys", "Quick Maffs", "Bonuses",
 ]
 ## Each category: a name and a description per tier, in the order they are bought.
 const COFFEE_UPGRADE_NAMES: PackedStringArray = [
@@ -126,9 +127,9 @@ const STAMP_UPGRADE_NAMES: PackedStringArray = [
 	"Check and cross stamps", "Grade stamp", "Auto-stamp",
 ]
 const STAMP_UPGRADE_DESCRIPTIONS: PackedStringArray = [
-	"Marking answers uses no ink",
-	"Writing the grade uses no ink",
-	"Stamps the grade from your marks (so a wrong mark means a wrong grade too)",
+	"Click an answer's box to stamp a check, click again for a cross. No ink, no drawing",
+	"Click the grade box to stamp the grade your marks add up to. No ink",
+	"The grade stamps itself once every answer is marked (a wrong mark means a wrong grade too)",
 ]
 const KEY_UPGRADE_NAMES: PackedStringArray = ["Labelled dividers", "Key ring", "See-through key"]
 const KEY_UPGRADE_DESCRIPTIONS: PackedStringArray = [
@@ -142,6 +143,15 @@ const QUICK_MAFFS_UPGRADE_DESCRIPTIONS: PackedStringArray = [
 	"Wrong math answers stay highlighted",
 	"You see the right answer next to every wrong one",
 ]
+const BONUS_UPGRADE_NAMES: PackedStringArray = ["Gold stars", "Streak chart", "Stopwatch"]
+## (Formatted with the numbers from Config: see Upgrades.descriptions.)
+const BONUS_UPGRADE_DESCRIPTIONS: PackedStringArray = [
+	"+%d points for every perfect test",
+	"Perfect tests in a row multiply your points: +%d%% for each one, up to x%d",
+	"+%d points for a perfect test filed within %d seconds of picking it up",
+]
+## The perfect streak in the HUD (with the streak chart).
+const HUD_STREAK_FORMAT: String = "Perfect streak: %d  (x%.1f)"
 ## Shown after a wrong answer once the teacher can see the right one.
 const HINT_RIGHT_ANSWER_FORMAT: String = "(right: %s)"
 const HUD_CAN_BUY: String = "You can afford an upgrade (the catalog is in your cabinet)"
@@ -254,6 +264,8 @@ const GRADED_COUNT_FORMAT: String = "Graded: %d / %d"
 ## Shown after filing a paper.
 const RESULT_POINTS_FORMAT: String = "+%d points"
 const RESULT_PERFECT: String = "Perfect!"
+const RESULT_BONUS_FORMAT: String = "incl. %d bonus"
+const RESULT_STREAK_FORMAT: String = "streak %d"
 const RESULT_ONE_WRONG_MARK: String = "1 wrong mark"
 const RESULT_WRONG_MARKS_FORMAT: String = "%d wrong marks"
 const RESULT_WRONG_GRADE: String = "wrong grade"

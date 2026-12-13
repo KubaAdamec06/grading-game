@@ -186,7 +186,7 @@ func test_stamps_save_ink() -> void:
 
 func test_stamps_work_with_an_empty_pen() -> void:
 	var desk := _rich_desk()
-	_buy_up_to(desk, STAMPS, Config.STAMP_FREE_GRADE_LEVEL)
+	_buy_up_to(desk, STAMPS, Config.STAMP_GRADE_LEVEL)
 	desk.interact(DeskState.Target.UNGRADED_PILE)
 	desk.pen.use(desk.pen.ink)
 	assert_false(desk.is_out_of_ink())

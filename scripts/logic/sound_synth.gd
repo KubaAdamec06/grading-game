@@ -5,7 +5,7 @@ extends RefCounted
 
 enum Sound {
 	NONE, PAPER, PEN, DRAWER, PEN_CLICK, COFFEE, UI_CLICK, YEAR_END, PURCHASE, KNOCK, POCKET,
-	WHISPER, CAUGHT, FALSE_ALARM, BELL, PHONE_BEEP, RUSTLE,
+	WHISPER, CAUGHT, FALSE_ALARM, BELL, PHONE_BEEP, RUSTLE, STAMP,
 }
 
 const PCM_MAX: float = 32767.0
@@ -33,6 +33,8 @@ const PURCHASE_NOTE_SECONDS: float = 0.08
 const PURCHASE_VOLUME: float = 0.3
 ## Knock: two dull thumps on the door.
 const KNOCK_NOISE: Array[float] = [0.09, 0.8, 0.93]
+## A rubber stamp thumped on the paper (seconds, volume, smoothing: see _noise_recipe).
+const STAMP_NOISE: Array[float] = [0.07, 0.7, 0.9]
 const KNOCK_GAP_SECONDS: float = 0.12
 const KNOCK_COUNT: int = 2
 ## Pocketing a bribe: a short high clink.
@@ -130,6 +132,8 @@ static func samples_for(sound: Sound, mix_rate: int) -> PackedFloat32Array:
 			return _notes(YEAR_END_NOTES, YEAR_END_NOTE_SECONDS, YEAR_END_VOLUME, mix_rate)
 		Sound.PURCHASE:
 			return _notes(PURCHASE_NOTES, PURCHASE_NOTE_SECONDS, PURCHASE_VOLUME, mix_rate)
+		Sound.STAMP:
+			return _noise_recipe(STAMP_NOISE, mix_rate)
 		Sound.KNOCK:
 			var knock := PackedFloat32Array()
 			var gap := PackedFloat32Array()

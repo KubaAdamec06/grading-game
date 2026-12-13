@@ -58,6 +58,10 @@ static func result_text(result: Scoring.Result) -> String:
 	var parts := PackedStringArray([Strings.RESULT_POINTS_FORMAT % result.points])
 	if result.is_perfect():
 		parts.append(Strings.RESULT_PERFECT)
+		if result.bonus > 0:
+			parts.append(Strings.RESULT_BONUS_FORMAT % result.bonus)
+		if result.streak > 1:
+			parts.append(Strings.RESULT_STREAK_FORMAT % result.streak)
 	if result.wrong_marks == 1:
 		parts.append(Strings.RESULT_ONE_WRONG_MARK)
 	elif result.wrong_marks > 1:

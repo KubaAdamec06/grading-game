@@ -36,6 +36,10 @@ var points_earned: int = 0
 var last_result: Scoring.Result = null
 ## Papers filed with every mark and the grade right.
 var perfect_count: int = 0
+## Perfect tests in a row (any mistake starts it again), for the streak chart.
+var perfect_streak: int = 0
+## When the paper in hand was picked up (play_seconds), for the speed bonus.
+var picked_up_at: float = 0.0
 ## Whether the desk drawer (where the quiz answer keys live) is pulled out.
 var drawer_open: bool = false
 ## The quiz answer key sheets (one per quiz subject): in the drawer, in hand, or lying about.
@@ -344,6 +348,30 @@ func _write_mark(index: int, new_mark: Question.Mark, cost: int, wait_for_hand: 
 	return true
 
 
+## True if a click (no drawing) in `region` of the paper in hand stamps it: an answer's box
+## (InkStroke region 0, 1, 2...) with the check and cross stamps, the grade box
+## (InkStroke.GRADE_REGION) with the grade stamp once every answer is marked.
+func can_stamp(region: int) -> bool:
+	if not is_holding():
+		return false
+	if region == InkStroke.GRADE_REGION:
+		return upgrades.has_grade_stamp() and held_paper.is_fully_marked()
+	return upgrades.has_mark_stamps() and region >= 0 and region < held_paper.questions.size()
+
+
+## Stamps answer `index`: a check, or a cross over a check (a cross turns back into a check).
+func stamp_mark(index: int) -> bool:
+	if not can_stamp(index):
+		return false
+	var now: Question.Mark = held_paper.questions[index].mark
+	return _write_mark(index, Question.Mark.CROSS if now == Question.Mark.CHECK else Question.Mark.CHECK, 0, false)
+
+
+## Stamps the grade the marks add up to.
+func stamp_grade() -> bool:
+	return can_stamp(InkStroke.GRADE_REGION) and _write_grade(held_paper.grade_from_marks(), 0, false)
+
+
 ## Writes the final grade on the paper in hand, using ink. Returns false (no change, no ink
 ## used) if the hand is empty, the pen is too dry, or the grade isn't accepted
 ## (see StudentTest.set_grade). Also refused while the last mark is still being written.
@@ -466,6 +494,15 @@ func _pay(cost: int) -> void:
 ## Scores the paper in hand exactly once, as it leaves the hand, and lets go of it.
 func _score_held_paper() -> void:
 	last_result = Scoring.score(held_paper)
+	if last_result.is_perfect():
+		perfect_streak += 1
+		var earned: int = upgrades.perfect_points(last_result.points, perfect_streak,
+			play_seconds - picked_up_at)
+		last_result.bonus = earned - last_result.points
+		last_result.points = earned
+		last_result.streak = perfect_streak
+	else:
+		perfect_streak = 0
 	points += last_result.points
 	points_earned += last_result.points
 	if last_result.is_perfect():
@@ -489,6 +526,7 @@ func interact(target: Target, key: int = StudentTest.NO_KEY, spot: Vector3 = Vec
 			var index: int = pile.taken_count()
 			if pile.pick_up():
 				held_paper = generator.generate(index)
+				picked_up_at = play_seconds
 				if held_paper.bribe != StudentTest.NO_BRIBE:
 					bribes_found += 1
 				return Action.PICK_UP
@@ -496,6 +534,7 @@ func interact(target: Target, key: int = StudentTest.NO_KEY, spot: Vector3 = Vec
 			var stack_index: int = colleague.take()
 			if stack_index >= 0:
 				held_paper = generator.generate_advanced(colleague.current_visit, stack_index)
+				picked_up_at = play_seconds
 				return Action.PICK_UP_ADVANCED
 		Action.PUT_DOWN:
 			var last_advanced: bool = false

@@ -50,7 +50,7 @@ static func walk(player: CharacterBody3D, points: Array[Vector3]) -> bool:
 ## panel, the way a mouse would: pen down, small moves, pen up; then reads it. Returns
 ## nothing; check the paper for the result.
 static func draw_shape(panel: PaperPanel, shape: StrokeRecognizer.Shape, box: Rect2,
-		variant: int = 0) -> void:
+		variant: int = 0, read: bool = true) -> void:
 	const MOVE: float = 4.0
 	var all: Array = StrokeRecognizer.template_strokes(shape)
 	var strokes: Array = all[variant % all.size()]
@@ -68,4 +68,5 @@ static func draw_shape(panel: PaperPanel, shape: StrokeRecognizer.Shape, box: Re
 				panel.draw_to(at.lerp(to, float(step + 1) / steps))
 			at = to
 		panel.end_stroke()
-	panel.read_drawing()
+	if read:
+		panel.read_drawing()

@@ -175,6 +175,8 @@ func _ready() -> void:
 	_shop.close_pressed.connect(close_shop)
 	_paper_panel.mark_chosen.connect(_on_mark_chosen)
 	_paper_panel.grade_chosen.connect(_on_grade_chosen)
+	_paper_panel.stamp_pressed.connect(_on_stamp_pressed)
+	_paper_panel.can_stamp = func(region: int) -> bool: return _marking and _desk.can_stamp(region)
 	_paper_panel.draw_ink = _draw_ink
 	_paper_panel.can_draw = func(for_grade: bool) -> bool: return _marking and _desk.can_draw(for_grade)
 	_paper_panel.is_busy = func() -> bool: return _desk.is_writing()
@@ -599,6 +601,18 @@ func _on_grade_chosen(grade: int) -> void:
 		_refresh()
 
 
+## A click in a box with the stamps: an answer's mark, or the grade from the marks.
+func _on_stamp_pressed(region: int) -> void:
+	if not _marking:
+		return
+	var stamped: bool = _desk.stamp_grade() if region == InkStroke.GRADE_REGION else _desk.stamp_mark(region)
+	# Refreshed even if nothing changed (the same grade again): the box was cleared for the stamp.
+	_paper_panel.refresh(_desk.held_paper)
+	if stamped:
+		_sounds.play(SoundSynth.Sound.STAMP)
+		_refresh()
+
+
 ## The last test is filed: the ending scene plays, then the year's stats.
 func _end_year() -> void:
 	_sounds.play(SoundSynth.Sound.YEAR_END)
@@ -843,6 +857,9 @@ func _update_points_text() -> void:
 	if _desk.colleague.is_stack_active():
 		points_text += "\n" + Strings.HUD_ADVANCED_LEFT_FORMAT % (_desk.colleague.stack_remaining
 			+ (1 if _desk.colleague.stack_in_hand else 0))
+	if _desk.upgrades.has_streak_bonus():
+		points_text += "\n" + Strings.HUD_STREAK_FORMAT % [_desk.perfect_streak,
+			_desk.upgrades.streak_multiplier(_desk.perfect_streak)]
 	if _desk.can_afford_any_upgrade():
 		points_text += "\n" + Strings.HUD_CAN_BUY
 	if _points_label.text == points_text:
@@ -889,6 +906,8 @@ func _update_hud() -> void:
 		Strings.ROOM_NAMES[_desk.next_room()] if _desk.lesson.ringing else "",
 		_desk.is_holding() and _desk.held_paper.is_finished(),
 		TextFormat.coffee_low_hint(_desk))
+	if _marking and _desk.upgrades.has_mark_stamps():
+		text = Strings.HINT_MARKING_STAMPS
 	if _hint.text != text:
 		_hint.text = text
 

@@ -8,6 +8,10 @@ class Result:
 	var points: int
 	var wrong_marks: int
 	var grade_right: bool
+	## Extra points from the bonus upgrades (already in `points`), and the perfect streak this
+	## paper made (0 if it broke it).
+	var bonus: int = 0
+	var streak: int = 0
 
 	func _init(earned: int, mistakes: int, grade_ok: bool) -> void:
 		points = earned

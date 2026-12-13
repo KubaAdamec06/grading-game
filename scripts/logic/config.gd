@@ -92,7 +92,7 @@ const STANDING_EYE_HEIGHT: float = 1.6
 # --- Upgrades ---
 # Each category: a price per tier, and its effects indexed by the level owned (0 = none),
 # so every effect array has one more entry than its price array.
-const COFFEE_UPGRADE_PRICES: Array[int] = [40, 120, 300, 600]
+const COFFEE_UPGRADE_PRICES: Array[int] = [25, 200, 600, 1200]
 ## Coffee drain speed by coffee level (better beans; the mug and thermos hold more instead).
 const COFFEE_DRAIN_MULTIPLIERS: Array[float] = [1.0, 0.75, 0.75, 0.75, 0.75]
 ## Cups the mug holds by coffee level: a mug, a bigger mug, a thermos. Each drink at the desk
@@ -102,7 +102,7 @@ const MUG_CUPS: Array[int] = [2, 2, 3, 5, 5]
 const COFFEE_THERMOS_LEVEL: int = 3
 ## From this coffee level on, the mug on the desk refills itself: click it, no walking.
 const COFFEE_DESK_MACHINE_LEVEL: int = 4
-const PEN_UPGRADE_PRICES: Array[int] = [30, 100, 250]
+const PEN_UPGRADE_PRICES: Array[int] = [20, 180, 500]
 ## Pen ink by pen level (more ink, faster writing, spare pens in reach).
 const PEN_INK_CAPACITIES: Array[int] = [PEN_INK_CAPACITY, PEN_INK_CAPACITY * 2,
 	PEN_INK_CAPACITY * 2, PEN_INK_CAPACITY * 2]
@@ -110,21 +110,41 @@ const PEN_INK_CAPACITIES: Array[int] = [PEN_INK_CAPACITY, PEN_INK_CAPACITY * 2,
 const PEN_WRITE_DELAY_MULTIPLIERS: Array[float] = [1.0, 1.0, 0.4, 0.4]
 ## From this pen level on, an empty pen is swapped for a spare automatically.
 const PEN_AUTO_SPARE_LEVEL: int = 3
-const STAMP_UPGRADE_PRICES: Array[int] = [80, 200, 450]
-## Stamp levels: marks stop using ink, then grades, then the grade stamps itself.
-const STAMP_FREE_MARKS_LEVEL: int = 1
-const STAMP_FREE_GRADE_LEVEL: int = 2
+const STAMP_UPGRADE_PRICES: Array[int] = [20, 200, 700]
+## Stamp levels: a click in an answer's box stamps a check (again: a cross), then a click in
+## the grade box stamps the grade your marks add up to, then the grade stamps itself. Stamps
+## use no ink; drawing by hand still works and still uses ink.
+const STAMP_MARKS_LEVEL: int = 1
+const STAMP_GRADE_LEVEL: int = 2
 const STAMP_AUTO_GRADE_LEVEL: int = 3
-const KEY_UPGRADE_PRICES: Array[int] = [40, 120, 300]
+const KEY_UPGRADE_PRICES: Array[int] = [25, 200, 550]
 ## Key levels: labelled dividers (the right key in the drawer is highlighted), a key ring
 ## (sheets left lying around find their way back to the drawer: never lost), then a
 ## see-through key that marks the answers that don't match.
 const KEY_DIVIDERS_LEVEL: int = 1
 const KEY_RING_LEVEL: int = 2
 const KEY_OVERLAY_LEVEL: int = 3
-const QUICK_MAFFS_UPGRADE_PRICES: Array[int] = [80, 200, 400]
+const QUICK_MAFFS_UPGRADE_PRICES: Array[int] = [30, 250, 650]
 ## How long wrong math answers flash when the test is held up (first Quick Maffs tier).
 const QUICK_MAFFS_FLASH_SECONDS: float = 0.8
+const BONUS_UPGRADE_PRICES: Array[int] = [15, 150, 400]
+## Bonus levels (for perfect tests only): a flat boost, then a multiplier for perfect tests
+## in a row, then a bonus for grading quickly.
+const BONUS_FLAT_LEVEL: int = 1
+const BONUS_STREAK_LEVEL: int = 2
+const BONUS_SPEED_LEVEL: int = 3
+## Extra points for each perfect test (gold stars).
+const BONUS_FLAT_POINTS: int = 2
+## Each perfect test in a row after the first adds this much to the multiplier, up to the max.
+const STREAK_MULTIPLIER_STEP: float = 0.1
+const STREAK_MAX_MULTIPLIER: float = 2.0
+## A perfect test filed within this many seconds of picking it up earns the speed bonus.
+const SPEED_BONUS_SECONDS: float = 30.0
+const SPEED_BONUS_POINTS: int = 3
+## Where the last upgrade should land in a good year (fraction of the pile graded), checked
+## by a test that plays a simulated year (see Economy).
+const LAST_UPGRADE_EARLIEST: float = 0.7
+const LAST_UPGRADE_LATEST: float = 0.8
 
 # --- Colleague's advanced class ---
 ## When the colleague knocks, as a fraction of the pile graded (one visit per entry).

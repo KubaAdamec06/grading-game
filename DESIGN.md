@@ -66,10 +66,13 @@ Accurate grading earns points: a perfect test pays in full, each wrong mark cost
 | Category | Upgrade path |
 | --- | --- |
 | Coffee | Slower drain, bigger mug (2 cups), thermos (4 cups), coffee machine on the desk (no more getting up) |
-| Stamps | Check and cross stamps (faster, no ink), grade stamp, auto-stamp for the most common grade |
+| Stamps | Check and cross stamps (one click in an answer's box stamps a check, another click flips it to a cross; no ink), grade stamp (one click in the grade box stamps the grade the marks add up to), auto-stamp (the grade stamps itself). Drawing by hand always still works |
 | Keys | Labelled dividers (the right key lights up in the drawer), key ring (keys left anywhere snap back to the drawer, never lost), see-through key (shows which answers don't match). ("Mostly A" answers: maybe later) |
 | Pens | More ink, faster writing, pen holder with spares within reach |
 | Quick Maffs | Hint flashes on wrong answers, faint highlight on wrong answers, instant result at a glance |
+| Bonuses | Gold stars (a few extra points per perfect test), streak chart (perfect tests in a row multiply points, up to double; the streak shows in the HUD), stopwatch (extra points for a perfect test filed quickly) |
+
+Prices: the first tier of every category is cheap (15 to 30 points), and each step up costs more than the last. A good year (a mistake every few tests, half the tests filed quickly) buys the last upgrade around 70 to 80 percent of the way through the pile. A test checks this by simulating that year (Economy).
 
 ## Events
 

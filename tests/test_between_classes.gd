@@ -239,7 +239,8 @@ func test_the_catalog_in_the_cabinet() -> void:
 	for category in Upgrades.Category.values():
 		assert_ne(shop.buy_text(category), "", "row for category %d" % category)
 	assert_true(shop.is_buy_enabled(Upgrades.Category.PENS))
-	assert_false(shop.is_buy_enabled(Upgrades.Category.STAMPS), "too expensive")
+	assert_false(shop.is_buy_enabled(Upgrades.Category.QUICK_MAFFS), "too expensive")
+	assert_gt(Config.QUICK_MAFFS_UPGRADE_PRICES[0], Config.PEN_UPGRADE_PRICES[0])
 	shop.press_buy(Upgrades.Category.PENS)
 	assert_eq(desk.upgrades.level(Upgrades.Category.PENS), 1)
 	assert_eq(desk.points, 0)

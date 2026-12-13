@@ -8,6 +8,9 @@ extends CenterContainer
 signal mark_chosen(index: int, mark: Question.Mark)
 signal grade_chosen(grade: int)
 signal pocket_pressed
+## A click (no drawing) in a box that can be stamped: an answer (0, 1, 2...) or the grade
+## box (InkStroke.GRADE_REGION). See can_stamp.
+signal stamp_pressed(region: int)
 
 const PAPER_COLOR := Color(0.97, 0.96, 0.91)
 const KEY_PAPER_COLOR := Color(0.98, 0.93, 0.6)
@@ -22,6 +25,9 @@ const PAPER_MARGIN: int = 32
 const TITLE_FONT_SIZE: int = 28
 const TEXT_FONT_SIZE: int = 22
 const MARK_FONT_SIZE: int = 30
+## A stamped mark or grade: big, bold-ish, inside its box (a hand-drawn one keeps its ink).
+const STAMP_FONT_SIZE: int = 40
+const STAMP_GRADE_COLOR := Color(0.15, 0.2, 0.55)
 const ANSWER_MIN_WIDTH: float = 300.0
 const MARK_MIN_WIDTH: float = 36.0
 ## The boxes drawn in: one by each answer, a bigger one for the grade.
@@ -58,6 +64,8 @@ var _mark_labels: Array[Label] = []
 var draw_ink: Callable
 ## Whether a stroke may start: (for_grade: bool) -> bool. Set by main.
 var can_draw: Callable
+## Whether a click in a region stamps it (region -> bool). Unset: no stamps.
+var can_stamp: Callable
 ## Whether the hand is still writing the last mark (tired): () -> bool. Set by main. Marks read
 ## meanwhile wait their turn.
 var is_busy: Callable
@@ -67,6 +75,8 @@ var _queued: Array[Vector2i] = []
 var _out_of_ink: bool = false
 var _canvas: InkCanvas
 var _key_cells: Array[Label] = []
+var _mark_stamps: Array[Label] = []
+var _grade_stamp: Label
 var _pen: PenSprite
 var _paper: StudentTest
 ## The question rows and the grade row: where each mark is drawn.
@@ -161,6 +171,7 @@ func show_paper(paper: StudentTest, key_text: String = "",
 		_rows.remove_child(child)
 		child.queue_free()
 	_mark_labels.clear()
+	_mark_stamps.clear()
 	_question_rows.clear()
 	_key_cells.clear()
 	# Normally main has finished the last paper's drawing; anything left is just ink.
@@ -194,6 +205,18 @@ func show_paper(paper: StudentTest, key_text: String = "",
 ## Updates the marks and the written grade.
 func refresh(paper: StudentTest) -> void:
 	_grade_label.text = TextFormat.grade_line(paper)
+	# Marks and grades not drawn by hand were stamped: they show inside their box.
+	if _grade_stamp != null:
+		_grade_stamp.visible = paper.written_grade != StudentTest.NO_GRADE \
+			and not _drawn_in(paper, InkStroke.GRADE_REGION)
+		_grade_stamp.text = LetterGrade.text(paper.written_grade) if _grade_stamp.visible else ""
+	for i in mini(_mark_stamps.size(), paper.questions.size()):
+		var stamped: Question.Mark = paper.questions[i].mark
+		_mark_stamps[i].visible = stamped != Question.Mark.NONE and not _drawn_in(paper, i)
+		_mark_stamps[i].text = TextFormat.mark_symbol(stamped)
+		if _mark_stamps[i].visible:
+			_mark_stamps[i].add_theme_color_override(FONT_COLOR,
+				CHECK_COLOR if stamped == Question.Mark.CHECK else CROSS_COLOR)
 	for i in mini(_mark_labels.size(), paper.questions.size()):
 		var mark: Question.Mark = paper.questions[i].mark
 		_mark_labels[i].text = TextFormat.mark_symbol(mark)
@@ -327,7 +350,12 @@ func _make_grade_row() -> HBoxContainer:
 	_grade_label = _make_label("", TEXT_FONT_SIZE)
 	_grade_label.custom_minimum_size.x = ANSWER_MIN_WIDTH
 	row.add_child(_grade_label)
-	row.add_child(_make_box(GRADE_BOX_SIZE))
+	var grade_box := _make_box(GRADE_BOX_SIZE)
+	var stamps: Array[Label] = []
+	grade_box.add_child(_make_stamp(stamps))
+	_grade_stamp = stamps[0]
+	_grade_stamp.add_theme_color_override(FONT_COLOR, STAMP_GRADE_COLOR)
+	row.add_child(grade_box)
 	return row
 
 
@@ -355,7 +383,9 @@ func _make_row(question: Question, index: int, hint: Upgrades.Hint,
 		shown.custom_minimum_size.x = HINT_ANSWER_MIN_WIDTH
 		shown.add_theme_color_override(FONT_COLOR, HINT_ANSWER_COLOR)
 		row.add_child(shown)
-	row.add_child(_make_box(MARK_BOX_SIZE))
+	var box := _make_box(MARK_BOX_SIZE)
+	box.add_child(_make_stamp(_mark_stamps))
+	row.add_child(box)
 	var mark_label := _make_label("", MARK_FONT_SIZE)
 	mark_label.custom_minimum_size.x = MARK_MIN_WIDTH
 	mark_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -405,6 +435,32 @@ func _make_label(text: String, font_size: int) -> Label:
 	label.add_theme_color_override(FONT_COLOR, INK_COLOR)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return label
+
+
+## A stamp inside a box (hidden until something is stamped), added to `into`.
+func _make_stamp(into: Array[Label]) -> Label:
+	var stamp_label := _make_label("", STAMP_FONT_SIZE)
+	stamp_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	stamp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	stamp_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	stamp_label.visible = false
+	into.append(stamp_label)
+	return stamp_label
+
+
+## True if something in `region` was drawn by hand (not a smudge): then it isn't a stamp.
+static func _drawn_in(paper: StudentTest, region: int) -> bool:
+	for stroke in paper.strokes:
+		if stroke.region == region and not stroke.smudge:
+			return true
+	return false
+
+
+## Whether answer `index` (or the grade, InkStroke.GRADE_REGION) shows a stamp (for tests).
+func is_stamped(region: int) -> bool:
+	if region == InkStroke.GRADE_REGION:
+		return _grade_stamp != null and _grade_stamp.visible
+	return region >= 0 and region < _mark_stamps.size() and _mark_stamps[region].visible
 
 
 ## An empty box with a thin border, to draw a mark in.
@@ -493,6 +549,9 @@ func begin_stroke(at: Vector2) -> void:
 		read_drawing()  # A new box: the last mark is done.
 	var for_grade: bool = region == InkStroke.GRADE_REGION
 	if not can_draw.is_valid() or not can_draw.call(for_grade):
+		# No drawing (an empty pen): a stamp still works.
+		if _stampable(region):
+			stamp(region)
 		return
 	_stroke = InkStroke.new(at, region)
 	_since_lift = -1.0
@@ -527,9 +586,43 @@ func end_stroke() -> void:
 	if stroke.length() >= Config.STROKE_MIN_LENGTH:
 		_paper.strokes.append(stroke)
 		_pending.append(stroke)
+	elif _stampable(stroke.region):
+		stamp(stroke.region)  # A click, not a line: stamped.
 	if not _pending.is_empty():
 		_since_lift = 0.0
 	_canvas.queue_redraw()
+
+
+func _stampable(region: int) -> bool:
+	return region != InkStroke.NO_REGION and can_stamp.is_valid() and can_stamp.call(region)
+
+
+## Stamps `region` (also for tests): whatever was drawn in that box is replaced. A drawing
+## in that box not read yet is dropped (the stamp acts on what the box showed); one in another
+## box is read and handed over first (it may be the last mark the grade stamp needs).
+func stamp(region: int) -> void:
+	if _paper == null or region == InkStroke.NO_REGION:
+		return
+	if not _pending.is_empty() and _pending[0].region == region:
+		for stroke in _pending:
+			_paper.strokes.erase(stroke)
+		_pending.clear()
+		_since_lift = -1.0
+	read_drawing()
+	_queued.assign(_queued.filter(func(queued: Vector2i) -> bool: return queued.x != region))
+	_hand_over(true)
+	if not _stampable(region):
+		_canvas.strokes = _paper.strokes
+		_canvas.queue_redraw()
+		return
+	var kept: Array[InkStroke] = []
+	for stroke in _paper.strokes:
+		if stroke.smudge or stroke.region != region:
+			kept.append(stroke)
+	_paper.strokes = kept
+	_canvas.strokes = kept
+	_canvas.queue_redraw()
+	stamp_pressed.emit(region)
 
 
 ## Reads the strokes drawn since the last mark: a check or cross by an answer, a letter in
