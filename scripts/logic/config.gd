@@ -134,6 +134,13 @@ const QUICK_MAFFS_FLASH_SECONDS: float = 0.8
 const KEY_FLIP_SECONDS: float = 0.3
 ## The marking hint mentions the flip key until the player has flipped this many times.
 const KEY_FLIP_HINT_TIMES: int = 3
+## Leafing through the key stack on the desk: each sheet takes this long to turn over.
+const KEY_LEAF_SECONDS: float = 0.35
+## Digging a key sheet out of the graded pile: a moment, plus this per test lying on it.
+const KEY_DIG_SECONDS_BASE: float = 0.5
+const KEY_DIG_SECONDS_PER_SHEET: float = 0.05
+## Even from the very bottom of the pile, a dig takes no longer than this.
+const KEY_DIG_SECONDS_MAX: float = 6.0
 const BONUS_UPGRADE_PRICES: Array[int] = [15, 150, 400]
 ## Bonus levels (for perfect tests only): a flat boost, then a multiplier for perfect tests
 ## in a row, then a bonus for grading quickly.

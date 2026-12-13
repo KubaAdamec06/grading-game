@@ -14,7 +14,7 @@ enum Action {
 	PICK_UP_ADVANCED, WATCH_STUDENT,
 	PICK_UP_STACKS, PUT_DOWN_STACKS, CARRYING, WRONG_ROOM, OPEN_SHOP,
 	TAKE_MUG, PUT_DOWN_MUG, DRINK, FILL_MUG, MUG_FULL, NEED_MUG,
-	RETURN_KEY, PUT_DOWN_KEY,
+	RETURN_KEY, PUT_DOWN_KEY, BURY_KEY, DIG_KEY, DIGGING, LEAFING,
 }
 
 ## The teacher's own things (desk, mug, the pen stand in the corner): out of reach while carrying
@@ -48,6 +48,13 @@ var keys := AnswerKeys.new(Strings.QUIZ_SUBJECTS.size())
 ## Main keeps it up to date as the desk moves from classroom to classroom. Until then it is
 ## an empty box far away, so nothing counts as on the desk.
 var desk_area := AABB(Vector3.ONE * INF, Vector3.ZERO)
+## The key sheet being dug out of the graded pile (StudentTest.NO_KEY if none), and how long
+## is left.
+var _digging: int = StudentTest.NO_KEY
+var _dig_left: float = 0.0
+var _dug_out: bool = false
+## Time left turning over a key sheet (leafing through a stack); nothing else is taken meanwhile.
+var _leaf_left: float = 0.0
 ## The pen in hand. Marks and grades use its ink.
 var pen := InkPen.new()
 ## Fresh pens taken from the cup (for the end-of-year stats).
@@ -103,8 +110,8 @@ func is_holding() -> bool:
 	return held_paper != null
 
 
-## What clicking on `target` would do right now.
-func action_for(target: Target) -> Action:
+## What clicking on `target` would do right now (`key`: the key sheet, for Target.KEY_SHEET).
+func action_for(target: Target, key: int = StudentTest.NO_KEY) -> Action:
 	match target:
 		Target.CATALOG:
 			return Action.OPEN_SHOP
@@ -126,9 +133,15 @@ func action_for(target: Target) -> Action:
 				return Action.PILE_EMPTY
 			return Action.PICK_UP
 		Target.GRADED_PILE:
+			if is_holding() and held_paper.is_finished():
+				return Action.PUT_DOWN
+			if keys.in_hand() != StudentTest.NO_KEY:
+				return Action.BURY_KEY  # (Left on the pile, it gets buried by the tests filed after it.)
 			if not is_holding():
+				if keys.shallowest_buried() != StudentTest.NO_KEY:
+					return Action.DIGGING if is_digging() else Action.DIG_KEY
 				return Action.NOTHING_IN_HAND
-			return Action.PUT_DOWN if held_paper.is_finished() else Action.NOT_FINISHED
+			return Action.NOT_FINISHED
 		Target.DRAWER:
 			if not drawer_open:
 				return Action.OPEN_DRAWER
@@ -136,7 +149,11 @@ func action_for(target: Target) -> Action:
 				return Action.RETURN_KEY
 			return Action.CLOSE_DRAWER
 		Target.KEY_SHEET:
-			return Action.TAKE_KEY
+			if is_leafing():
+				return Action.LEAFING
+			if keys.place_of(key) == AnswerKeys.Place.PILE:
+				return Action.DIGGING if is_digging() else Action.DIG_KEY
+			return Action.TAKE_KEY if keys.can_take(key, upgrades.has_key_dividers()) else Action.NONE
 		Target.SURFACE:
 			return Action.PUT_DOWN_KEY if keys.in_hand() != StudentTest.NO_KEY else Action.NONE
 		Target.PEN_CUP:
@@ -208,7 +225,7 @@ func class_room() -> int:
 
 ## Whether the paper in hand can be held up and marked (not with arms full of stacks).
 func can_mark() -> bool:
-	return is_holding() and not carrying
+	return is_holding() and not carrying and not is_digging()  # (Hands busy in the pile.)
 
 
 ## True once, when the bell has rung.
@@ -255,6 +272,12 @@ func tick(seconds: float, paused: bool) -> void:
 	if paused or seconds <= 0.0:
 		return
 	play_seconds += seconds
+	_leaf_left = maxf(_leaf_left - seconds, 0.0)
+	if is_digging():
+		_dig_left -= seconds
+		if _dig_left <= 0.0:
+			_dug_out = keys.dig_out(_digging)
+			_digging = StudentTest.NO_KEY
 	coffee.drain(seconds * upgrades.coffee_drain_multiplier())
 	if lesson.ringing:
 		return  # Break time: the class has gone out.
@@ -268,23 +291,61 @@ func tick(seconds: float, paused: bool) -> void:
 		class_watch.calm_down()
 
 
+## True while the teacher is digging a key sheet out of the graded pile (see Action.DIG_KEY).
+func is_digging() -> bool:
+	return _digging != StudentTest.NO_KEY
+
+
+## Once, after a dig finishes: true (the dug-out key is in hand). For main's visuals.
+func take_dug_out() -> bool:
+	var done: bool = _dug_out
+	_dug_out = false
+	return done
+
+
+## Seconds a dig out of the graded pile takes for `subject`'s sheet, by the tests on it.
+func dig_seconds(subject: int) -> float:
+	return minf(Config.KEY_DIG_SECONDS_BASE + Config.KEY_DIG_SECONDS_PER_SHEET * keys.depth(subject, pile.graded),
+		Config.KEY_DIG_SECONDS_MAX)
+
+
+## The teacher starts marking: a key sheet in hand goes on top of the stack on the desk
+## (the hands hold the test now), where flipping can reach it.
+func begin_marking() -> void:
+	keys.put_on_desk()
+
+
+## Leafs through the key stack on the desk: the top sheet goes under the others, taking
+## Config.KEY_LEAF_SECONDS. False with nothing to leaf to, or while still turning one over.
+func leaf_keys() -> bool:
+	if is_leafing() or not keys.leaf_desk():
+		return false
+	_start_leaf()
+	return true
+
+
+func _start_leaf() -> void:
+	_leaf_left = Config.KEY_LEAF_SECONDS
+
+
+## True while a key sheet is being turned over (see leaf_keys).
+func is_leafing() -> bool:
+	return _leaf_left > 0.0
+
+
 ## How far (pixels) the pen's line wobbles: a tired hand shakes (less with a smooth nib).
 func pen_shake() -> float:
 	return coffee.pen_shake() * upgrades.pen_shake_multiplier()
 
 
-## The key read while marking a quiz: its own key if that is in hand or on the desk, else
-## the key in hand, else any key on the desk (a wrong key just doesn't match), else
-## StudentTest.NO_KEY. Nothing for math tests.
+## The key read while marking a quiz: the sheet physically on top, the one in hand (it goes on
+## top of the desk stack when marking starts), else the top of the stack on the desk. It
+## isn't picked for you: a wrong one just doesn't match; leaf to find the right one. Else
+## StudentTest.NO_KEY, and nothing for math tests.
 func marking_key_id() -> int:
 	if not is_holding() or held_paper.key_id == StudentTest.NO_KEY:
 		return StudentTest.NO_KEY
-	if keys.is_at_hand(held_paper.key_id, desk_area):
-		return held_paper.key_id
-	if keys.in_hand() != StudentTest.NO_KEY:
-		return keys.in_hand()
-	var on_desk: Array[int] = keys.at_hand(desk_area)
-	return on_desk[0] if not on_desk.is_empty() else StudentTest.NO_KEY
+	return keys.in_hand() if keys.in_hand() != StudentTest.NO_KEY else keys.desk_top()
 
 
 ## With the labelled dividers: the drawer sheet to light up (the key for the quiz in hand, if
@@ -313,10 +374,10 @@ func marking_hint(max_quick_maffs_level: int = -1) -> Upgrades.Hint:
 	return upgrades.hint_for(held_paper.kind, cap)
 
 
-## True if the key for the quiz in hand is in hand or on the desk.
+## True if the key read while marking (see marking_key_id) is the one for the quiz in hand.
 func has_matching_key() -> bool:
 	return is_holding() and held_paper.key_id != StudentTest.NO_KEY \
-		and keys.is_at_hand(held_paper.key_id, desk_area)
+		and marking_key_id() == held_paper.key_id
 
 
 ## Marks question `index` of the paper in hand, using ink. Returns false (no change, no ink
@@ -511,7 +572,7 @@ func _score_held_paper() -> void:
 ## A paper is scored when it is put down, and only a finished paper can be put down. `key` is
 ## the key sheet clicked (Target.KEY_SHEET), `spot` where to put a key down (Target.SURFACE).
 func interact(target: Target, key: int = StudentTest.NO_KEY, spot: Vector3 = Vector3.ZERO) -> Action:
-	match action_for(target):
+	match action_for(target, key):
 		Action.PICK_UP:
 			var index: int = pile.taken_count()
 			if pile.pick_up():
@@ -540,6 +601,7 @@ func interact(target: Target, key: int = StudentTest.NO_KEY, spot: Vector3 = Vec
 			return Action.PUT_DOWN
 		Action.PICK_UP_STACKS:
 			carrying = true
+			_digging = StudentTest.NO_KEY  # (The dig is dropped: the pile goes along.)
 			drawer_open = false
 			return Action.PICK_UP_STACKS
 		Action.PUT_DOWN_STACKS:
@@ -555,20 +617,35 @@ func interact(target: Target, key: int = StudentTest.NO_KEY, spot: Vector3 = Vec
 			drawer_open = true
 			return Action.OPEN_DRAWER
 		Action.TAKE_KEY:
-			# (A key already in hand goes back in the drawer.)
-			if keys.take(key):
+			# (A key already in hand goes under the stack the new one came from.) Turning over the
+			# unsorted drawer stack takes a moment per sheet; the dividers find a key at once.
+			var from_drawer: bool = keys.place_of(key) == AnswerKeys.Place.DRAWER
+			if keys.take(key, upgrades.has_key_dividers()):
+				if from_drawer and not upgrades.has_key_dividers():
+					_start_leaf()
 				return Action.TAKE_KEY
 			return Action.NONE
 		Action.RETURN_KEY:
 			keys.put_back()
 			return Action.RETURN_KEY
 		Action.PUT_DOWN_KEY:
-			# With the key ring a key left away from the desk finds its way back to the drawer.
-			if upgrades.has_key_ring() and not desk_area.has_point(spot):
+			# On the desk, onto its one messy stack; with the key ring a key left away from the
+			# desk finds its way back to the drawer.
+			if desk_area.has_point(spot):
+				keys.put_on_desk()
+			elif upgrades.has_key_ring():
 				keys.put_back()
 			else:
 				keys.put_down(spot)
 			return Action.PUT_DOWN_KEY
+		Action.BURY_KEY:
+			keys.bury(pile.graded)
+			return Action.BURY_KEY
+		Action.DIG_KEY:
+			# (Clicking the pile itself digs for the key nearest the top.)
+			_digging = key if keys.place_of(key) == AnswerKeys.Place.PILE else keys.shallowest_buried()
+			_dig_left = dig_seconds(_digging)
+			return Action.DIG_KEY
 		Action.CLOSE_DRAWER:
 			drawer_open = false
 			return Action.CLOSE_DRAWER

@@ -70,12 +70,16 @@ Each milestone is small, tested, reviewed and committed on its own (see CLAUDE.m
 31. **Flip between the test and the key** — Tab or the mouse wheel flips between the quiz and
     the answer key at hand (a quick slide); no marking while the key is in front. Replaces the
     key letters lined up by the answers. The see-through key stays an overlay on the test.
-32. **The paper looks like paper** — an off-white ruled sheet with a shadow and slight tilt,
+32. **Messy key stack and burying** — keys on the desk lie in one messy stack and only the top
+    sheet shows when flipping; leaf through it a sheet at a time (each takes a moment). The
+    drawer is an unsorted stack too (the dividers find the right key at once). A key left on
+    the graded pile gets buried under every test filed after it and must be dug out.
+33. **The paper looks like paper** — an off-white ruled sheet with a shadow and slight tilt,
     printed questions, handwritten answers (bundled OFL fonts), a pen-drawn grade spot and a
     margin line for marks; the key sheet has its own printed look.
-33. **Stamps bought one by one** — a stamp per grade letter (same price each), check and cross
+34. **Stamps bought one by one** — a stamp per grade letter (same price each), check and cross
     stamps, auto-stamp last once all letters are owned; a stamp rack on the desk fills up.
-34. **More kinds of tests** — spelling, true/false quizzes (with keys), geography capitals and
+35. **More kinds of tests** — spelling, true/false quizzes (with keys), geography capitals and
     matching (lines between two columns), introduced gradually through the year.
-35. **Knowledge upgrades** — per-subject helpers in a "Knowledge" shop section (flash →
+36. **Knowledge upgrades** — per-subject helpers in a "Knowledge" shop section (flash →
     highlight → right answer) for spelling, geography, matching and true/false.

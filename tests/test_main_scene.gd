@@ -174,6 +174,9 @@ func test_key_sheets_come_out_of_the_drawer_and_go_down_anywhere() -> void:
 	assert_eq(panel.key_text(), Strings.KEY_NONE_OUT)
 	main.stop_marking()
 	var subject: int = desk.held_paper.key_id
+	# (Say it lies on top of the unsorted drawer stack: only the top sheet can be taken.)
+	desk.keys.drawer.erase(subject)
+	desk.keys.drawer.push_front(subject)
 	var sheet: KeySheet = main.get_node("Desk/Drawer/Keys/KeySheet%d" % subject)
 	assert_false(sheet.is_clickable(), "the drawer is shut")
 	main.interact(DeskState.Target.DRAWER)
@@ -191,8 +194,8 @@ func test_key_sheets_come_out_of_the_drawer_and_go_down_anywhere() -> void:
 	await wait_physics_frames(2)
 	assert_eq(main.get("_looked_at"), DeskState.Target.SURFACE)
 	assert_eq(main.interact(DeskState.Target.SURFACE), DeskState.Action.PUT_DOWN_KEY)
-	assert_eq(sheet.get_parent().name, "LooseKeys")
-	assert_almost_eq(sheet.global_position.distance_to(desk.keys.spots[subject]), 0.0, 0.001)
+	assert_eq(sheet.get_parent().name, "KeyStack", "on the desk's key stack")
+	assert_eq(desk.keys.desk_top(), subject)
 	assert_true(desk.has_matching_key(), "lying on the desk")
 
 	# Marking: the key is the sheet behind the test.
@@ -739,7 +742,7 @@ func test_no_surface_to_put_a_key_on_while_carrying_the_stacks() -> void:
 	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
 	var camera: Camera3D = main.get_node("Player/Camera")
 	var desk: DeskState = main.desk_state()
-	desk.keys.take(0)
+	desk.keys.take(0, true)
 	camera.look_at(main.get_node("Desk").global_position + ON_THE_DESK_TOP)
 	await wait_physics_frames(2)
 	assert_eq(main.get("_looked_at"), DeskState.Target.SURFACE)

@@ -134,6 +134,14 @@ static func hint_for(action: DeskState.Action, mouse_captured: bool, holding: bo
 			return Strings.HINT_RETURN_KEY
 		DeskState.Action.PUT_DOWN_KEY:
 			return Strings.HINT_PUT_DOWN_KEY
+		DeskState.Action.BURY_KEY:
+			return Strings.HINT_BURY_KEY
+		DeskState.Action.DIG_KEY:
+			return Strings.HINT_DIG_KEY
+		DeskState.Action.DIGGING:
+			return Strings.HINT_DIGGING
+		DeskState.Action.LEAFING:
+			return Strings.HINT_LEAFING
 		DeskState.Action.CLOSE_DRAWER:
 			return Strings.HINT_CLOSE_DRAWER
 		DeskState.Action.NEW_PEN:

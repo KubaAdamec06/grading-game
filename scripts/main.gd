@@ -27,6 +27,15 @@ const DRAWER_KEY_Z: float = 0.12
 ## The key sheet in hand (in view, bottom left, tilted toward the eye).
 const HELD_KEY_AT := Vector3(-0.24, -0.2, -0.42)
 const HELD_KEY_TILT: float = 1.1
+## The messy key stacks (desk and drawer): sheets this far apart, up to this far off and turned.
+const KEY_STACK_STEP_UP: float = 0.004
+const KEY_STACK_JITTER: float = 0.015
+const KEY_STACK_TURN_DEG: float = 12.0
+## Where the desk's key stack lies (on the desk top, in front of the mug).
+const DESK_KEY_STACK_AT := Vector3(-0.15, 0.752, 0.13)
+## A key buried in the graded pile: shifted and turned so a corner sticks out.
+const BURIED_KEY_AT := Vector3(0.07, 0.0, 0.09)
+const BURIED_KEY_TURN: float = 0.6
 ## The paper stacks in the teacher's arms after the bell (in front of the camera).
 const CARRIED_STACK_SIZE := Vector3(0.32, 0.14, 0.24)
 const CARRIED_STACK_AT := Vector3(0.0, -0.34, -0.48)
@@ -142,6 +151,7 @@ var _clickable_distance: float = INF
 ## The quiz answer key sheets (one per subject), and the node holding those put down.
 var _key_sheets: Array[KeySheet] = []
 var _world_keys: Node3D
+var _desk_keys: Node3D
 var _key_bodies: Dictionary = {}
 ## True while the paper is held up close for marking (mouse free, no looking around).
 var _marking: bool = false
@@ -176,6 +186,7 @@ func _ready() -> void:
 	_paper_panel.mark_chosen.connect(_on_mark_chosen)
 	_paper_panel.grade_chosen.connect(_on_grade_chosen)
 	_paper_panel.stamp_pressed.connect(_on_stamp_pressed)
+	_paper_panel.key_clicked.connect(leaf_key)
 	_paper_panel.can_stamp = func(region: int) -> bool: return _marking and _desk.can_stamp(region)
 	_paper_panel.draw_ink = _draw_ink
 	_paper_panel.can_draw = func(for_grade: bool) -> bool: return _marking and _desk.can_draw(for_grade)
@@ -205,6 +216,9 @@ func _process(delta: float) -> void:
 	if MenuFlow.should_pause(_screen, _marking, captured):
 		_open_menu(MenuFlow.Screen.PAUSED)
 	_desk.tick(delta, not MenuFlow.is_time_running(_screen, _marking, captured))
+	if _desk.take_dug_out():
+		_sounds.play(SoundSynth.Sound.PAPER)
+		_refresh()
 	var awake_time: float = delta if MenuFlow.is_time_running(_screen, _marking, captured) else 0.0
 	_drowsiness.tick(awake_time, _desk.coffee.tiredness())
 	_update_class()
@@ -244,6 +258,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		elif _is_key_press(event, KEY_TAB):
 			flip_key()
+			get_viewport().set_input_as_handled()
+		elif _is_key_press(event, KEY_SPACE) or _is_press(event, MOUSE_BUTTON_LEFT):
+			leaf_key()  # (A click on the test itself is a pen stroke; it never gets here.)
 			get_viewport().set_input_as_handled()
 		elif _is_press(event, MOUSE_BUTTON_WHEEL_UP) or _is_press(event, MOUSE_BUTTON_WHEEL_DOWN):
 			# One flip per scroll: wheel clicks while the sheets are moving are ignored.
@@ -306,6 +323,22 @@ func flip_key() -> bool:
 	return true
 
 
+## With the key in front: turns over to the next key in the stack on the desk. Public for tests.
+func leaf_key() -> bool:
+	if not _marking or not _paper_panel.is_key_in_front() or _paper_panel.is_flipping():
+		return false
+	if not _desk.leaf_keys():
+		return false
+	_sounds.play(SoundSynth.Sound.PAPER)
+	_paper_panel.leaf_key(_marking_key_text())
+	_update_keys()
+	return true
+
+
+func _marking_key_text() -> String:
+	return TextFormat.marking_key_text(_desk.held_paper, _desk.marking_key_id(), _desk.marking_key_letters())
+
+
 ## Points at the student in `seat`: catches them if they are cheating. Public for tests.
 func accuse(seat: int) -> ClassWatch.Cheat:
 	if seat < 0 or _marking or _desk.is_year_over() or _desk.lesson.ringing:
@@ -338,8 +371,8 @@ func start_marking() -> bool:
 	_marking = true
 	_looked_at = DeskState.Target.NONE
 	_player.set_look_enabled(false)
-	_paper_panel.show_paper(_desk.held_paper, TextFormat.marking_key_text(_desk.held_paper,
-		_desk.marking_key_id(), _desk.marking_key_letters()), _desk.marking_hint())
+	_desk.begin_marking()  # (A key in hand goes on top of the key stack on the desk.)
+	_paper_panel.show_paper(_desk.held_paper, _marking_key_text(), _desk.marking_hint())
 	_paper_panel.show_bribe(TextFormat.bribe_text(_desk.held_paper), _desk.held_paper.bribe_pocketed)
 	_refresh()
 	return true
@@ -439,6 +472,10 @@ func _make_key_sheets() -> void:
 	_world_keys = Node3D.new()
 	_world_keys.name = "LooseKeys"
 	add_child(_world_keys)
+	_desk_keys = Node3D.new()
+	_desk_keys.name = "KeyStack"
+	_desk_keys.position = DESK_KEY_STACK_AT
+	$Desk.add_child(_desk_keys)
 	for subject in _desk.keys.count():
 		var sheet := KeySheet.new(subject, Strings.QUIZ_SUBJECTS[subject], _key_sheet_text(subject))
 		_drawer_keys.add_child(sheet)
@@ -451,33 +488,62 @@ func _key_sheet_text(subject: int) -> String:
 	return TextFormat.key_body(subject, _desk.generator.answer_key(subject))
 
 
-## Puts each key sheet where it is: in the drawer (clickable while it is open; lit by the
-## labelled dividers), in hand (in view), or lying where it was put down.
+## Puts each key sheet where it is: in the drawer (one unsorted stack, or sorted side by side
+## with the labelled dividers, lit for the quiz in hand), in hand (in view), in the messy stack
+## on the desk, buried in the graded pile (a corner sticking out), or lying where it was put
+## down. Only sheets that can be taken (or dug out) are clickable.
 func _update_keys() -> void:
 	var lit: int = _desk.highlighted_key()
+	var dividers: bool = _desk.upgrades.has_key_dividers()
 	for sheet in _key_sheets:
-		match _desk.keys.place_of(sheet.subject):
+		var subject: int = sheet.subject
+		var place: AnswerKeys.Place = _desk.keys.place_of(subject)
+		sheet.rotation = Vector3.ZERO
+		sheet.scale = Vector3.ONE
+		match place:
 			AnswerKeys.Place.DRAWER:
 				_move_key(sheet, _drawer_keys)
-				sheet.position = Vector3((sheet.subject - (_key_sheets.size() - 1) / 2.0) * DRAWER_KEY_SPACING,
-					sheet.subject * DRAWER_KEY_STEP_UP, DRAWER_KEY_Z)
-				sheet.rotation = Vector3.ZERO
 				sheet.scale = Vector3.ONE * DRAWER_KEY_SCALE
-				sheet.set_clickable(_desk.drawer_open)
+				if dividers:
+					sheet.position = Vector3((subject - (_key_sheets.size() - 1) / 2.0) * DRAWER_KEY_SPACING,
+						subject * DRAWER_KEY_STEP_UP, DRAWER_KEY_Z)
+				else:
+					_lay_in_stack(sheet, _desk.keys.drawer, Vector3(0.0, 0.0, DRAWER_KEY_Z))
+				sheet.set_clickable(_desk.drawer_open and _desk.keys.can_take(subject, dividers))
 			AnswerKeys.Place.HAND:
 				_move_key(sheet, _camera)
 				sheet.position = HELD_KEY_AT
 				sheet.rotation = Vector3(HELD_KEY_TILT, 0.0, 0.0)
-				sheet.scale = Vector3.ONE
 				sheet.set_clickable(false)
+			AnswerKeys.Place.DESK:
+				_move_key(sheet, _desk_keys)
+				_lay_in_stack(sheet, _desk.keys.desk, Vector3.ZERO)
+				sheet.set_clickable(_desk.keys.can_take(subject))
+			AnswerKeys.Place.PILE:
+				_move_key(sheet, _graded_pile)
+				var under: int = PileState.visible_sheets(_desk.keys.buried_at[subject], _desk.pile.total,
+					Config.PILE_MAX_VISIBLE_SHEETS)
+				sheet.position = BURIED_KEY_AT + Vector3.UP * Config.PAPER_SHEET_THICKNESS * (under + 0.5)
+				sheet.rotation.y = BURIED_KEY_TURN
+				sheet.set_clickable(not _desk.carrying)  # (The pile is in the teacher's arms.)
 			AnswerKeys.Place.WORLD:
 				_move_key(sheet, _world_keys)
-				sheet.global_position = _desk.keys.spots[sheet.subject]
-				sheet.rotation = Vector3.ZERO
-				sheet.scale = Vector3.ONE
+				sheet.global_position = _desk.keys.spots[subject]
 				sheet.set_clickable(true)
-		sheet.visible = not (_desk.keys.place_of(sheet.subject) == AnswerKeys.Place.HAND and _marking)
-		sheet.set_lit(sheet.subject == lit)
+		sheet.visible = not (place == AnswerKeys.Place.HAND and _marking)
+		sheet.set_lit(subject == lit)
+
+
+## Lays `sheet` in the messy `stack` (top sheet first) at `base`: each a little askew, in its
+## own stable way, the top one highest.
+func _lay_in_stack(sheet: KeySheet, stack: Array[int], base: Vector3) -> void:
+	var from_top: int = stack.find(sheet.subject)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(["key", sheet.subject])
+	sheet.position = base + Vector3(rng.randf_range(-KEY_STACK_JITTER, KEY_STACK_JITTER),
+		KEY_STACK_STEP_UP * (stack.size() - 1 - from_top),
+		rng.randf_range(-KEY_STACK_JITTER, KEY_STACK_JITTER))
+	sheet.rotation.y = deg_to_rad(rng.randf_range(-KEY_STACK_TURN_DEG, KEY_STACK_TURN_DEG))
 
 
 static func _move_key(sheet: KeySheet, parent: Node) -> void:
@@ -916,7 +982,7 @@ func _update_coffee() -> void:
 func _update_hud() -> void:
 	var captured: bool = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	_crosshair.visible = captured and not _marking
-	var text: String = TextFormat.hint_for(_desk.action_for(_looked_at), captured,
+	var text: String = TextFormat.hint_for(_desk.action_for(_looked_at, _looked_key), captured,
 		_desk.is_holding(), _marking, _desk.is_out_of_ink(), _desk.coffee.is_low(),
 		not _player.is_seated(), _is_near_chair(), _desk.has_unpocketed_bribe(), _desk.carrying,
 		Strings.ROOM_NAMES[_desk.next_room()] if _desk.lesson.ringing else "",
@@ -926,6 +992,8 @@ func _update_hud() -> void:
 		text = Strings.HINT_MARKING_STAMPS
 	if _marking and _paper_panel.is_key_in_front():
 		text = Strings.HINT_KEY_IN_FRONT
+		if _desk.keys.desk.size() > 1:
+			text = Strings.HINT_LEAF_KEYS + Strings.HINT_SEPARATOR + text
 	elif _marking and not _paper_panel.key_text().is_empty() and _flips_done < Config.KEY_FLIP_HINT_TIMES:
 		text = Strings.HINT_FLIP_TO_KEY + Strings.HINT_SEPARATOR + text
 	if _hint.text != text:

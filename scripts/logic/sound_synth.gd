@@ -86,7 +86,8 @@ static func sound_for_cheat(kind: ClassWatch.Cheat) -> Sound:
 static func sound_for_action(action: DeskState.Action) -> Sound:
 	match action:
 		DeskState.Action.PICK_UP, DeskState.Action.PUT_DOWN, DeskState.Action.TAKE_KEY, \
-				DeskState.Action.RETURN_KEY, DeskState.Action.PUT_DOWN_KEY, \
+				DeskState.Action.RETURN_KEY, DeskState.Action.PUT_DOWN_KEY, DeskState.Action.BURY_KEY, \
+				DeskState.Action.DIG_KEY, \
 				DeskState.Action.PICK_UP_ADVANCED, DeskState.Action.PICK_UP_STACKS, \
 				DeskState.Action.PUT_DOWN_STACKS, DeskState.Action.OPEN_SHOP:
 			return Sound.PAPER

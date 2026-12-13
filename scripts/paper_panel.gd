@@ -11,6 +11,8 @@ signal pocket_pressed
 ## A click (no drawing) in a box that can be stamped: an answer (0, 1, 2...) or the grade
 ## box (InkStroke.GRADE_REGION). See can_stamp.
 signal stamp_pressed(region: int)
+## A click on the answer key while it is in front (main leafs through the key stack).
+signal key_clicked
 
 const PAPER_COLOR := Color(0.97, 0.96, 0.91)
 const KEY_PAPER_COLOR := Color(0.98, 0.93, 0.6)
@@ -64,6 +66,8 @@ const FLIP_SLIDE: float = 260.0
 ## through the flip.
 const FLIP_FORWARD_SWING: float = 0.3
 const FLIP_SWAP_AT: float = 0.5
+## Leafing to the next key: the sheet drops this far (pixels) and comes back as the next one.
+const LEAF_DROP: float = 120.0
 ## The line's heading turns fully toward a new direction over this share of a wobble.
 const HEADING_EASE_SHARE: float = 0.25
 
@@ -85,6 +89,9 @@ var _key_in_front: bool = false
 ## 0 the test in front .. 1 the key in front; animated by flip().
 var _flip_amount: float = 0.0
 var _flip_tween: Tween
+var _leaf_amount: float = 0.0
+var _leaf_tween: Tween
+var _leaf_text: String = ""
 var _mark_stamps: Array[Label] = []
 var _grade_stamp: Label
 var _pen: PenSprite
@@ -198,6 +205,10 @@ func show_paper(paper: StudentTest, key_text: String = "",
 		_flip_tween = null
 	_key_in_front = false
 	_flip_amount = 0.0
+	if _leaf_tween != null:
+		_leaf_tween.kill()
+		_leaf_tween = null
+	_leaf_amount = 0.0
 	_place_sheets()
 	for child in _rows.get_children():
 		_rows.remove_child(child)
@@ -360,6 +371,24 @@ func flip() -> bool:
 	return true
 
 
+## Turns the key sheet over to the next one in the stack, showing `next_text` (a short drop
+## and back, Config.KEY_LEAF_SECONDS).
+func leaf_key(next_text: String) -> void:
+	if _leaf_tween != null:
+		_leaf_tween.kill()
+		_key_label.text = _leaf_text
+	_leaf_text = next_text
+	_leaf_tween = create_tween()
+	_leaf_tween.tween_method(_set_leaf, 0.0, 1.0, Config.KEY_LEAF_SECONDS)
+
+
+func _set_leaf(amount: float) -> void:
+	_leaf_amount = amount
+	if amount >= 0.5:
+		_key_label.text = _leaf_text
+	_place_sheets()
+
+
 ## True while the sheets are still sliding.
 func is_flipping() -> bool:
 	return _flip_tween != null and _flip_tween.is_running()
@@ -401,6 +430,7 @@ func _place_sheets() -> void:
 	var swing := Vector2(FLIP_SLIDE * sin(PI * t), 0.0)
 	_paper_sheet.position = Vector2.ZERO.lerp(BACK_SHEET_OFFSET, t) - swing
 	_key_card.position = BACK_SHEET_OFFSET.lerp(Vector2.ZERO, t) + swing * FLIP_FORWARD_SWING
+	_key_card.position.y += LEAF_DROP * sin(PI * _leaf_amount)
 	# Half way through, the sheets change places.
 	var key_on_top: bool = t >= FLIP_SWAP_AT
 	_key_card.z_index = 1 if key_on_top else 0
@@ -595,7 +625,10 @@ func pen_target() -> Vector2:
 func _on_canvas_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 		var button := event as InputEventMouseButton
-		if button.pressed:
+		if button.pressed and _key_in_front:
+			if not is_flipping():
+				key_clicked.emit()
+		elif button.pressed:
 			begin_stroke(button.position)
 		else:
 			end_stroke()

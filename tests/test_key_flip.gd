@@ -15,7 +15,7 @@ func _marking_quiz(key: int = StudentTest.NO_KEY) -> Node3D:
 	main.interact(DeskState.Target.UNGRADED_PILE)
 	assert_eq(desk.held_paper.kind, StudentTest.Kind.QUIZ)
 	if key != StudentTest.NO_KEY:
-		desk.keys.take(desk.held_paper.key_id if key == 0 else posmod(desk.held_paper.key_id + 1, desk.keys.count()))
+		desk.keys.take(desk.held_paper.key_id if key == 0 else posmod(desk.held_paper.key_id + 1, desk.keys.count()), true)
 	main.start_marking()
 	return main
 
@@ -87,7 +87,7 @@ func test_a_wrong_key_shows_as_itself() -> void:
 	var desk: DeskState = main.desk_state()
 	var panel := _panel(main)
 	await wait_process_frames(2)
-	var wrong: int = desk.keys.in_hand()
+	var wrong: int = desk.keys.desk_top()  # (The key in hand went on top of the desk stack.)
 	assert_ne(wrong, desk.held_paper.key_id)
 	assert_eq(panel.key_text(), TextFormat.key_body(wrong, desk.generator.answer_key(wrong)))
 
@@ -210,3 +210,27 @@ func test_the_sheets_shrink_for_a_smaller_test() -> void:
 	assert_almost_eq(sheet.size.y, normal.y, 1.0, "back to its own size")
 	var key: Control = panel.get(&"_key_card")
 	assert_almost_eq(key.size.y, normal.y, 1.0, "the key sheet too")
+
+
+func test_leafing_to_the_next_key_while_it_is_in_front() -> void:
+	var main := _marking_quiz(1)
+	var desk: DeskState = main.desk_state()
+	var panel := _panel(main)
+	main.stop_marking()
+	desk.keys.take(desk.held_paper.key_id, true)  # The right key goes on the desk too, under the wrong one.
+	desk.keys.put_on_desk()
+	desk.keys.leaf_desk()
+	main.start_marking()
+	await wait_process_frames(2)
+	assert_false(main.leaf_key(), "only with the key in front")
+	main.flip_key()
+	await wait_seconds(Config.KEY_FLIP_SECONDS + 0.1)
+	assert_ne(desk.marking_key_id(), desk.held_paper.key_id)
+	assert_true(main.leaf_key())
+	assert_false(main.leaf_key(), "one sheet at a time")
+	await wait_seconds(Config.KEY_LEAF_SECONDS + 0.1)
+	assert_eq(desk.marking_key_id(), desk.held_paper.key_id)
+	assert_eq(panel.key_text(), TextFormat.key_body(desk.held_paper.key_id,
+		desk.generator.answer_key(desk.held_paper.key_id)))
+	var hint: Label = main.get_node("HUD/Root/Hint")
+	assert_string_contains(hint.text, Strings.HINT_LEAF_KEYS)

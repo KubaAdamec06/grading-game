@@ -48,7 +48,7 @@ Two test types alternate in the pile, and each is checked differently.
 | Type | How you check it | Progression |
 | --- | --- | --- |
 | Math test | Mental math, no key | Starts at 2+2, grows to multiplication, two-digit numbers and fractions |
-| Multiple-choice quiz | Take the subject's key sheet out of the drawer (any sheet can be taken; a wrong key simply doesn't match). While marking, Tab or the mouse wheel flips between the test and the key at hand, like two sheets in your hands (no marking while the key is in front). Key sheets are real objects: put back, or left on the desk, another desk, anywhere, they stay there | Key upgrades make finding and keeping keys easier |
+| Multiple-choice quiz | Take the subject's key sheet out of the drawer, an unsorted stack you leaf through a sheet at a time (any sheet can be taken; a wrong key simply doesn't match). Keys put on the desk form one messy stack where only the top sheet shows; flipping to the key (Tab or the mouse wheel, no marking while it is in front) shows that top sheet, and Click or Space leafs to the next, each sheet taking a moment, so clutter costs time. A key left on the graded pile is buried by every test filed after it and has to be dug out (longer the deeper it is; a corner sticks out). Keys elsewhere stay exactly where they were left | Key upgrades make finding and keeping keys easier |
 
 Each test has about 5 questions with the student's handwritten answers.
 
@@ -67,7 +67,7 @@ Accurate grading earns points: a perfect test pays in full, each wrong mark cost
 | --- | --- |
 | Coffee | Slower drain, bigger mug (2 cups), thermos (4 cups), coffee machine on the desk (no more getting up) |
 | Stamps | Check and cross stamps (one click in an answer's box stamps a check, another click flips it to a cross; no ink), grade stamp (one click in the grade box stamps the grade the marks add up to), auto-stamp (the grade stamps itself). Drawing by hand always still works |
-| Keys | Labelled dividers (the right key lights up in the drawer), key ring (keys left anywhere snap back to the drawer, never lost), see-through key (shows which answers don't match). ("Mostly A" answers: maybe later) |
+| Keys | Labelled dividers (the drawer is sorted: the right key lights up and is taken at once), key ring (keys left away from the desk snap back to the drawer, never lost; the desk stack and the graded pile keep theirs), see-through key (shows which answers don't match). ("Mostly A" answers: maybe later) |
 | Pens | More ink, a smooth nib (a steady line even when tired), pen holder with spares within reach |
 | Quick Maffs | Hint flashes on wrong answers, faint highlight on wrong answers, instant result at a glance |
 | Bonuses | Gold stars (a few extra points per perfect test), streak chart (perfect tests in a row multiply points, up to double; the streak shows in the HUD), stopwatch (extra points for a perfect test filed quickly) |

@@ -19,6 +19,12 @@ const HINT_OPEN_DRAWER: String = "Click: open the drawer (answer keys)"
 const HINT_TAKE_KEY: String = "Click: take this answer key"
 const HINT_RETURN_KEY: String = "Click: put the key back in the drawer"
 const HINT_PUT_DOWN_KEY: String = "Click: put the key down here"
+const HINT_BURY_KEY: String = "Click: leave the key on the graded pile (tests filed after it will bury it)"
+const HINT_DIG_KEY: String = "Click: dig the answer key out of the graded pile"
+const HINT_DIGGING: String = "Digging the answer key out of the pile..."
+const HINT_LEAFING: String = "Leafing through the keys..."
+## While the key is in front and more keys lie in the stack on the desk.
+const HINT_LEAF_KEYS: String = "Click or Space: next key in the stack"
 const HINT_CLOSE_DRAWER: String = "Click: close the drawer"
 const HINT_NEW_PEN: String = "Click: take a fresh pen"
 const HINT_PEN_FULL: String = "Your pen is still full of ink"
@@ -68,7 +74,7 @@ const PAPER_GRADE_EMPTY: String = "Grade: __"
 const KEY_TITLE_FORMAT: String = "Answer key: %s"
 ## One key line: question number, correct letter.
 const KEY_LINE_FORMAT: String = "%d.   %s"
-const KEY_NONE_OUT: String = "No answer key in hand\nor on your desk.\n\nGet this quiz's key\nfrom the desk drawer."
+const KEY_NONE_OUT: String = "No answer key on your desk.\n\nGet this quiz's key\nfrom the desk drawer."
 
 # --- Ink ---
 const INK_LABEL: String = "Ink"

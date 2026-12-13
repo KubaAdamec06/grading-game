@@ -1,22 +1,34 @@
 class_name AnswerKeys
 extends RefCounted
 ## The quiz answer key sheets: one per quiz subject, and only one of each. A sheet is in the
-## desk drawer, in the teacher's hand, or lying somewhere in the school, exactly where it was
-## put down.
+## desk drawer (an unsorted stack), in the teacher's hand, in the one messy stack on the desk,
+## buried in the graded pile, or lying somewhere else in the school exactly where it was put
+## down. In a stack only the top sheet can be seen and taken; the others are leafed through.
 
-enum Place { DRAWER, HAND, WORLD }
+enum Place { DRAWER, HAND, DESK, PILE, WORLD }
 
 ## Where each subject's sheet is (a Place).
 var places: Array[int] = []
 ## Where a sheet in the WORLD lies (global position; unused otherwise).
 var spots: Array[Vector3] = []
+## The drawer and the desk stacks, top sheet first (subjects).
+var drawer: Array[int] = []
+var desk: Array[int] = []
+## For a sheet buried in the graded pile: how many tests were in the pile when it was left on
+## top (every test filed since lies on it).
+var buried_at: Array[int] = []
 
 
 func _init(count: int) -> void:
-	places.resize(maxi(count, 0))
+	var total: int = maxi(count, 0)
+	places.resize(total)
 	places.fill(Place.DRAWER)
-	spots.resize(maxi(count, 0))
+	spots.resize(total)
 	spots.fill(Vector3.ZERO)
+	buried_at.resize(total)
+	buried_at.fill(0)
+	for subject in total:
+		drawer.append(subject)
 
 
 func count() -> int:
@@ -37,58 +49,141 @@ func in_hand() -> int:
 	return index if index >= 0 else StudentTest.NO_KEY
 
 
-## Picks up `subject`'s sheet (from the drawer or wherever it lies). A sheet already in hand
-## goes back in the drawer: one sheet in hand at a time. False if `subject` is no sheet.
-func take(subject: int) -> bool:
-	if not is_valid(subject) or places[subject] == Place.HAND:
+## The sheet on top of the desk stack (the one that can be read), or StudentTest.NO_KEY.
+func desk_top() -> int:
+	return desk[0] if not desk.is_empty() else StudentTest.NO_KEY
+
+
+func drawer_top() -> int:
+	return drawer[0] if not drawer.is_empty() else StudentTest.NO_KEY
+
+
+## Whether `subject`'s sheet can be picked up as it lies: on top of its stack, or lying loose
+## (`anywhere_in_drawer`: the labelled dividers find a sheet anywhere in the drawer). A
+## buried sheet has to be dug out instead (see dig_out).
+func can_take(subject: int, anywhere_in_drawer: bool = false) -> bool:
+	if not is_valid(subject):
 		return false
-	put_back()
+	match places[subject]:
+		Place.DRAWER:
+			return anywhere_in_drawer or drawer_top() == subject
+		Place.DESK:
+			return desk_top() == subject
+		Place.WORLD:
+			return true
+	return false
+
+
+## Picks up `subject`'s sheet (see can_take). A sheet already in hand goes to the bottom of the
+## stack the new one came from (leafing through it), or back in the drawer. False if it can't
+## be taken.
+func take(subject: int, anywhere_in_drawer: bool = false) -> bool:
+	if not can_take(subject, anywhere_in_drawer):
+		return false
+	var from: int = places[subject]
+	_remove(subject)
+	var held: int = in_hand()
+	if held != StudentTest.NO_KEY:
+		_remove(held)
+		_add(held, Place.DESK if from == Place.DESK else Place.DRAWER, false)
 	places[subject] = Place.HAND
 	return true
 
 
-## Puts the sheet in hand back in the drawer. False if the hand is empty.
+## Puts the sheet in hand back in the drawer, under the others (unsorted). False if the hand
+## is empty.
 func put_back() -> bool:
-	var held: int = in_hand()
-	if held == StudentTest.NO_KEY:
-		return false
-	places[held] = Place.DRAWER
-	return true
+	return _move_held(Place.DRAWER, false)
 
 
-## Lays the sheet in hand down at `spot`. False if the hand is empty.
+## Lays the sheet in hand on top of the stack on the desk. False if the hand is empty.
+func put_on_desk() -> bool:
+	return _move_held(Place.DESK, true)
+
+
+## Lays the sheet in hand down at `spot` (anywhere but the desk). False if the hand is empty.
 func put_down(spot: Vector3) -> bool:
 	var held: int = in_hand()
-	if held == StudentTest.NO_KEY:
+	if not _move_held(Place.WORLD, true):
 		return false
-	places[held] = Place.WORLD
 	spots[held] = spot
 	return true
 
 
-## Every sheet lying around (not in hand) goes back in the drawer (the key ring).
+## Leaves the sheet in hand on top of the graded pile, holding `graded` tests: every test filed
+## after it buries it deeper. False if the hand is empty.
+func bury(graded: int) -> bool:
+	var held: int = in_hand()
+	if not _move_held(Place.PILE, true):
+		return false
+	buried_at[held] = graded
+	return true
+
+
+## How many tests lie on `subject`'s sheet in a pile now holding `graded` (0 if not buried).
+func depth(subject: int, graded: int) -> int:
+	if not is_valid(subject) or places[subject] != Place.PILE:
+		return 0
+	return maxi(graded - buried_at[subject], 0)
+
+
+## Takes a buried sheet back out of the pile into the hand (the sheet in hand, if any, goes
+## back in the drawer). False if it isn't buried.
+func dig_out(subject: int) -> bool:
+	if not is_valid(subject) or places[subject] != Place.PILE:
+		return false
+	put_back()  # (Whatever was in hand goes back in the drawer, if anything.)
+	places[subject] = Place.HAND
+	return true
+
+
+## Leafs through the desk stack: the top sheet goes to the bottom, the next comes up. False
+## with fewer than two sheets (nothing to leaf to).
+func leaf_desk() -> bool:
+	if desk.size() < 2:
+		return false
+	desk.append(desk.pop_front())
+	return true
+
+
+## The key ring: every sheet lying around the school goes back in the drawer (the hand, the
+## desk stack and the graded pile keep theirs: they travel with the desk).
 func gather() -> void:
 	for subject in places.size():
 		if places[subject] == Place.WORLD:
-			places[subject] = Place.DRAWER
+			_add(subject, Place.DRAWER, false)
 
 
-## Whether `subject`'s sheet can be read at the desk: in hand, or lying inside `desk_area`.
-func is_at_hand(subject: int, desk_area: AABB) -> bool:
-	if not is_valid(subject):
+func _move_held(place: Place, on_top: bool) -> bool:
+	var held: int = in_hand()
+	if held == StudentTest.NO_KEY:
 		return false
-	match places[subject]:
-		Place.HAND:
-			return true
-		Place.WORLD:
-			return desk_area.has_point(spots[subject])
-	return false
+	_add(held, place, on_top)
+	return true
 
 
-## The sheets that can be read at the desk (in hand or lying on it), by subject.
-func at_hand(desk_area: AABB) -> Array[int]:
-	var found: Array[int] = []
+## Puts `subject` in `place` (on top of a stack, or under it).
+func _add(subject: int, place: Place, on_top: bool) -> void:
+	_remove(subject)
+	places[subject] = place
+	if place != Place.DRAWER and place != Place.DESK:
+		return
+	var stack: Array[int] = drawer if place == Place.DRAWER else desk
+	if on_top:
+		stack.push_front(subject)
+	else:
+		stack.append(subject)
+
+
+func _remove(subject: int) -> void:
+	drawer.erase(subject)
+	desk.erase(subject)
+
+
+## The buried sheet nearest the top of the graded pile, or StudentTest.NO_KEY.
+func shallowest_buried() -> int:
+	var found: int = StudentTest.NO_KEY
 	for subject in places.size():
-		if is_at_hand(subject, desk_area):
-			found.append(subject)
+		if places[subject] == Place.PILE and (found == StudentTest.NO_KEY or buried_at[subject] > buried_at[found]):
+			found = subject
 	return found
