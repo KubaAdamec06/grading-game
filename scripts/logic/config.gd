@@ -110,7 +110,7 @@ const STANDING_EYE_HEIGHT: float = 1.6
 # --- Upgrades ---
 # Each category: a price per tier, and its effects indexed by the level owned (0 = none),
 # so every effect array has one more entry than its price array.
-const COFFEE_UPGRADE_PRICES: Array[int] = [25, 200, 550, 1000]
+const COFFEE_UPGRADE_PRICES: Array[int] = [25, 160, 380, 700]
 ## Coffee drain speed by coffee level (better beans; the mug and thermos hold more instead).
 const COFFEE_DRAIN_MULTIPLIERS: Array[float] = [1.0, 0.75, 0.75, 0.75, 0.75]
 ## Cups the mug holds by coffee level: a mug, a bigger mug, a thermos. Each drink at the desk
@@ -120,7 +120,7 @@ const MUG_CUPS: Array[int] = [2, 2, 3, 5, 5]
 const COFFEE_THERMOS_LEVEL: int = 3
 ## From this coffee level on, the mug on the desk refills itself: click it, no walking.
 const COFFEE_DESK_MACHINE_LEVEL: int = 4
-const PEN_UPGRADE_PRICES: Array[int] = [20, 180, 500]
+const PEN_UPGRADE_PRICES: Array[int] = [20, 150, 400]
 ## Pen ink by pen level (more ink, faster writing, spare pens in reach).
 const PEN_INK_CAPACITIES: Array[int] = [PEN_INK_CAPACITY, PEN_INK_CAPACITY * 2,
 	PEN_INK_CAPACITY * 2, PEN_INK_CAPACITY * 2]
@@ -136,14 +136,22 @@ const STAMP_LETTER_PRICE: int = 50
 const STAMP_CHECK_PRICE: int = 250
 const STAMP_CROSS_PRICE: int = 150
 const STAMP_AUTO_PRICE: int = 700
-const KEY_UPGRADE_PRICES: Array[int] = [25, 200, 500]
+const KEY_UPGRADE_PRICES: Array[int] = [25, 160, 380]
 ## Key levels: labelled dividers (the right key in the drawer is highlighted), a key ring
 ## (sheets left lying around find their way back to the drawer: never lost), then a
 ## see-through key that marks the answers that don't match.
 const KEY_DIVIDERS_LEVEL: int = 1
 const KEY_RING_LEVEL: int = 2
 const KEY_OVERLAY_LEVEL: int = 3
-const QUICK_MAFFS_UPGRADE_PRICES: Array[int] = [30, 250, 550]
+const QUICK_MAFFS_UPGRADE_PRICES: Array[int] = [30, 200, 420]
+## Knowledge upgrades (flash, highlight, right answer; the punch card highlights true/false).
+const SPELLING_HELP_PRICES: Array[int] = [20, 90, 200]
+const GEOGRAPHY_HELP_PRICES: Array[int] = [20, 90, 200]
+const MATCHING_HELP_PRICES: Array[int] = [20, 90, 200]
+const TRUE_FALSE_HELP_PRICES: Array[int] = [30]
+## The knowledge tiers that put something on the desk.
+const SPELLING_DESK_DICTIONARY_LEVEL: int = 3
+const GEOGRAPHY_DESK_GLOBE_LEVEL: int = 3
 ## How long wrong math answers flash when the test is held up (first Quick Maffs tier).
 const QUICK_MAFFS_FLASH_SECONDS: float = 0.8
 ## How long flipping between the test and the answer key takes (the sheets slide).
@@ -157,7 +165,7 @@ const KEY_DIG_SECONDS_BASE: float = 0.5
 const KEY_DIG_SECONDS_PER_SHEET: float = 0.05
 ## Even from the very bottom of the pile, a dig takes no longer than this.
 const KEY_DIG_SECONDS_MAX: float = 6.0
-const BONUS_UPGRADE_PRICES: Array[int] = [15, 150, 400]
+const BONUS_UPGRADE_PRICES: Array[int] = [15, 130, 330]
 ## Bonus levels (for perfect tests only): a flat boost, then a multiplier for perfect tests
 ## in a row, then a bonus for grading quickly.
 const BONUS_FLAT_LEVEL: int = 1

@@ -165,6 +165,7 @@ var _key_sheets: Array[KeySheet] = []
 var _world_keys: Node3D
 var _desk_keys: Node3D
 var _stamp_rack: StampRack
+var _knowledge_props: KnowledgeProps
 var _key_bodies: Dictionary = {}
 ## True while the paper is held up close for marking (mouse free, no looking around).
 var _marking: bool = false
@@ -192,6 +193,10 @@ func _ready() -> void:
 	_stamp_rack.position = STAMP_RACK_AT
 	_stamp_rack.rotation.y = STAMP_RACK_TURN
 	$Desk.add_child(_stamp_rack)
+	_knowledge_props = KnowledgeProps.new()
+	_knowledge_props.name = "KnowledgeProps"
+	_knowledge_props.position = Vector3(0.0, STAMP_RACK_AT.y, 0.0)  # (On the desk top.)
+	$Desk.add_child(_knowledge_props)
 	_ending_caption = _make_ending_caption()
 	_eyelids = _make_eyelids()
 	_place_station()
@@ -942,6 +947,7 @@ func _refresh() -> void:
 	_stash.set_items(_desk.bribe_stash)
 	_update_keys()
 	_stamp_rack.show_owned(_desk.upgrades)
+	_knowledge_props.show_owned(_desk.upgrades)
 	# While marking, the paper is shown up close in the panel instead of in the hand.
 	_held_paper.show_paper(null if _marking or _desk.carrying else _desk.held_paper)
 	_paper_panel.visible = _marking

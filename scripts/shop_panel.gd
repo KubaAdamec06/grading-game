@@ -95,6 +95,10 @@ func refresh(desk: DeskState) -> void:
 		child.queue_free()
 	_buy_buttons.clear()
 	for category in Upgrades.Category.values():
+		if not Upgrades.KNOWLEDGE.has(category):
+			_rows.add_child(_make_row(category, desk))
+	_rows.add_child(_make_heading(Strings.SHOP_KNOWLEDGE_TITLE, Strings.SHOP_KNOWLEDGE_NOTE))
+	for category in Upgrades.KNOWLEDGE:
 		_rows.add_child(_make_row(category, desk))
 	_rows.add_child(_make_stamps(desk))
 	_restore_scroll.call_deferred(scrolled)
@@ -131,6 +135,17 @@ func _make_row(category: Upgrades.Category, desk: DeskState) -> HBoxContainer:
 	_wire_buy(buy, category, desk)
 	row.add_child(buy)
 	return row
+
+
+## A section's title and a note on what it is for.
+func _make_heading(title: String, note_text: String) -> VBoxContainer:
+	var section := VBoxContainer.new()
+	section.add_child(_label(title, NAME_FONT_SIZE, INK_COLOR, false))
+	var note := _label(note_text, NOTE_FONT_SIZE, NOTE_COLOR, false)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.custom_minimum_size.x = TEXT_MIN_WIDTH + BUY_MIN_WIDTH
+	section.add_child(note)
+	return section
 
 
 ## The stamps: a title, what stamping does, and a button per stamp (bought one by one).

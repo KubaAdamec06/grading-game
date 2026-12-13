@@ -293,6 +293,11 @@ func show_paper(paper: StudentTest, key_text: String = "",
 	if not flashing.is_empty():
 		_flash(flashing)
 	_match_lines.lines = _matching_lines(paper)
+	_match_lines.hint = hint if paper.kind == StudentTest.Kind.MATCHING else Upgrades.Hint.NONE
+	_match_lines.flash = 1.0 if _match_lines.hint == Upgrades.Hint.FLASH else 0.0
+	if _match_lines.hint == Upgrades.Hint.FLASH:
+		_flash_tween = create_tween()  # (Nothing else flashes on a matching test.)
+		_flash_tween.tween_property(_match_lines, "flash", 0.0, Config.QUICK_MAFFS_FLASH_SECONDS)
 	_match_lines.queue_redraw()
 	var ruled: Array[Control] = [header]
 	ruled.append_array(_question_rows)
@@ -590,11 +595,13 @@ func _make_row(question: Question, index: int, hint: Upgrades.Hint,
 	var right_answer: String = TextFormat.hint_answer_text(question, hint)
 	_hinted.append(hinted)
 	_hint_answers.append(right_answer)
-	if hinted:
+	# (On a matching test the help is drawn on the lines instead: see _matching_lines.)
+	var matching: bool = _paper.kind == StudentTest.Kind.MATCHING
+	if hinted and not matching:
 		answer.add_theme_color_override(FONT_COLOR, HINT_COLOR)
 		if hint == Upgrades.Hint.FLASH:
 			flashing.append(answer)
-	if hint == Upgrades.Hint.ANSWER:
+	if hint == Upgrades.Hint.ANSWER and not matching:
 		var shown := _make_label(right_answer, TEXT_FONT_SIZE)
 		shown.custom_minimum_size.x = HINT_ANSWER_MIN_WIDTH
 		shown.add_theme_color_override(FONT_COLOR, HINT_ANSWER_COLOR)
@@ -622,15 +629,25 @@ func _make_gap(width: float) -> Control:
 	return gap
 
 
-## A matching test's lines: each left word to the printed right word its student answer is.
+## A matching test's lines: each left word to the printed right word its student answer is,
+## whether that line is wrong, and the printed word it should have gone to.
 func _matching_lines(paper: StudentTest) -> Array:
 	var found: Array = []
 	if paper.kind != StudentTest.Kind.MATCHING:
 		return found
+	var rows: int = mini(paper.match_order.size(), _answer_labels.size())
 	for i in mini(paper.questions.size(), _prompt_labels.size()):
-		for row in mini(paper.match_order.size(), _answer_labels.size()):
-			if paper.questions[paper.match_order[row]].correct_answer == paper.questions[i].student_answer:
-				found.append([_prompt_labels[i], _answer_labels[row]])
+		var question: Question = paper.questions[i]
+		var chosen: Label = null
+		var partner: Label = null
+		for row in rows:
+			var printed: String = paper.questions[paper.match_order[row]].correct_answer
+			if printed == question.student_answer:
+				chosen = _answer_labels[row]
+			if paper.match_order[row] == i:
+				partner = _answer_labels[row]
+		if chosen != null:
+			found.append([_prompt_labels[i], chosen, not question.is_student_correct(), partner])
 	return found
 
 

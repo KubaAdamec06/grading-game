@@ -5,7 +5,13 @@ extends RefCounted
 ## in Strings. The shop sells "items": a category's next tier (the item is the category) or
 ## a stamp (STAMP_ITEMS + the stamp).
 
-enum Category { COFFEE, PENS, KEYS, QUICK_MAFFS, BONUSES }
+enum Category {
+	COFFEE, PENS, KEYS, QUICK_MAFFS, BONUSES, SPELLING_HELP, GEOGRAPHY_HELP, MATCHING_HELP, TRUE_FALSE_HELP,
+}
+## The "Knowledge" section of the shop: help with each subject that has no key, like Quick Maffs.
+const KNOWLEDGE: Array[Category] = [
+	Category.SPELLING_HELP, Category.GEOGRAPHY_HELP, Category.MATCHING_HELP, Category.TRUE_FALSE_HELP,
+]
 ## The stamps: a grade stamp per letter (in LetterGrade order), the check and cross stamps,
 ## and the auto-stamp (only once every letter is owned).
 enum Stamp { A, B, C, D, F, CHECK, CROSS, AUTO }
@@ -16,6 +22,10 @@ enum Hint { NONE, FLASH, HIGHLIGHT, ANSWER }
 
 ## The math hint for each Quick Maffs level.
 const QUICK_MAFFS_HINTS: Array[Hint] = [Hint.NONE, Hint.FLASH, Hint.HIGHLIGHT, Hint.ANSWER]
+## The hint for each level of a three-tier knowledge upgrade (spelling, geography, matching).
+const KNOWLEDGE_HINTS: Array[Hint] = [Hint.NONE, Hint.FLASH, Hint.HIGHLIGHT, Hint.ANSWER]
+## What the T/F punch card does for true/false quizzes.
+const PUNCH_CARD_HINT: Hint = Hint.HIGHLIGHT
 
 ## Tiers owned per category (0 = none).
 var _levels: Array[int] = []
@@ -152,6 +162,14 @@ static func prices(category: Category) -> Array[int]:
 			return Config.QUICK_MAFFS_UPGRADE_PRICES
 		Category.BONUSES:
 			return Config.BONUS_UPGRADE_PRICES
+		Category.SPELLING_HELP:
+			return Config.SPELLING_HELP_PRICES
+		Category.GEOGRAPHY_HELP:
+			return Config.GEOGRAPHY_HELP_PRICES
+		Category.MATCHING_HELP:
+			return Config.MATCHING_HELP_PRICES
+		Category.TRUE_FALSE_HELP:
+			return Config.TRUE_FALSE_HELP_PRICES
 	return []
 
 
@@ -168,6 +186,14 @@ static func names(category: Category) -> PackedStringArray:
 			return Strings.QUICK_MAFFS_UPGRADE_NAMES
 		Category.BONUSES:
 			return Strings.BONUS_UPGRADE_NAMES
+		Category.SPELLING_HELP:
+			return Strings.SPELLING_HELP_NAMES
+		Category.GEOGRAPHY_HELP:
+			return Strings.GEOGRAPHY_HELP_NAMES
+		Category.MATCHING_HELP:
+			return Strings.MATCHING_HELP_NAMES
+		Category.TRUE_FALSE_HELP:
+			return Strings.TRUE_FALSE_HELP_NAMES
 	return PackedStringArray()
 
 
@@ -182,6 +208,14 @@ static func descriptions(category: Category) -> PackedStringArray:
 			return Strings.KEY_UPGRADE_DESCRIPTIONS
 		Category.QUICK_MAFFS:
 			return Strings.QUICK_MAFFS_UPGRADE_DESCRIPTIONS
+		Category.SPELLING_HELP:
+			return Strings.SPELLING_HELP_DESCRIPTIONS
+		Category.GEOGRAPHY_HELP:
+			return Strings.GEOGRAPHY_HELP_DESCRIPTIONS
+		Category.MATCHING_HELP:
+			return Strings.MATCHING_HELP_DESCRIPTIONS
+		Category.TRUE_FALSE_HELP:
+			return Strings.TRUE_FALSE_HELP_DESCRIPTIONS
 		Category.BONUSES:
 			var bonuses := Strings.BONUS_UPGRADE_DESCRIPTIONS
 			return PackedStringArray([
@@ -242,8 +276,9 @@ func has_key_ring() -> bool:
 	return level(Category.KEYS) >= Config.KEY_RING_LEVEL
 
 
-## The help for spotting wrong answers on a test of this kind: Quick Maffs for math,
-## the see-through key for quizzes (which shows the right letter, like the top math tier).
+## The help for spotting wrong answers on a test of this kind: Quick Maffs for math, the
+## knowledge upgrades for spelling, capitals and matching, the see-through key for quizzes
+## (which shows the right letter, like the top math tier) and the punch card for true/false.
 ## `max_quick_maffs_level` caps the Quick Maffs level used (-1 = no cap).
 func hint_for(kind: StudentTest.Kind, max_quick_maffs_level: int = -1) -> Hint:
 	if kind == StudentTest.Kind.MATH:
@@ -251,9 +286,18 @@ func hint_for(kind: StudentTest.Kind, max_quick_maffs_level: int = -1) -> Hint:
 		if max_quick_maffs_level >= 0:
 			maffs = mini(maffs, max_quick_maffs_level)
 		return QUICK_MAFFS_HINTS[maffs]
-	if kind != StudentTest.Kind.QUIZ and kind != StudentTest.Kind.TRUE_FALSE:
-		return Hint.NONE  # (No help for spelling, capitals or matching yet.)
-	return Hint.ANSWER if level(Category.KEYS) >= Config.KEY_OVERLAY_LEVEL else Hint.NONE
+	var overlay: Hint = Hint.ANSWER if level(Category.KEYS) >= Config.KEY_OVERLAY_LEVEL else Hint.NONE
+	match kind:
+		StudentTest.Kind.SPELLING:
+			return KNOWLEDGE_HINTS[level(Category.SPELLING_HELP)]
+		StudentTest.Kind.CAPITALS:
+			return KNOWLEDGE_HINTS[level(Category.GEOGRAPHY_HELP)]
+		StudentTest.Kind.MATCHING:
+			return KNOWLEDGE_HINTS[level(Category.MATCHING_HELP)]
+		StudentTest.Kind.TRUE_FALSE:
+			var punch: Hint = PUNCH_CARD_HINT if level(Category.TRUE_FALSE_HELP) > 0 else Hint.NONE
+			return maxi(punch, overlay) as Hint  # (The stronger help: the see-through key shows answers.)
+	return overlay
 
 
 func has_streak_bonus() -> bool:

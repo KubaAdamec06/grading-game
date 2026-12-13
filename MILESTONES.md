@@ -83,4 +83,5 @@ Each milestone is small, tested, reviewed and committed on its own (see CLAUDE.m
     matching (lines between two columns), introduced gradually through the year. Done: unlocks at 10/25/40/60% of the
     pile, then unlocked kinds take turns; harder words and smaller countries later in the year.
 36. **Knowledge upgrades** — per-subject helpers in a "Knowledge" shop section (flash →
-    highlight → right answer) for spelling, geography, matching and true/false.
+    highlight → right answer) for spelling, geography, matching and true/false. Done: a Knowledge
+    shop section; the dictionary and globe stand on the desk; shop prices retuned (last upgrade ~79%).

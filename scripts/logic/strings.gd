@@ -113,7 +113,8 @@ const SHOP_LEVEL_FORMAT: String = "%s  (%d / %d)"
 const SHOP_NEXT_FORMAT: String = "Next: %s. %s"
 const SHOP_MAXED: String = "Nothing left to buy here."
 const UPGRADE_CATEGORY_NAMES: PackedStringArray = [
-	"Coffee", "Pens", "Answer keys", "Quick Maffs", "Bonuses",
+	"Coffee", "Pens", "Answer keys", "Quick Maffs", "Bonuses", "Spelling", "Geography", "Matching",
+	"True or false",
 ]
 ## Each category: a name and a description per tier, in the order they are bought.
 const COFFEE_UPGRADE_NAMES: PackedStringArray = [
@@ -154,6 +155,31 @@ const QUICK_MAFFS_UPGRADE_DESCRIPTIONS: PackedStringArray = [
 	"Wrong math answers flash for a moment when you hold up a test",
 	"Wrong math answers stay highlighted",
 	"You see the right answer next to every wrong one",
+]
+## Knowledge: help with the subjects that have no key, the way Quick Maffs helps with math.
+const SHOP_KNOWLEDGE_TITLE: String = "Knowledge"
+const SHOP_KNOWLEDGE_NOTE: String = "Help with spotting wrong answers in each subject, the way Quick Maffs helps with math."
+const SPELLING_HELP_NAMES: PackedStringArray = ["Red-pen eye", "Pocket dictionary", "Dictionary on the desk"]
+const SPELLING_HELP_DESCRIPTIONS: PackedStringArray = [
+	"Misspelt words flash for a moment when you hold up a spelling test",
+	"Misspelt words stay highlighted",
+	"You see the right spelling next to every wrong one",
+]
+const GEOGRAPHY_HELP_NAMES: PackedStringArray = ["Pocket atlas", "Wall map", "Globe on the desk"]
+const GEOGRAPHY_HELP_DESCRIPTIONS: PackedStringArray = [
+	"Wrong capitals flash for a moment when you hold up a capitals test",
+	"Wrong capitals stay highlighted",
+	"You see the right capital next to every wrong one",
+]
+const MATCHING_HELP_NAMES: PackedStringArray = ["Ruler", "Highlighter", "Partner list"]
+const MATCHING_HELP_DESCRIPTIONS: PackedStringArray = [
+	"Wrong lines on a matching test flash for a moment when you hold it up",
+	"Wrong lines stay highlighted",
+	"A dashed line shows each wrong line's right partner",
+]
+const TRUE_FALSE_HELP_NAMES: PackedStringArray = ["T/F punch card"]
+const TRUE_FALSE_HELP_DESCRIPTIONS: PackedStringArray = [
+	"Wrong true/false answers are highlighted, key or no key",
 ]
 const BONUS_UPGRADE_NAMES: PackedStringArray = ["Gold stars", "Streak chart", "Stopwatch"]
 ## (Formatted with the numbers from Config: see Upgrades.descriptions.)
