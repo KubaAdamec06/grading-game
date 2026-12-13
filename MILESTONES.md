@@ -54,3 +54,5 @@ Each milestone is small, tested, reviewed and committed on its own (see CLAUDE.m
     hint says to sit down.
 25. **The mug and the thermos** — coffee is drunk at the desk from the mug; an empty mug is carried
     to the cabinet's coffee machine and back; upgrades: better beans, bigger mug, thermos, desk machine.
+26. **Cheating sounds** — a note is whispered about, a phone beeps, a peek rustles paper; cheats
+    are rarer, and innocent students make the same noises (false alarms).

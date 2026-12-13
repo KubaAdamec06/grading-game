@@ -266,10 +266,11 @@ func accuse(seat: int) -> ClassWatch.Cheat:
 	return kind
 
 
-## The students' poses, the whisper when one starts cheating, and the note when one gets away.
+## The students' poses, their noises (a cheat starting, or just fidgeting), and the note when
+## one gets away.
 func _update_class() -> void:
-	if not _desk.class_watch.take_started().is_empty():
-		_sounds.play(SoundSynth.Sound.WHISPER)
+	for kind in _desk.class_watch.take_sounds():
+		_sounds.play(SoundSynth.sound_for_cheat(kind as ClassWatch.Cheat))
 	var got_away: int = _desk.take_missed_cheats()
 	if got_away > 0:
 		_show_note(TextFormat.missed_cheat_text(got_away))

@@ -164,8 +164,13 @@ const LESSON_SECONDS: float = 150.0
 const CLASS_ROWS: int = 3
 const CLASS_COLUMNS: int = 4
 ## Seconds between one cheat attempt starting and the next (random in this range).
-const CHEAT_INTERVAL_MIN: float = 12.0
-const CHEAT_INTERVAL_MAX: float = 28.0
+const CHEAT_INTERVAL_MIN: float = 24.0
+const CHEAT_INTERVAL_MAX: float = 56.0
+## Seconds between innocent noises (a whisper, a beep, a rustle with no cheating behind it),
+## while the teacher is in the room. With the cheats they sound about as often as cheats
+## alone used to, so a sound may be a false alarm. (Keep it at the cheat interval.)
+const DECOY_INTERVAL_MIN: float = 24.0
+const DECOY_INTERVAL_MAX: float = 56.0
 ## How long a cheat lasts before the student gets away with it.
 const CHEAT_SECONDS: float = 8.0
 ## While the teacher is out of the room, new cheats start this many times as often.

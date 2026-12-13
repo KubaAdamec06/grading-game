@@ -5,7 +5,7 @@ extends RefCounted
 
 enum Sound {
 	NONE, PAPER, PEN, DRAWER, PEN_CLICK, COFFEE, UI_CLICK, YEAR_END, PURCHASE, KNOCK, POCKET,
-	WHISPER, CAUGHT, FALSE_ALARM, BELL,
+	WHISPER, CAUGHT, FALSE_ALARM, BELL, PHONE_BEEP, RUSTLE,
 }
 
 const PCM_MAX: float = 32767.0
@@ -37,8 +37,25 @@ const KNOCK_GAP_SECONDS: float = 0.12
 const KNOCK_COUNT: int = 2
 ## Pocketing a bribe: a short high clink.
 const POCKET_TONE: Array[float] = [2093.0, 0.07, 0.3]
-## A student starts cheating: a quiet hiss.
-const WHISPER_NOISE: Array[float] = [0.5, 0.12, 0.15]
+## Passing a note: very quiet whispering, hissy syllables nobody can make out.
+const WHISPER_SECONDS: float = 1.4
+const WHISPER_VOLUME: float = 0.06
+const WHISPER_SMOOTHING: float = 0.3
+## Syllable and pause lengths (seconds, random in each range).
+const WHISPER_SYLLABLE: Array[float] = [0.07, 0.2]
+const WHISPER_PAUSE: Array[float] = [0.02, 0.12]
+## The quietest a syllable gets (share of WHISPER_VOLUME).
+const WHISPER_MIN_SHARE: float = 0.5
+## A phone under the desk: one short beep [frequency Hz, seconds, volume].
+const PHONE_BEEP_TONE: Array[float] = [2400.0, 0.1, 0.14]
+## Peeking at a neighbour's paper: a few crisp crackles of paper.
+const RUSTLE_GRAINS: int = 5
+const RUSTLE_GRAIN: Array[float] = [0.03, 0.09]
+const RUSTLE_GAP: Array[float] = [0.01, 0.06]
+const RUSTLE_VOLUME: float = 0.16
+const RUSTLE_SMOOTHING: float = 0.05
+## The quietest a rustle grain gets (share of RUSTLE_VOLUME).
+const RUSTLE_MIN_SHARE: float = 0.4
 ## A cheater caught: a quick rising "gotcha"; a false alarm: a falling one.
 const CAUGHT_NOTES: Array[float] = [659.25, 987.77]
 const FALSE_ALARM_NOTES: Array[float] = [392.0, 293.66]
@@ -48,6 +65,19 @@ const ACCUSE_VOLUME: float = 0.3
 const BELL_NOTES: Array[float] = [1568.0, 1318.5, 1568.0, 1318.5, 1568.0, 1318.5]
 const BELL_NOTE_SECONDS: float = 0.09
 const BELL_VOLUME: float = 0.3
+
+
+## The sound a student makes cheating (or just fidgeting) in `kind`'s way: a note is
+## whispered about, a phone beeps, a peek rustles paper.
+static func sound_for_cheat(kind: ClassWatch.Cheat) -> Sound:
+	match kind:
+		ClassWatch.Cheat.NOTE:
+			return Sound.WHISPER
+		ClassWatch.Cheat.PHONE:
+			return Sound.PHONE_BEEP
+		ClassWatch.Cheat.PEEK:
+			return Sound.RUSTLE
+	return Sound.NONE
 
 
 ## The sound for something that happened at the desk, or NONE.
@@ -84,7 +114,11 @@ static func samples_for(sound: Sound, mix_rate: int) -> PackedFloat32Array:
 		Sound.BELL:
 			return _notes(BELL_NOTES, BELL_NOTE_SECONDS, BELL_VOLUME, mix_rate)
 		Sound.WHISPER:
-			return _noise_recipe(WHISPER_NOISE, mix_rate)
+			return _whisper(mix_rate)
+		Sound.PHONE_BEEP:
+			return tone(PHONE_BEEP_TONE[0], PHONE_BEEP_TONE[1], PHONE_BEEP_TONE[2], mix_rate)
+		Sound.RUSTLE:
+			return _rustle(mix_rate)
 		Sound.CAUGHT:
 			return _notes(CAUGHT_NOTES, ACCUSE_NOTE_SECONDS, ACCUSE_VOLUME, mix_rate)
 		Sound.FALSE_ALARM:
@@ -118,12 +152,13 @@ static func tone(frequency: float, seconds: float, volume: float, mix_rate: int)
 
 
 ## Low-passed white noise: `smoothing` near 0 hisses, near 1 rumbles. Fades out.
-static func noise(seconds: float, volume: float, smoothing: float, mix_rate: int) -> PackedFloat32Array:
+static func noise(seconds: float, volume: float, smoothing: float, mix_rate: int,
+		noise_seed: int = NOISE_SEED) -> PackedFloat32Array:
 	var count: int = _sample_count(seconds, mix_rate)
 	var samples := PackedFloat32Array()
 	samples.resize(count)
 	var rng := RandomNumberGenerator.new()
-	rng.seed = NOISE_SEED
+	rng.seed = noise_seed
 	var keep: float = clampf(smoothing, 0.0, 0.99)
 	var filtered: float = 0.0
 	for i in count:
@@ -141,6 +176,42 @@ static func to_pcm16(samples: PackedFloat32Array) -> PackedByteArray:
 	for i in samples.size():
 		bytes.encode_s16(i * BYTES_PER_SAMPLE, roundi(clampf(samples[i], -1.0, 1.0) * PCM_MAX))
 	return bytes
+
+
+## Hiss shaped into syllables with little pauses: whispering without words.
+static func _whisper(mix_rate: int) -> PackedFloat32Array:
+	var samples: PackedFloat32Array = noise(WHISPER_SECONDS, 1.0, WHISPER_SMOOTHING, mix_rate)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = NOISE_SEED + 1  # (Syllables apart from the hiss.)
+	var i: int = 0
+	while i < samples.size():
+		var syllable: int = maxi(_sample_count(
+			rng.randf_range(WHISPER_SYLLABLE[0], WHISPER_SYLLABLE[1]), mix_rate), 1)
+		var pause: int = _sample_count(rng.randf_range(WHISPER_PAUSE[0], WHISPER_PAUSE[1]), mix_rate)
+		var loudness: float = rng.randf_range(WHISPER_MIN_SHARE, 1.0)
+		for k in (syllable + pause):
+			if i >= samples.size():
+				break
+			var shape: float = sin(PI * float(k) / float(syllable)) if k < syllable else 0.0
+			samples[i] *= shape * loudness * WHISPER_VOLUME
+			i += 1
+	return _fade_edges(samples, mix_rate)
+
+
+## A few short crackles of hiss with gaps: paper being handled.
+static func _rustle(mix_rate: int) -> PackedFloat32Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = NOISE_SEED
+	var samples := PackedFloat32Array()
+	for grain in RUSTLE_GRAINS:
+		var loudness: float = RUSTLE_VOLUME * rng.randf_range(RUSTLE_MIN_SHARE, 1.0)
+		# Each crackle its own noise.
+		samples.append_array(noise(rng.randf_range(RUSTLE_GRAIN[0], RUSTLE_GRAIN[1]), loudness,
+			RUSTLE_SMOOTHING, mix_rate, NOISE_SEED + grain + 1))
+		var gap := PackedFloat32Array()
+		gap.resize(_sample_count(rng.randf_range(RUSTLE_GAP[0], RUSTLE_GAP[1]), mix_rate))
+		samples.append_array(gap)
+	return samples
 
 
 ## Tones played one after another.

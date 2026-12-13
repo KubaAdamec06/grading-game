@@ -8,6 +8,8 @@ enum Cheat { NONE, PEEK, PHONE, NOTE }
 
 ## Keeps the class's random numbers apart from the papers'.
 const SEED_SALT: int = 7919
+## And the innocent noises' apart from the cheats'.
+const DECOY_SEED_SALT: int = 104729
 ## Long ticks (a frame hitch, a tab switch) are played out in steps of at most this long.
 const MAX_STEP: float = 0.25
 
@@ -22,6 +24,10 @@ var _time_left: Array[float] = []
 var _next_cheat_in: float
 var _rng := RandomNumberGenerator.new()
 var _started: Array[int] = []
+## Noises the class made since the last take_sounds() (Cheat kinds: real cheats and decoys).
+var _sounds: Array[int] = []
+var _next_decoy_in: float
+var _decoy_rng := RandomNumberGenerator.new()
 var _missed_unread: int = 0
 
 
@@ -32,6 +38,8 @@ func _init(game_seed: int) -> void:
 	_time_left.resize(seat_count())
 	_time_left.fill(0.0)
 	_next_cheat_in = _roll_interval()
+	_decoy_rng.seed = TestGenerator.mix_seed(game_seed, DECOY_SEED_SALT)
+	_next_decoy_in = _roll_decoy_interval()
 
 
 static func seat_count() -> int:
@@ -73,7 +81,13 @@ func _advance(seconds: float, watching: bool) -> void:
 	_next_cheat_in -= seconds if watching else seconds * Config.CHEAT_ABSENT_SPEEDUP
 	while _next_cheat_in <= 0.0:
 		_next_cheat_in += _roll_interval()
-		_start_cheat()
+		_start_cheat(watching)
+	# Innocent noises (only heard with the teacher in the room).
+	if watching:
+		_next_decoy_in -= seconds
+		while _next_decoy_in <= 0.0:
+			_next_decoy_in += _roll_decoy_interval()
+			_sounds.append(_decoy_rng.randi_range(Cheat.PEEK, Cheat.NOTE))
 
 
 ## The teacher points at `seat`. Returns how they were cheating (now stopped), or
@@ -97,14 +111,24 @@ func calm_down() -> void:
 	cheats.fill(Cheat.NONE)
 	_time_left.fill(0.0)
 	_started.clear()
+	_sounds.clear()
 	_next_cheat_in = _roll_interval()
+	_next_decoy_in = _roll_decoy_interval()
 
 
-## Seats that started cheating since the last call (for the whisper sound).
+## Seats that started cheating since the last call (heard or not; counted in tests).
 func take_started() -> Array[int]:
 	var started: Array[int] = _started
 	_started = []
 	return started
+
+
+## The noises from the class since the last call, as Cheat kinds (see
+## SoundSynth.sound_for_cheat): every cheat that started, and innocent fidgeting too.
+func take_sounds() -> Array[int]:
+	var sounds: Array[int] = _sounds
+	_sounds = []
+	return sounds
 
 
 ## Cheats that got away since the last call.
@@ -114,7 +138,8 @@ func take_missed() -> int:
 	return count
 
 
-func _start_cheat() -> void:
+## Someone starts cheating (heard only with the teacher in the room).
+func _start_cheat(heard: bool) -> void:
 	if cheating_count() >= Config.CHEAT_MAX_AT_ONCE:
 		return
 	var free_seats: Array[int] = []
@@ -127,7 +152,13 @@ func _start_cheat() -> void:
 	cheats[seat] = _rng.randi_range(Cheat.PEEK, Cheat.NOTE)
 	_time_left[seat] = Config.CHEAT_SECONDS
 	_started.append(seat)
+	if heard:
+		_sounds.append(cheats[seat])
 
 
 func _roll_interval() -> float:
 	return _rng.randf_range(Config.CHEAT_INTERVAL_MIN, Config.CHEAT_INTERVAL_MAX)
+
+
+func _roll_decoy_interval() -> float:
+	return _decoy_rng.randf_range(Config.DECOY_INTERVAL_MIN, Config.DECOY_INTERVAL_MAX)

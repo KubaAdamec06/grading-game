@@ -147,5 +147,79 @@ func test_class_text() -> void:
 	assert_string_contains(TextFormat.missed_cheat_text(2), str(2 * Config.CHEAT_MISSED_PENALTY))
 	var desk := DeskState.new(5, 10)
 	assert_has(TextFormat.year_stats(desk), Strings.END_STAT_CHEATERS % [0, 0, 0])
-	for sound in [SoundSynth.Sound.WHISPER, SoundSynth.Sound.CAUGHT, SoundSynth.Sound.FALSE_ALARM]:
+	for sound in [SoundSynth.Sound.WHISPER, SoundSynth.Sound.CAUGHT, SoundSynth.Sound.FALSE_ALARM,
+			SoundSynth.Sound.PHONE_BEEP, SoundSynth.Sound.RUSTLE]:
 		assert_gt(SoundSynth.samples_for(sound, 8000).size(), 0)
+
+
+# --- Noises ---
+
+## Sounds per second from the class before cheats got rarer (one cheat per 12–28 s).
+const OLD_SOUND_RATE: float = 2.0 / (12.0 + 28.0)
+
+func test_each_cheat_has_its_own_sound() -> void:
+	assert_eq(SoundSynth.sound_for_cheat(ClassWatch.Cheat.NOTE), SoundSynth.Sound.WHISPER)
+	assert_eq(SoundSynth.sound_for_cheat(ClassWatch.Cheat.PHONE), SoundSynth.Sound.PHONE_BEEP)
+	assert_eq(SoundSynth.sound_for_cheat(ClassWatch.Cheat.PEEK), SoundSynth.Sound.RUSTLE)
+	assert_eq(SoundSynth.sound_for_cheat(ClassWatch.Cheat.NONE), SoundSynth.Sound.NONE)
+
+
+func test_the_whisper_is_very_quiet() -> void:
+	var loudest: float = 0.0
+	for sample in SoundSynth.samples_for(SoundSynth.Sound.WHISPER, 8000):
+		loudest = maxf(loudest, absf(sample))
+	assert_between(loudest, SoundSynth.WHISPER_VOLUME * 0.4, SoundSynth.WHISPER_VOLUME + 0.0001,
+		"quiet, but there")
+
+
+func test_the_beep_is_short() -> void:
+	var beep: int = SoundSynth.samples_for(SoundSynth.Sound.PHONE_BEEP, 8000).size()
+	assert_lt(beep, 8000 / 4, "under a quarter second")
+
+
+func test_a_cheat_starting_makes_its_noise() -> void:
+	var watch := ClassWatch.new(3)
+	watch.set("_next_decoy_in", INF)  # Only the cheat this time.
+	_wait_for_cheat(watch)
+	var seat: int = _cheating_seat(watch)
+	assert_eq(watch.take_sounds(), [watch.cheats[seat]] as Array[int])
+	assert_eq(watch.take_sounds().size(), 0, "only once")
+
+
+func test_cheats_are_rarer_but_the_class_is_as_noisy() -> void:
+	var cheats: int = 0
+	var sounds: int = 0
+	var seconds: float = 4000.0
+	for game_seed in 5:
+		var watch := ClassWatch.new(game_seed)
+		var waited: float = 0.0
+		while waited < seconds:
+			watch.tick(STEP)
+			waited += STEP
+			cheats += watch.take_started().size()
+			sounds += watch.take_sounds().size()
+			for seat in watch.cheats.size():
+				if watch.is_cheating(seat):
+					watch.accuse(seat)  # Keep seats free so every cheat can start.
+	var expected: float = OLD_SOUND_RATE * seconds * 5.0
+	assert_lt(cheats, expected * 0.6, "fewer cheaters")
+	assert_between(float(sounds), expected * 0.85, expected * 1.15, "about as many sounds")
+	assert_gt(sounds - cheats, sounds / 3, "plenty of them innocent")
+
+
+func test_no_fidgeting_heard_from_outside() -> void:
+	var watch := ClassWatch.new(8)
+	watch.set("_next_cheat_in", INF)
+	for i in 100:
+		watch.tick(10.0, false)
+	assert_eq(watch.take_sounds().size(), 0)
+	var away := ClassWatch.new(8)
+	for i in 100:
+		away.tick(10.0, false)
+	assert_gt(away.take_started().size(), 0, "cheating goes on while the teacher is out...")
+	assert_eq(away.take_sounds().size(), 0, "...but nobody hears it")
+	watch.tick(Config.DECOY_INTERVAL_MAX + 1.0)
+	assert_gt(watch.take_sounds().size(), 0, "back in the room")
+	watch.tick(Config.DECOY_INTERVAL_MAX * 3.0)
+	watch.calm_down()
+	assert_eq(watch.take_sounds().size(), 0, "the bell: quiet")
