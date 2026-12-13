@@ -297,10 +297,6 @@ func show_paper(paper: StudentTest, key_text: String = "",
 	var ruled: Array[Control] = [header]
 	ruled.append_array(_question_rows)
 	_ruled.ruled_rows = ruled
-	var spots: Array[Control] = []
-	for row in _question_rows:
-		spots.append(_spot_in(row))
-	_ruled.mark_spots = spots
 	_ruled.queue_redraw()
 	refresh(paper)
 

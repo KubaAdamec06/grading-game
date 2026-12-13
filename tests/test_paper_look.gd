@@ -51,8 +51,8 @@ func test_no_boxes_marks_go_in_the_margin() -> void:
 	assert_eq(panel.find_children("*", "GradeSpot", true, false).size(), 1)
 	assert_eq(panel.mark_box_rect(0).size, PaperPanel.MARK_BOX_SIZE, "the same hit area as before")
 	assert_eq(panel.grade_box_rect().size, PaperPanel.GRADE_BOX_SIZE)
-	var ruled: RuledPaper = panel.find_children("*", "RuledPaper", true, false)[0]
-	assert_eq(ruled.mark_spots.size(), main.desk_state().held_paper.questions.size())
+	assert_false("mark_spots" in panel.find_children("*", "RuledPaper", true, false)[0],
+		"no margin line down the middle of the sheet")
 
 
 func test_marks_still_land_where_they_are_drawn_on_the_tilted_sheet() -> void:
