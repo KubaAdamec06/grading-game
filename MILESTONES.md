@@ -45,4 +45,5 @@ Each milestone is small, tested, reviewed and committed on its own (see CLAUDE.m
 20. **Ending scene** — a short scene before the stats.
 21. **Hand-drawn marks** — draw checks, crosses and the letter grade (A–F) on the paper with
     the mouse; the drawing is read by a point-cloud recognizer; ink is used by the line drawn;
-    unreadable drawings stay as smudges.
+    . **Falling asleep** — when the coffee runs low the eyelids droop, hang, and pop open as the
+    teacher jerks awake; the lower the coffee, the lower they sink.

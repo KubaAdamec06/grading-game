@@ -6,6 +6,7 @@ const INK_FILL_COLOR := Color(0.2, 0.35, 0.85)
 const LOW_INK_FILL_COLOR := Color(0.9, 0.25, 0.2)
 const COFFEE_FILL_COLOR := Color(0.55, 0.33, 0.15)
 const LOW_COFFEE_FILL_COLOR := Color(0.9, 0.25, 0.2)
+const EYELID_SHADER: Shader = preload("res://shaders/eyelids.gdshader")
 ## Physics layer of things the crosshair can click (walls and furniture are on layer 2).
 const INTERACT_LAYER_MASK: int = 1
 ## Walls: students behind one can't be seen (or accused).
@@ -50,6 +51,9 @@ var _ending_caption: Label
 ## Where the teacher looked when the scene started (yaw, pitch).
 var _ending_start_look := Vector2.ZERO
 var _confetti: PaperConfetti
+## Falling asleep when the coffee runs low, and the eyelids that show it.
+var _drowsiness := Drowsiness.new()
+var _eyelids: ColorRect
 @onready var _key_sheet: KeySheet = $Desk/KeySheet
 @onready var _ungraded_label: Label3D = $Desk/UngradedLabel
 @onready var _graded_label: Label3D = $Desk/GradedLabel
@@ -103,6 +107,7 @@ func _ready() -> void:
 	_targets[_school.catalog_target()] = DeskState.Target.CATALOG
 	_carried_stack = _make_carried_stack()
 	_ending_caption = _make_ending_caption()
+	_eyelids = _make_eyelids()
 	_place_station()
 	_ungraded_label.text = Strings.LABEL_UNGRADED
 	_graded_label.text = Strings.LABEL_GRADED
@@ -140,6 +145,8 @@ func _process(delta: float) -> void:
 	if MenuFlow.should_pause(_screen, _marking, captured):
 		_open_menu(MenuFlow.Screen.PAUSED)
 	_desk.tick(delta, not MenuFlow.is_time_running(_screen, _marking, captured))
+	var awake_time: float = delta if MenuFlow.is_time_running(_screen, _marking, captured) else 0.0
+	_drowsiness.tick(awake_time, _desk.coffee.tiredness())
 	_update_class()
 	# The bell waits while a menu is open, so it is never missed.
 	if _screen == MenuFlow.Screen.PLAYING and not _desk.is_year_over() and _desk.take_bell():
@@ -409,8 +416,31 @@ func finish_ending() -> void:
 	_open_menu(MenuFlow.Screen.YEAR_OVER)
 
 
+## How shut the teacher's eyes are (0 open .. 1 shut).
+func eyelid_closure() -> float:
+	return _drowsiness.closure
+
+
 func is_ending() -> bool:
 	return _screen == MenuFlow.Screen.ENDING
+
+
+## Eyelids over the view and the paper being marked; the HUD text and the menus stay on top.
+func _make_eyelids() -> ColorRect:
+	var lids := ColorRect.new()
+	var material := ShaderMaterial.new()
+	material.shader = EYELID_SHADER
+	lids.material = material
+	lids.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	lids.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lids.visible = false
+	var hud: Node = _paper_panel.get_parent()
+	hud.add_child(lids)
+	hud.move_child(lids, _paper_panel.get_index() + 1)
+	# The HUD text and meters stay on top, so the coffee bar and hint can still be read.
+	var root: Control = _hint.get_parent()
+	hud.move_child(root, lids.get_index() + 1)
+	return lids
 
 
 func _make_ending_caption() -> Label:
@@ -600,6 +630,9 @@ func _update_coffee() -> void:
 	var blur: float = _desk.coffee.tiredness()
 	_blur.visible = blur > 0.0
 	(_blur.material as ShaderMaterial).set_shader_parameter("amount", blur)
+	# Only over play (not over menus or the ending scene).
+	_eyelids.visible = _screen == MenuFlow.Screen.PLAYING and _drowsiness.closure > 0.0
+	(_eyelids.material as ShaderMaterial).set_shader_parameter("closure", _drowsiness.closure)
 
 
 func _update_hud() -> void:

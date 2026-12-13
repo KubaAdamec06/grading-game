@@ -225,3 +225,18 @@ const STROKE_GROUP_SECONDS: float = 0.55
 const STROKE_MIN_DRAWING_SIZE: float = 20.0
 ## How unlike its best match a drawing may be and still count (StrokeRecognizer distance).
 const STROKE_MATCH_MAX_DISTANCE: float = 3.5
+
+# --- Falling asleep (low coffee) ---
+## With the mug empty the eyelids sink this far (1 = shut): just a slit left. Less tired,
+## less far.
+const DROWSY_MAX_CLOSURE: float = 0.92
+## How fast the lids sink (closure per second, faster when more tired).
+const DROWSY_DROOP_SPEED: float = 0.12
+## Even barely tired, the lids sink at least this share of their full speed.
+const DROWSY_DROOP_MIN_FACTOR: float = 0.5
+## Less tired than this and the eyes just stay open (no flickering half-blinks).
+const DROWSY_MIN_TIREDNESS: float = 0.05
+## They hang at their lowest for this long (more tired, longer) before the teacher jerks awake.
+const DROWSY_HOLD_SECONDS: float = 0.9
+## How fast they pop open again (closure per second).
+const DROWSY_OPEN_SPEED: float = 3.5
