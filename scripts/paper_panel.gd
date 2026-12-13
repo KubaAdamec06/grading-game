@@ -58,6 +58,8 @@ const PEN_REST_INSET := Vector2(60.0, 40.0)
 ## The key's letter by each answer.
 const KEY_CELL_MIN_WIDTH: float = 110.0
 const KEY_CELL_MARGIN: int = 4
+## The line's heading turns fully toward a new direction over this share of a wobble.
+const HEADING_EASE_SHARE: float = 0.25
 
 var _mark_labels: Array[Label] = []
 ## Uses ink for a length of line: (length: float, for_grade: bool) -> float drawn. Set by main.
@@ -66,12 +68,8 @@ var draw_ink: Callable
 var can_draw: Callable
 ## Whether a click in a region stamps it (region -> bool). Unset: no stamps.
 var can_stamp: Callable
-## Whether the hand is still writing the last mark (tired): () -> bool. Set by main. Marks read
-## meanwhile wait their turn.
-var is_busy: Callable
-## Marks read but not handed over yet (a tired hand): x is the box (InkStroke region), y the
-## mark (Question.Mark) or the letter.
-var _queued: Array[Vector2i] = []
+## How far (pixels) a tired hand's line wobbles: () -> float. Set by main; unset: steady.
+var shake: Callable
 var _out_of_ink: bool = false
 var _canvas: InkCanvas
 var _key_cells: Array[Label] = []
@@ -84,6 +82,13 @@ var _question_rows: Array[Control] = []
 var _grade_row: Control
 ## The stroke being drawn, and the finished ones waiting to be read as one mark.
 var _stroke: InkStroke
+## Where the hand guides the pen in the stroke being drawn (the line itself may wobble off it),
+## and how much line that stroke has so far.
+var _guided: Vector2
+var _travelled: float = 0.0
+## Which way the line is heading, eased over a few pixels (the wobble goes across it; a
+## heading taken from each tiny mouse step would flip about and spike the line).
+var _heading := Vector2.ZERO
 var _pending: Array[InkStroke] = []
 ## Seconds since the pen was last lifted while strokes wait to be read (-1: none waiting).
 var _since_lift: float = -1.0
@@ -179,7 +184,6 @@ func show_paper(paper: StudentTest, key_text: String = "",
 		stroke.smudge = true
 	_stroke = null
 	_pending.clear()
-	_queued.clear()
 	_since_lift = -1.0
 	_paper = paper
 	_canvas.current = null
@@ -295,25 +299,18 @@ static func _set_label_colors(color: Color, labels: Array[Label]) -> void:
 
 
 ## Without enough ink a note says why the pen won't write. (Whether a stroke may start at
-## all is asked through `can_draw`; a tired teacher's pen waits without a note.)
-func set_ink(can_mark: bool, can_grade: bool, _busy: bool = false) -> void:
+## all is asked through `can_draw`.)
+func set_ink(can_mark: bool, can_grade: bool) -> void:
 	_out_of_ink = not can_mark or not can_grade
 	_update_note()
 
 
-## Out of ink comes first; else a note while a tired hand keeps marks waiting.
 func _update_note() -> void:
-	var waiting: bool = not _queued.is_empty()
-	_ink_note.visible = _out_of_ink or waiting
-	_ink_note.text = Strings.OUT_OF_INK_NOTE if _out_of_ink else Strings.TIRED_PEN_NOTE
+	_ink_note.visible = _out_of_ink
 
 
 func is_out_of_ink_shown() -> bool:
 	return _ink_note.visible and _out_of_ink
-
-
-func is_tired_note_shown() -> bool:
-	return _ink_note.visible and not _out_of_ink
 
 
 ## The key card text, or "" when the card is hidden (for tests).
@@ -480,22 +477,27 @@ func _make_box(box_size: Vector2) -> Panel:
 
 func _process(delta: float) -> void:
 	if visible and _canvas.size != Vector2.ZERO:  # (Not before the paper is laid out.)
-		_pen.move(_pen_target(), _stroke != null, delta)
+		_pen.move(_pen_target(), _stroke != null, delta, _pen_resting())
 	if _since_lift >= 0.0:
 		_since_lift += delta
 		if _since_lift >= Config.STROKE_GROUP_SECONDS:
 			read_drawing()
-	_hand_over(false)
 
 
-## Where the pen goes: on the line being drawn, else to the mouse over the paper, else aside.
+## Where the pen goes: where the hand guides it while drawing, else to the mouse over the
+## paper, else aside.
 func _pen_target() -> Vector2:
 	if _stroke != null:
-		return _stroke.points[_stroke.points.size() - 1]
+		return _guided
 	var mouse: Vector2 = _canvas.get_local_mouse_position()
 	if Rect2(Vector2.ZERO, _canvas.size).has_point(mouse):
 		return mouse
 	return _canvas.size - PEN_REST_INSET
+
+
+## The mouse is off the paper and the pen goes aside (gliding, not jumping).
+func _pen_resting() -> bool:
+	return _stroke == null and not Rect2(Vector2.ZERO, _canvas.size).has_point(_canvas.get_local_mouse_position())
 
 
 ## Where the pen's nib is (canvas pixels).
@@ -518,7 +520,7 @@ func pen_ink() -> float:
 
 ## Moves the pen on by `seconds` as a frame would (for tests).
 func move_pen(seconds: float) -> void:
-	_pen.move(_pen_target(), _stroke != null, seconds)
+	_pen.move(_pen_target(), _stroke != null, seconds, _pen_resting())
 
 
 ## Where the pen goes now (the line, the mouse or its rest spot).
@@ -554,25 +556,34 @@ func begin_stroke(at: Vector2) -> void:
 			stamp(region)
 		return
 	_stroke = InkStroke.new(at, region)
+	_guided = at
+	_travelled = 0.0
+	_heading = Vector2.ZERO
 	_since_lift = -1.0
 	_canvas.current = _stroke
 	_canvas.queue_redraw()
 
 
-## Moves the pen to `to`, using ink. The line stops where the pen runs dry.
+## Moves the pen to `to`, using ink. The line stops where the pen runs dry. A tired hand's line
+## wobbles a little off the path (see shake); the pen itself stays on it.
 func draw_to(to: Vector2) -> void:
 	if _stroke == null:
 		return
-	var last: Vector2 = _stroke.points[_stroke.points.size() - 1]
-	var length: float = last.distance_to(to)
+	var length: float = _guided.distance_to(to)
 	if length <= 0.0:
 		return
 	var drawn: float = draw_ink.call(length, _stroke.region == InkStroke.GRADE_REGION) if draw_ink.is_valid() else 0.0
+	if drawn > 0.0:
+		var step: Vector2 = (to - _guided) / length
+		var turn: float = minf(minf(drawn, length) / (Config.PEN_SHAKE_WAVELENGTH * HEADING_EASE_SHARE), 1.0)
+		_heading = step if _heading == Vector2.ZERO else _heading.lerp(step, turn).normalized()
+		_guided = _guided.lerp(to, minf(drawn / length, 1.0))
+		_travelled += minf(drawn, length)
+		var amount: float = shake.call() if shake.is_valid() else 0.0
+		_stroke.points.append(_guided + Vector2(-_heading.y, _heading.x) * PenMotion.wobble(_travelled, amount))
 	if drawn < length:
-		_stroke.points.append(last.lerp(to, drawn / length))
 		end_stroke()
 		return
-	_stroke.points.append(to)
 	_canvas.queue_redraw()
 
 
@@ -609,8 +620,6 @@ func stamp(region: int) -> void:
 		_pending.clear()
 		_since_lift = -1.0
 	read_drawing()
-	_queued.assign(_queued.filter(func(queued: Vector2i) -> bool: return queued.x != region))
-	_hand_over(true)
 	if not _stampable(region):
 		_canvas.strokes = _paper.strokes
 		_canvas.queue_redraw()
@@ -662,30 +671,17 @@ func read_drawing() -> void:
 		_canvas.strokes = kept
 		var value: int = StrokeRecognizer.letter_for(shape) if region == InkStroke.GRADE_REGION \
 			else StrokeRecognizer.mark_for(shape)
-		_queued.append(Vector2i(region, value))
-		_hand_over(false)
-	_canvas.queue_redraw()
-
-
-## Hands the marks read so far to main, one at a time while a tired hand is writing (or all
-## at once if `now`).
-func _hand_over(now: bool) -> void:
-	while not _queued.is_empty():
-		if not now and is_busy.is_valid() and is_busy.call():
-			break
-		var next: Vector2i = _queued.pop_front()
-		if next.x == InkStroke.GRADE_REGION:
-			grade_chosen.emit(next.y)
+		if region == InkStroke.GRADE_REGION:
+			grade_chosen.emit(value)
 		else:
-			mark_chosen.emit(next.x, next.y as Question.Mark)
-	_update_note()
+			mark_chosen.emit(region, value as Question.Mark)
+	_canvas.queue_redraw()
 
 
 ## Finishes any stroke and reads what waits (before the paper is lowered).
 func finish_drawing() -> void:
 	end_stroke()
 	read_drawing()
-	_hand_over(true)
 
 
 ## Which answer row (index), the grade row, or neither, is under `at` (canvas pixels).
@@ -710,7 +706,7 @@ func grade_box_rect() -> Rect2:
 
 
 func is_waiting_to_read() -> bool:
-	return not _pending.is_empty() or not _queued.is_empty()
+	return not _pending.is_empty()
 
 
 func _box_rect(row: Control) -> Rect2:

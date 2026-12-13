@@ -26,10 +26,13 @@ const PEN_INK_LOW_FRACTION: float = 0.2
 # --- Coffee ---
 ## Coffee lost per second of play: a full cup lasts 1 / this seconds (2 minutes).
 const COFFEE_DRAIN_PER_SECOND: float = 2.0 / 240.0
-## At or below this level the teacher gets tired: blurry view, slower marking.
+## At or below this level the teacher gets tired: blurry view, sinking eyelids, a shaky pen.
 const COFFEE_LOW_LEVEL: float = 0.3
-## Wait after each mark or grade when the mug is completely empty (scales with tiredness).
-const COFFEE_SLOW_WRITE_DELAY_MAX: float = 0.6
+## How far (pixels) the line wobbles off the pen's path when the mug is completely empty
+## (scales with tiredness). Input never waits: tiredness shows, it doesn't stop you.
+const PEN_SHAKE_MAX_PIXELS: float = 1.6
+## How many pixels of line one wobble takes (a slow, hand-like waver, not jitter).
+const PEN_SHAKE_WAVELENGTH: float = 30.0
 ## How strong the blur gets on an empty mug, in screen pixels.
 const COFFEE_BLUR_MAX_PIXELS: float = 6.0
 
@@ -106,8 +109,8 @@ const PEN_UPGRADE_PRICES: Array[int] = [20, 180, 500]
 ## Pen ink by pen level (more ink, faster writing, spare pens in reach).
 const PEN_INK_CAPACITIES: Array[int] = [PEN_INK_CAPACITY, PEN_INK_CAPACITY * 2,
 	PEN_INK_CAPACITY * 2, PEN_INK_CAPACITY * 2]
-## The tired wait after each mark, scaled by pen level.
-const PEN_WRITE_DELAY_MULTIPLIERS: Array[float] = [1.0, 1.0, 0.4, 0.4]
+## The tired wobble, scaled by pen level (a smooth nib steadies the line).
+const PEN_SHAKE_MULTIPLIERS: Array[float] = [1.0, 1.0, 0.3, 0.3]
 ## From this pen level on, an empty pen is swapped for a spare automatically.
 const PEN_AUTO_SPARE_LEVEL: int = 3
 const STAMP_UPGRADE_PRICES: Array[int] = [20, 200, 700]

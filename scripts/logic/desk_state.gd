@@ -60,8 +60,6 @@ var cups_drunk: int = 0
 var mug_cups: int = Config.MUG_CUPS[0]
 ## True while the teacher carries the mug (to the coffee machine and back).
 var _mug_in_hand: bool = false
-## Seconds until the teacher can write the next mark or grade (longer when tired).
-var write_cooldown: float = 0.0
 ## Ink already taken from the pen but not drawn yet (ink is taken in whole units).
 var _ink_credit: float = 0.0
 ## Marks and grades written right, out of all written on filed papers (for the accuracy stat).
@@ -258,7 +256,6 @@ func tick(seconds: float, paused: bool) -> void:
 		return
 	play_seconds += seconds
 	coffee.drain(seconds * upgrades.coffee_drain_multiplier())
-	write_cooldown = maxf(write_cooldown - seconds, 0.0)
 	if lesson.ringing:
 		return  # Break time: the class has gone out.
 	class_watch.tick(seconds, teacher_present)
@@ -271,9 +268,9 @@ func tick(seconds: float, paused: bool) -> void:
 		class_watch.calm_down()
 
 
-## True while the teacher is still finishing the last mark (tired teachers are slow).
-func is_writing() -> bool:
-	return write_cooldown > 0.0
+## How far (pixels) the pen's line wobbles: a tired hand shakes (less with a smooth nib).
+func pen_shake() -> float:
+	return coffee.pen_shake() * upgrades.pen_shake_multiplier()
 
 
 ## The key read while marking a quiz: its own key if that is in hand or on the desk, else
@@ -324,24 +321,22 @@ func has_matching_key() -> bool:
 
 ## Marks question `index` of the paper in hand, using ink. Returns false (no change, no ink
 ## used) if the hand is empty, the pen is too dry, or the mark isn't accepted
-## (see StudentTest.set_mark). Also refused while the last mark is still being written.
+## (see StudentTest.set_mark).
 func mark(index: int, new_mark: Question.Mark) -> bool:
 	return _write_mark(index, new_mark, upgrades.ink_per_mark())
 
 
 ## A mark the teacher drew by hand: its ink was already used while drawing (draw_ink).
-## (The paper panel holds it back while a tired hand is still writing.)
 func mark_drawn(index: int, new_mark: Question.Mark) -> bool:
-	return _write_mark(index, new_mark, 0, false)
+	return _write_mark(index, new_mark, 0)
 
 
-func _write_mark(index: int, new_mark: Question.Mark, cost: int, wait_for_hand: bool = true) -> bool:
-	if not is_holding() or (wait_for_hand and is_writing()) or not _can_pay(cost):
+func _write_mark(index: int, new_mark: Question.Mark, cost: int) -> bool:
+	if not is_holding() or not _can_pay(cost):
 		return false
 	if not held_paper.set_mark(index, new_mark):
 		return false
 	_pay(cost)
-	_start_write_wait()
 	# The auto-stamp keeps the grade in step with the marks once every answer is marked.
 	if upgrades.has_auto_grade() and held_paper.is_fully_marked():
 		held_paper.set_grade(held_paper.grade_from_marks())
@@ -364,33 +359,32 @@ func stamp_mark(index: int) -> bool:
 	if not can_stamp(index):
 		return false
 	var now: Question.Mark = held_paper.questions[index].mark
-	return _write_mark(index, Question.Mark.CROSS if now == Question.Mark.CHECK else Question.Mark.CHECK, 0, false)
+	return _write_mark(index, Question.Mark.CROSS if now == Question.Mark.CHECK else Question.Mark.CHECK, 0)
 
 
 ## Stamps the grade the marks add up to.
 func stamp_grade() -> bool:
-	return can_stamp(InkStroke.GRADE_REGION) and _write_grade(held_paper.grade_from_marks(), 0, false)
+	return can_stamp(InkStroke.GRADE_REGION) and _write_grade(held_paper.grade_from_marks(), 0)
 
 
 ## Writes the final grade on the paper in hand, using ink. Returns false (no change, no ink
 ## used) if the hand is empty, the pen is too dry, or the grade isn't accepted
-## (see StudentTest.set_grade). Also refused while the last mark is still being written.
+## (see StudentTest.set_grade).
 func write_grade(grade: int) -> bool:
 	return _write_grade(grade, upgrades.ink_per_grade())
 
 
 ## A grade the teacher drew by hand (its ink was used while drawing).
 func write_grade_drawn(grade: int) -> bool:
-	return _write_grade(grade, 0, false)
+	return _write_grade(grade, 0)
 
 
-func _write_grade(grade: int, cost: int, wait_for_hand: bool = true) -> bool:
-	if not is_holding() or (wait_for_hand and is_writing()) or not _can_pay(cost):
+func _write_grade(grade: int, cost: int) -> bool:
+	if not is_holding() or not _can_pay(cost):
 		return false
 	if not held_paper.set_grade(grade):
 		return false
 	_pay(cost)
-	_start_write_wait()
 	return true
 
 
@@ -416,8 +410,8 @@ func draw_ink(length: float, for_grade: bool) -> float:
 	return drawn
 
 
-## Whether a stroke can start now: a paper in hand and ink. (A tired hand can draw; its marks
-## just count a little later, see PaperPanel.)
+## Whether a stroke can start now: a paper in hand and ink. (A tired hand can always draw;
+## its line just wobbles, see pen_shake.)
 func can_draw(for_grade: bool) -> bool:
 	if not is_holding():
 		return false
@@ -511,10 +505,6 @@ func _score_held_paper() -> void:
 	decisions_total += marks + 1
 	decisions_right += marks - last_result.wrong_marks + (1 if last_result.grade_right else 0)
 	held_paper = null
-
-
-func _start_write_wait() -> void:
-	write_cooldown = coffee.write_delay() * upgrades.write_delay_multiplier()
 
 
 ## Clicks on `target`. Returns the action that actually happened (NONE if nothing did).

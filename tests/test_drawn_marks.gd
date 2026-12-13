@@ -115,8 +115,8 @@ func test_when_drawing_is_allowed() -> void:
 	assert_eq(desk.draw_ink(10.0, false), 0.0)
 	desk.interact(DeskState.Target.UNGRADED_PILE)
 	assert_true(desk.can_draw(false))
-	desk.write_cooldown = 1.0
-	assert_true(desk.can_draw(false), "a tired hand can still draw (its marks count later)")
+	desk.coffee.level = 0.0
+	assert_true(desk.can_draw(false), "a tired hand can always draw")
 
 
 func test_stamps_make_drawing_free() -> void:
@@ -151,7 +151,6 @@ func test_draw_a_whole_paper() -> void:
 	for i in paper.questions.size():
 		var mark: Shape = Shape.CHECK if paper.questions[i].is_student_correct() else Shape.CROSS
 		TestHelpers.draw_shape(panel, mark, panel.mark_box_rect(i), i)
-		desk.write_cooldown = 0.0  # Not tired for this test.
 	TestHelpers.draw_shape(panel, StrokeRecognizer.GRADE_SHAPES[paper.right_grade()], panel.grade_box_rect())
 	assert_eq(paper.wrong_mark_count(), 0)
 	assert_true(paper.is_fully_marked())
@@ -202,7 +201,6 @@ func test_a_new_mark_replaces_the_old_one() -> void:
 	var panel := _marking(main)
 	await wait_process_frames(2)
 	TestHelpers.draw_shape(panel, Shape.CHECK, panel.mark_box_rect(1))
-	desk.write_cooldown = 0.0
 	TestHelpers.draw_shape(panel, Shape.CROSS, panel.mark_box_rect(1))
 	assert_eq(desk.held_paper.questions[1].mark, Question.Mark.CROSS)
 	assert_eq(desk.held_paper.strokes.size(), 2, "only the cross's two strokes are left")
@@ -251,30 +249,25 @@ func test_lowering_the_paper_reads_what_was_drawn_and_keeps_it() -> void:
 	assert_eq(canvas.strokes.size(), 1)
 
 
-func test_a_tired_hand_marks_later() -> void:
+func test_a_tired_hand_marks_right_away() -> void:
 	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
 	var desk: DeskState = main.desk_state()
 	var panel := _marking(main)
 	await wait_process_frames(2)
-	desk.write_cooldown = 5.0
+	desk.coffee.level = 0.0
 	TestHelpers.draw_shape(panel, Shape.CHECK, panel.mark_box_rect(0))
-	assert_eq(desk.held_paper.strokes.size(), 1, "the ink goes down")
-	assert_eq(desk.held_paper.questions[0].mark, Question.Mark.NONE, "but the mark waits for the hand")
-	assert_true(panel.is_waiting_to_read())
-	assert_true(panel.is_tired_note_shown())
-	assert_false(panel.is_out_of_ink_shown())
-	desk.write_cooldown = 0.0
-	panel.call("_process", 0.0)
-	assert_eq(desk.held_paper.questions[0].mark, Question.Mark.CHECK)
-	assert_false(panel.is_tired_note_shown())
+	assert_eq(desk.held_paper.questions[0].mark, Question.Mark.CHECK, "read at once, shaky or not")
+	TestHelpers.draw_shape(panel, Shape.CROSS, panel.mark_box_rect(1))
+	assert_eq(desk.held_paper.questions[1].mark, Question.Mark.CROSS, "and the next one too")
+	assert_false(panel.is_waiting_to_read())
 
 
-func test_lowering_while_tired_keeps_the_waiting_marks() -> void:
+func test_lowering_while_tired_keeps_the_marks() -> void:
 	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
 	var desk: DeskState = main.desk_state()
 	var panel := _marking(main)
 	await wait_process_frames(2)
-	desk.write_cooldown = 5.0
+	desk.coffee.level = 0.0
 	TestHelpers.draw_shape(panel, Shape.CHECK, panel.mark_box_rect(0))
 	TestHelpers.draw_shape(panel, Shape.CROSS, panel.mark_box_rect(1))
 	main.stop_marking()

@@ -13,6 +13,8 @@ var points := PackedVector2Array()
 var region: int = NO_REGION
 ## True when what was drawn couldn't be read: it stays on the paper as a smudge.
 var smudge: bool = false
+var _smoothed := PackedVector2Array()
+var _smoothed_count: int = -1
 
 
 func _init(start: Vector2 = Vector2.ZERO, at_region: int = NO_REGION) -> void:
@@ -25,3 +27,12 @@ func length() -> float:
 	for i in range(1, points.size()):
 		total += points[i - 1].distance_to(points[i])
 	return total
+
+
+## The line as drawn on the paper: `points` with its corners rounded off (see
+## PenMotion.smoothed). Kept until the stroke grows, so finished strokes cost nothing to redraw.
+func smoothed_line(passes: int) -> PackedVector2Array:
+	if _smoothed_count != points.size():
+		_smoothed = PenMotion.smoothed(points, passes)
+		_smoothed_count = points.size()
+	return _smoothed

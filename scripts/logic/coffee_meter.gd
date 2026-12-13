@@ -1,6 +1,6 @@
 class_name CoffeeMeter
 extends RefCounted
-## How awake the teacher is. Drains over time; when low, the view blurs and marking slows down.
+## How awake the teacher is. Drains over time; when low, the view blurs, the eyelids sink and the pen line shakes.
 
 ## 0.0 (empty) to 1.0 (full).
 var level: float = 1.0
@@ -26,13 +26,13 @@ func is_low() -> bool:
 
 
 ## How tired the teacher is: 0.0 while the coffee is above the low mark, rising to 1.0
-## when the mug is empty. Drives the blur and the slower marking.
+## when the mug is empty. Drives the blur, the eyelids and the shaky pen.
 func tiredness() -> float:
 	if Config.COFFEE_LOW_LEVEL <= 0.0:
 		return 0.0
 	return clampf((Config.COFFEE_LOW_LEVEL - level) / Config.COFFEE_LOW_LEVEL, 0.0, 1.0)
 
 
-## Seconds the teacher has to wait after writing a mark or grade before the next one.
-func write_delay() -> float:
-	return Config.COFFEE_SLOW_WRITE_DELAY_MAX * tiredness()
+## How far (pixels) a tired hand's line wanders from where the pen is guided.
+func pen_shake() -> float:
+	return Config.PEN_SHAKE_MAX_PIXELS * tiredness()

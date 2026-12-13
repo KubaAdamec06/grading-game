@@ -70,7 +70,6 @@ const KEY_ROW_FORMAT: String = "Key: %s"
 # --- Ink ---
 const INK_LABEL: String = "Ink"
 const OUT_OF_INK_NOTE: String = "Out of ink! Lower the test (right-click) and get a fresh pen from the stand in the corner."
-const TIRED_PEN_NOTE: String = "Your tired hand is slow... (coffee helps)"
 
 # --- Coffee ---
 const COFFEE_LABEL: String = "Coffee"
@@ -120,7 +119,7 @@ const COFFEE_UPGRADE_DESCRIPTIONS: PackedStringArray = [
 const PEN_UPGRADE_NAMES: PackedStringArray = ["Fat cartridge", "Smooth nib", "Pen holder"]
 const PEN_UPGRADE_DESCRIPTIONS: PackedStringArray = [
 	"Pens hold twice the ink",
-	"Write much faster when tired",
+	"A steady line even when you're tired",
 	"An empty pen is swapped for a spare by itself",
 ]
 const STAMP_UPGRADE_NAMES: PackedStringArray = [

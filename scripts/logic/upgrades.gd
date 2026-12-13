@@ -125,8 +125,8 @@ func pen_capacity() -> int:
 	return Config.PEN_INK_CAPACITIES[level(Category.PENS)]
 
 
-func write_delay_multiplier() -> float:
-	return Config.PEN_WRITE_DELAY_MULTIPLIERS[level(Category.PENS)]
+func pen_shake_multiplier() -> float:
+	return Config.PEN_SHAKE_MULTIPLIERS[level(Category.PENS)]
 
 
 func has_auto_spare_pen() -> bool:

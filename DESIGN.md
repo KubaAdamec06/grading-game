@@ -56,7 +56,7 @@ Each test has about 5 questions with the student's handwritten answers.
 
 Two small needs pull the player away from grading now and then.
 
-- **Coffee:** a meter drains over time. When low, grading gets slower, the view blurs and the teacher starts nodding off. Coffee is drunk at the desk from the mug; an empty mug is carried to the coffee machine in the cabinet to be filled (leaving the class unwatched), or filled between lessons. Tests are graded only sitting at the desk.
+- **Coffee:** a meter drains over time. When low, the pen line gets shaky, the view blurs and the teacher starts nodding off (marking never stops responding). Coffee is drunk at the desk from the mug; an empty mug is carried to the coffee machine in the cabinet to be filled (leaving the class unwatched), or filled between lessons. Tests are graded only sitting at the desk.
 - **Pen ink:** drawing uses ink by the length of line drawn; a stroke stops where the pen runs dry. Fresh pens are on a stand in the corner of the classroom, so the teacher has to get up for one. When the pen runs dry, the player refills it or grabs a new one.
 
 ## Points and upgrades
@@ -68,7 +68,7 @@ Accurate grading earns points: a perfect test pays in full, each wrong mark cost
 | Coffee | Slower drain, bigger mug (2 cups), thermos (4 cups), coffee machine on the desk (no more getting up) |
 | Stamps | Check and cross stamps (one click in an answer's box stamps a check, another click flips it to a cross; no ink), grade stamp (one click in the grade box stamps the grade the marks add up to), auto-stamp (the grade stamps itself). Drawing by hand always still works |
 | Keys | Labelled dividers (the right key lights up in the drawer), key ring (keys left anywhere snap back to the drawer, never lost), see-through key (shows which answers don't match). ("Mostly A" answers: maybe later) |
-| Pens | More ink, faster writing, pen holder with spares within reach |
+| Pens | More ink, a smooth nib (a steady line even when tired), pen holder with spares within reach |
 | Quick Maffs | Hint flashes on wrong answers, faint highlight on wrong answers, instant result at a glance |
 | Bonuses | Gold stars (a few extra points per perfect test), streak chart (perfect tests in a row multiply points, up to double; the streak shows in the HUD), stopwatch (extra points for a perfect test filed quickly) |
 

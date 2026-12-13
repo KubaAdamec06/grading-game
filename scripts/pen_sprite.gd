@@ -42,9 +42,9 @@ func _init() -> void:
 
 
 ## Moves the pen on (see PenMotion.follow); redraws only if it moved.
-func move(target: Vector2, writing: bool, seconds: float) -> void:
+func move(target: Vector2, writing: bool, seconds: float, resting: bool = false) -> void:
 	var was: Vector3 = Vector3(motion.tip.x, motion.tip.y, motion.lift)
-	motion.follow(target, writing, seconds)
+	motion.follow(target, writing, seconds, resting)
 	if not was.is_equal_approx(Vector3(motion.tip.x, motion.tip.y, motion.lift)):
 		queue_redraw()
 

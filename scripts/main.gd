@@ -148,8 +148,6 @@ var _ink_fill := StyleBoxFlat.new()
 var _coffee_fill := StyleBoxFlat.new()
 ## Seconds the last result ("+10 points  ·  Perfect!") stays on screen.
 var _result_time_left: float = 0.0
-## Whether the marking buttons were waiting on a slow (tired) mark last frame.
-var _was_writing: bool = false
 ## Which screen the game is on; the game starts at the title screen.
 var _screen: MenuFlow.Screen = MenuFlow.Screen.TITLE
 ## What each button of the open menu does, in button order.
@@ -179,7 +177,7 @@ func _ready() -> void:
 	_paper_panel.can_stamp = func(region: int) -> bool: return _marking and _desk.can_stamp(region)
 	_paper_panel.draw_ink = _draw_ink
 	_paper_panel.can_draw = func(for_grade: bool) -> bool: return _marking and _desk.can_draw(for_grade)
-	_paper_panel.is_busy = func() -> bool: return _desk.is_writing()
+	_paper_panel.shake = func() -> float: return _desk.pen_shake()
 	_paper_panel.pocket_pressed.connect(_on_pocket_pressed)
 	_result_label.visible = false
 	_ink_label.text = Strings.INK_LABEL
@@ -216,8 +214,6 @@ func _process(delta: float) -> void:
 		_result_time_left -= delta
 		if _result_time_left <= 0.0:
 			_result_label.visible = false
-	if _marking and _desk.is_writing() != _was_writing:
-		_update_panel_buttons()
 	_update_coffee()
 	# The target and the mouse capture (alt-tab, browser) can change any frame.
 	_update_hud()
@@ -871,8 +867,7 @@ func _update_points_text() -> void:
 
 
 func _update_panel_buttons() -> void:
-	_was_writing = _desk.is_writing()
-	_paper_panel.set_ink(_desk.has_ink_to_mark(), _desk.has_ink_to_grade(), _was_writing)
+	_paper_panel.set_ink(_desk.has_ink_to_mark(), _desk.has_ink_to_grade())
 
 
 ## The ink bar and the ink window in the pen on the paper.

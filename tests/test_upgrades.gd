@@ -32,7 +32,7 @@ func test_every_tier_has_a_price_a_name_and_effects() -> void:
 	assert_eq(Config.COFFEE_DRAIN_MULTIPLIERS.size(), Config.COFFEE_UPGRADE_PRICES.size() + 1)
 	assert_eq(Config.MUG_CUPS.size(), Config.COFFEE_UPGRADE_PRICES.size() + 1)
 	assert_eq(Config.PEN_INK_CAPACITIES.size(), Config.PEN_UPGRADE_PRICES.size() + 1)
-	assert_eq(Config.PEN_WRITE_DELAY_MULTIPLIERS.size(), Config.PEN_UPGRADE_PRICES.size() + 1)
+	assert_eq(Config.PEN_SHAKE_MULTIPLIERS.size(), Config.PEN_UPGRADE_PRICES.size() + 1)
 
 
 func test_new_upgrades_start_empty() -> void:
@@ -138,14 +138,13 @@ func test_more_ink_upgrade_gives_a_bigger_full_pen() -> void:
 	assert_eq(desk.pen.capacity, Config.PEN_INK_CAPACITIES[1], "fresh pens are big too")
 
 
-func test_smooth_nib_shortens_the_tired_wait() -> void:
+func test_smooth_nib_steadies_a_tired_line() -> void:
 	var desk := _rich_desk()
-	_buy_up_to(desk, PENS, 2)
 	desk.coffee.level = 0.0
-	desk.interact(DeskState.Target.UNGRADED_PILE)
-	desk.mark(0, Question.Mark.CHECK)
-	assert_almost_eq(desk.write_cooldown,
-		Config.COFFEE_SLOW_WRITE_DELAY_MAX * Config.PEN_WRITE_DELAY_MULTIPLIERS[2], 0.0001)
+	var shaky: float = desk.pen_shake()
+	_buy_up_to(desk, PENS, 2)
+	assert_almost_eq(desk.pen_shake(), shaky * Config.PEN_SHAKE_MULTIPLIERS[2], 0.0001)
+	assert_lt(desk.pen_shake(), shaky)
 
 
 func test_pen_holder_swaps_an_empty_pen_by_itself() -> void:

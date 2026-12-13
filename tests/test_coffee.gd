@@ -11,7 +11,7 @@ func test_starts_full() -> void:
 	assert_true(coffee.is_full())
 	assert_false(coffee.is_low())
 	assert_eq(coffee.tiredness(), 0.0)
-	assert_eq(coffee.write_delay(), 0.0)
+	assert_eq(coffee.pen_shake(), 0.0)
 
 
 func test_drains_with_time() -> void:
@@ -58,7 +58,7 @@ func test_tiredness_starts_at_the_low_mark() -> void:
 	assert_almost_eq(coffee.tiredness(), 0.5, 0.0001)
 	coffee.level = 0.0
 	assert_eq(coffee.tiredness(), 1.0)
-	assert_almost_eq(coffee.write_delay(), Config.COFFEE_SLOW_WRITE_DELAY_MAX, 0.0001)
+	assert_almost_eq(coffee.pen_shake(), Config.PEN_SHAKE_MAX_PIXELS, 0.0001)
 
 
 # --- Desk ---
@@ -79,39 +79,14 @@ func test_tick_drains_coffee_unless_paused() -> void:
 	assert_almost_eq(desk.coffee.level, 1.0 - 10.0 * Config.COFFEE_DRAIN_PER_SECOND, 0.0001)
 
 
-func test_awake_teacher_marks_without_waiting() -> void:
-	var desk := _desk_holding()
-	assert_true(desk.mark(0, Question.Mark.CHECK))
-	assert_false(desk.is_writing())
-	assert_true(desk.mark(1, Question.Mark.CHECK))
-
-
-func test_tired_teacher_waits_between_marks() -> void:
+func test_a_tired_teacher_never_waits_to_mark() -> void:
 	var desk := _desk_holding()
 	desk.coffee.level = 0.0
 	assert_true(desk.mark(0, Question.Mark.CHECK))
-	assert_true(desk.is_writing())
-	assert_false(desk.mark(1, Question.Mark.CHECK), "still writing the last mark")
-	assert_false(desk.write_grade(2))
-	assert_eq(desk.held_paper.questions[1].mark, Question.Mark.NONE)
-	desk.tick(Config.COFFEE_SLOW_WRITE_DELAY_MAX + 0.01, false)
-	assert_false(desk.is_writing())
-	assert_true(desk.mark(1, Question.Mark.CHECK))
-
-
-func test_waiting_does_not_run_down_while_paused() -> void:
-	var desk := _desk_holding()
-	desk.coffee.level = 0.0
-	desk.mark(0, Question.Mark.CHECK)
-	desk.tick(10.0, true)
-	assert_true(desk.is_writing())
-
-
-func test_refused_mark_starts_no_wait() -> void:
-	var desk := _desk_holding()
-	desk.coffee.level = 0.0
-	assert_false(desk.mark(-1, Question.Mark.CHECK))
-	assert_false(desk.is_writing())
+	assert_true(desk.mark(1, Question.Mark.CHECK), "no pause after a mark")
+	assert_true(desk.write_grade(2))
+	assert_true(desk.mark(2, Question.Mark.CHECK), "or after the grade")
+	assert_gt(desk.pen_shake(), 0.0, "tiredness shows in the line instead")
 
 
 func test_drink_from_the_mug_then_fill_it_at_the_machine() -> void:
@@ -208,14 +183,6 @@ func test_coffee_and_walking_hints() -> void:
 		false, false, "Room 2"), Strings.HINT_BREAK_FORMAT % "Room 2", "the break comes first")
 	assert_eq(TextFormat.hint_for(DeskState.Action.REFILL_COFFEE, true, false, false, false, true, true),
 		Strings.HINT_REFILL_COFFEE, "looking at something beats the walking hint")
-
-
-func test_tired_teacher_waits_after_writing_a_grade() -> void:
-	var desk := _desk_holding()
-	desk.coffee.level = 0.0
-	assert_true(desk.write_grade(1))
-	assert_true(desk.is_writing())
-	assert_false(desk.mark(0, Question.Mark.CHECK))
 
 
 func test_the_coffee_hint_says_where_to_get_coffee() -> void:
