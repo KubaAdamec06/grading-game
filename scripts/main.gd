@@ -21,9 +21,18 @@ const KEY_LIFT: float = 0.003
 const DESK_KEY_HEIGHT: float = 0.15
 ## Key sheets in the open drawer: side by side, smaller (to fit), each a little higher.
 const DRAWER_KEY_SCALE: float = 0.66
+## At most DRAWER_KEY_SPACING apart, closer (overlapping like dividers) so every sheet fits in
+## the drawer's inside width (a sheet in the drawer is about DRAWER_KEY_WIDTH wide).
 const DRAWER_KEY_SPACING: float = 0.16
+const DRAWER_INNER_WIDTH: float = 0.46
+const DRAWER_KEY_WIDTH: float = 0.14
+## The drawer's inside depth, and how deep a sheet in it is (front to back).
+const DRAWER_INNER_DEPTH: float = 0.52
+const DRAWER_KEY_DEPTH: float = 0.196
+## Every other sheet sits this much further forward, so the divider tabs alternate in two rows.
+const DRAWER_KEY_STAGGER_Z: float = 0.045
 const DRAWER_KEY_STEP_UP: float = 0.002
-const DRAWER_KEY_Z: float = 0.12
+const DRAWER_KEY_Z: float = 0.115
 ## The key sheet in hand (in view, bottom left, tilted toward the eye).
 const HELD_KEY_AT := Vector3(-0.24, -0.2, -0.42)
 const HELD_KEY_TILT: float = 1.1
@@ -514,8 +523,10 @@ func _update_keys() -> void:
 				_move_key(sheet, _drawer_keys)
 				sheet.scale = Vector3.ONE * DRAWER_KEY_SCALE
 				if dividers:
-					sheet.position = Vector3((subject - (_key_sheets.size() - 1) / 2.0) * DRAWER_KEY_SPACING,
-						subject * DRAWER_KEY_STEP_UP, DRAWER_KEY_Z)
+					var spacing: float = minf(DRAWER_KEY_SPACING,
+						(DRAWER_INNER_WIDTH - DRAWER_KEY_WIDTH) / maxf(_key_sheets.size() - 1, 1))
+					sheet.position = Vector3((subject - (_key_sheets.size() - 1) / 2.0) * spacing,
+						subject * DRAWER_KEY_STEP_UP, DRAWER_KEY_Z + DRAWER_KEY_STAGGER_Z * (subject % 2))
 				else:
 					_lay_in_stack(sheet, _desk.keys.drawer, Vector3(0.0, 0.0, DRAWER_KEY_Z))
 				sheet.set_clickable(_desk.drawer_open and _desk.keys.can_take(subject, dividers))

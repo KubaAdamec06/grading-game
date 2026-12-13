@@ -45,6 +45,15 @@ const MARK_FONT_SIZE: int = 30
 const STAMP_FONT_SIZE: int = 40
 const STAMP_GRADE_COLOR := Color(0.15, 0.2, 0.55)
 const ANSWER_MIN_WIDTH: float = 90.0
+## On a matching test, the space between the two columns where the student's lines run.
+const MATCH_GAP: float = 110.0
+## Space between a printed prompt and the student's answer.
+const ANSWER_GAP: float = 18.0
+## A spelling test prints no prompt (the words were read out): the number, then the word.
+const SPELLING_PROMPT_WIDTH: float = 40.0
+const SPELLING_ANSWER_MIN_WIDTH: float = 200.0
+## The student's pencil lines on a matching test.
+const MATCH_LINE_COLOR := Color(0.3, 0.3, 0.38)
 ## The grade's caption under its circle.
 const GRADE_CAPTION_FONT_SIZE: int = 16
 const MARK_MIN_WIDTH: float = 36.0
@@ -138,6 +147,9 @@ var _key_header: Control
 var _ruled: RuledPaper
 ## The handwritten answers, by question.
 var _answer_labels: Array[Label] = []
+## The left-hand words of a matching test (row by row), for its lines.
+var _prompt_labels: Array[Label] = []
+var _match_lines: MatchLines
 var _ink_note: Label
 var _bribe_card: PanelContainer
 var _bribe_label: Label
@@ -200,6 +212,10 @@ func _ready() -> void:
 	_rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_rows.add_theme_constant_override("separation", ROW_SPACING)
 	paper.add_child(_rows)
+	_match_lines = MatchLines.new()
+	_match_lines.color = MATCH_LINE_COLOR
+	paper.add_child(_match_lines)
+	paper.sort_children.connect(_match_lines.queue_redraw)  # (The lines follow the words.)
 	_canvas = InkCanvas.new()
 	# PASS: right-clicks still reach main (to lower the paper); left drags are taken here.
 	_canvas.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -254,6 +270,7 @@ func show_paper(paper: StudentTest, key_text: String = "",
 	_mark_stamps.clear()
 	_question_rows.clear()
 	_answer_labels.clear()
+	_prompt_labels.clear()
 	# Normally main has finished the last paper's drawing; anything left is just ink.
 	for stroke in _pending:
 		stroke.smudge = true
@@ -275,6 +292,8 @@ func show_paper(paper: StudentTest, key_text: String = "",
 		_question_rows.append(row)
 	if not flashing.is_empty():
 		_flash(flashing)
+	_match_lines.lines = _matching_lines(paper)
+	_match_lines.queue_redraw()
 	var ruled: Array[Control] = [header]
 	ruled.append_array(_question_rows)
 	_ruled.ruled_rows = ruled
@@ -556,10 +575,19 @@ func _make_row(question: Question, index: int, hint: Upgrades.Hint,
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var prompt := _make_label(TextFormat.prompt_line(question, index), TEXT_FONT_SIZE)
-	prompt.custom_minimum_size.x = PROMPT_MIN_WIDTH
+	var spelling: bool = _paper.kind == StudentTest.Kind.SPELLING
+	prompt.custom_minimum_size.x = SPELLING_PROMPT_WIDTH if spelling else PROMPT_MIN_WIDTH
 	row.add_child(prompt)
-	var answer := _handwritten(question.student_answer)
-	answer.custom_minimum_size.x = ANSWER_MIN_WIDTH
+	_prompt_labels.append(prompt)
+	var answer: Label
+	if _paper.kind == StudentTest.Kind.MATCHING and index < _paper.match_order.size():
+		# The right column is printed (shuffled); the student's lines join the columns.
+		row.add_child(_make_gap(MATCH_GAP))
+		answer = _make_label(_paper.questions[_paper.match_order[index]].correct_answer, TEXT_FONT_SIZE)
+	else:
+		row.add_child(_make_gap(ANSWER_GAP))
+		answer = _handwritten(question.student_answer)
+	answer.custom_minimum_size.x = SPELLING_ANSWER_MIN_WIDTH if spelling else ANSWER_MIN_WIDTH
 	row.add_child(answer)
 	_answer_labels.append(answer)
 	var hinted: bool = TextFormat.shows_hint(question, hint)
@@ -583,7 +611,31 @@ func _make_row(question: Question, index: int, hint: Upgrades.Hint,
 	mark_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	row.add_child(mark_label)
 	_mark_labels.append(mark_label)
+	if _paper.kind == StudentTest.Kind.MATCHING:
+		# The mark goes with the left word (its line), not with the shuffled right word.
+		row.move_child(spot, 0)
+		row.move_child(mark_label, 1)
 	return row
+
+
+## Empty space of `width` in a row.
+func _make_gap(width: float) -> Control:
+	var gap := Control.new()
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gap.custom_minimum_size.x = width
+	return gap
+
+
+## A matching test's lines: each left word to the printed right word its student answer is.
+func _matching_lines(paper: StudentTest) -> Array:
+	var found: Array = []
+	if paper.kind != StudentTest.Kind.MATCHING:
+		return found
+	for i in mini(paper.questions.size(), _prompt_labels.size()):
+		for row in mini(paper.match_order.size(), _answer_labels.size()):
+			if paper.questions[paper.match_order[row]].correct_answer == paper.questions[i].student_answer:
+				found.append([_prompt_labels[i], _answer_labels[row]])
+	return found
 
 
 ## A sheet of paper with a soft shadow under it.

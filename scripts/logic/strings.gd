@@ -297,8 +297,12 @@ const PAPER_MARK_SEPARATOR: String = "      "
 
 # --- Test papers ---
 const TITLE_MATH: String = "Math test"
-## Quiz subjects. Each subject is one quiz version with its own answer key in the drawer.
-const QUIZ_SUBJECTS: Array[String] = ["Geography quiz", "History quiz", "Biology quiz"]
+## Subjects checked with an answer key from the drawer, one key each: the multiple-choice quizzes
+## first (CHOICE_QUIZ_COUNT of them), then the true/false quizzes.
+const QUIZ_SUBJECTS: Array[String] = [
+	"Geography quiz", "History quiz", "Biology quiz", "Science T/F quiz", "History T/F quiz",
+]
+const CHOICE_QUIZ_COUNT: int = 3
 ## Shown for each multiple-choice question; %d is the question number.
 const QUIZ_QUESTION_FORMAT: String = "Question %d"
 ## Math prompts. %d placeholders are the numbers.
@@ -310,4 +314,72 @@ const MATH_FRACTION_FORMAT: String = "1/%d of %d ="
 const STUDENT_NAMES: Array[String] = [
 	"Anna", "Ben", "Chloe", "Daniel", "Ella", "Felix", "Grace", "Hugo", "Isla", "Jack",
 	"Kate", "Leo", "Mia", "Noah", "Olivia", "Peter", "Quinn", "Ruby", "Sam", "Tom",
+]
+
+# --- More kinds of tests ---
+const TITLE_SPELLING: String = "Spelling test"
+## Vowels a misspelling may swap in.
+const VOWELS: String = "aeiou"
+const TITLE_CAPITALS: String = "Capital cities"
+## A capitals question; %s is the country.
+const CAPITALS_PROMPT_FORMAT: String = "Capital of %s:"
+## A matching test's title; %s is what is matched.
+const MATCHING_TITLE_FORMAT: String = "Match: %s"
+## A true/false answer as the student writes it (the key uses the same letters).
+const TRUE_LETTER: String = "T"
+const FALSE_LETTER: String = "F"
+
+## Words for spelling tests, easy to hard (a list unlocks as the year goes on).
+const SPELLING_WORDS: Array = [
+	["apple", "happy", "garden", "rabbit", "yellow", "summer", "school", "little", "window",
+		"friend", "bottle", "letter", "dinner", "pencil", "spoon", "sister", "flower", "orange"],
+	["because", "believe", "different", "favourite", "library", "February", "beautiful",
+		"tomorrow", "surprise", "difficult", "important", "remember", "chocolate", "special",
+		"straight", "thought", "through", "weird"],
+	["necessary", "rhythm", "embarrass", "accommodate", "conscience", "occasionally",
+		"definitely", "separate", "millennium", "questionnaire", "mischievous", "privilege",
+		"recommend", "restaurant", "parallel", "guarantee", "committee", "receive"],
+]
+## Countries for capitals tests, well known to obscure: [country, capital, a big city
+## students mistake for the capital].
+const CAPITALS: Array = [
+	[["France", "Paris", "Marseille"], ["Italy", "Rome", "Milan"], ["Spain", "Madrid", "Barcelona"],
+		["Germany", "Berlin", "Munich"], ["Japan", "Tokyo", "Osaka"],
+		["the United Kingdom", "London", "Manchester"], ["Russia", "Moscow", "St Petersburg"],
+		["Egypt", "Cairo", "Alexandria"], ["China", "Beijing", "Shanghai"],
+		["the United States", "Washington", "New York"]],
+	[["Australia", "Canberra", "Sydney"], ["Canada", "Ottawa", "Toronto"],
+		["Brazil", "Brasilia", "Rio de Janeiro"], ["Turkey", "Ankara", "Istanbul"],
+		["India", "New Delhi", "Mumbai"], ["Switzerland", "Bern", "Zurich"],
+		["Poland", "Warsaw", "Krakow"], ["the Netherlands", "Amsterdam", "Rotterdam"],
+		["Czechia", "Prague", "Brno"], ["Argentina", "Buenos Aires", "Cordoba"]],
+	[["Morocco", "Rabat", "Casablanca"], ["New Zealand", "Wellington", "Auckland"],
+		["Nigeria", "Abuja", "Lagos"], ["Vietnam", "Hanoi", "Ho Chi Minh City"],
+		["Pakistan", "Islamabad", "Karachi"], ["Kazakhstan", "Astana", "Almaty"],
+		["Slovenia", "Ljubljana", "Maribor"], ["Tanzania", "Dodoma", "Dar es Salaam"],
+		["Myanmar", "Naypyidaw", "Yangon"], ["Iceland", "Reykjavik", "Akureyri"],
+		["Estonia", "Tallinn", "Tartu"]],
+]
+## Statements for the true/false quizzes, one list per true/false subject (in QUIZ_SUBJECTS
+## order): [statement, true?].
+const TRUE_FALSE_STATEMENTS: Array = [
+	[["The Sun is a star.", true], ["Spiders have six legs.", false], ["Whales are mammals.", true],
+		["Sound is faster than light.", false], ["Ice floats on water.", true],
+		["Bats are blind.", false], ["The Moon makes its own light.", false],
+		["Adults have 206 bones.", true], ["Penguins can fly.", false],
+		["Plants need sunlight.", true]],
+	[["Columbus sailed in 1492.", true], ["The pyramids are in Egypt.", true],
+		["World War II ended in 1945.", true], ["The Titanic sank in 1912.", true],
+		["Vikings wore horned helmets.", false], ["The Great Wall is in Japan.", false],
+		["Shakespeare wrote Hamlet.", true], ["Rome was built in a day.", false],
+		["Cleopatra ruled Egypt.", true], ["Man first walked on the Moon in 1959.", false]],
+]
+## Matching tests: [what is matched, [left, right] pairs].
+const MATCHING_SETS: Array = [
+	["animal babies", [["cow", "calf"], ["dog", "puppy"], ["cat", "kitten"], ["sheep", "lamb"],
+		["horse", "foal"], ["frog", "tadpole"], ["bear", "cub"], ["kangaroo", "joey"],
+		["goose", "gosling"], ["deer", "fawn"]]],
+	["opposites", [["hot", "cold"], ["early", "late"], ["empty", "full"], ["heavy", "light"],
+		["loud", "quiet"], ["open", "closed"], ["rich", "poor"], ["wet", "dry"], ["fast", "slow"],
+		["up", "down"]]],
 ]

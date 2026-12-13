@@ -80,6 +80,7 @@ Each milestone is small, tested, reviewed and committed on its own (see CLAUDE.m
 34. **Stamps bought one by one** — a stamp per grade letter (same price each), check and cross
     stamps, auto-stamp last once all letters are owned; a stamp rack on the desk fills up.
 35. **More kinds of tests** — spelling, true/false quizzes (with keys), geography capitals and
-    matching (lines between two columns), introduced gradually through the year.
+    matching (lines between two columns), introduced gradually through the year. Done: unlocks at 10/25/40/60% of the
+    pile, then unlocked kinds take turns; harder words and smaller countries later in the year.
 36. **Knowledge upgrades** — per-subject helpers in a "Knowledge" shop section (flash →
     highlight → right answer) for spelling, geography, matching and true/false.

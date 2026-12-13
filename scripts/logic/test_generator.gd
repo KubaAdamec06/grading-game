@@ -34,6 +34,8 @@ var _seed: int
 var _total: int
 ## One answer key per quiz subject; each key holds one letter per question.
 var _keys: Array[PackedStringArray] = []
+## The statements printed on each true/false quiz (empty for multiple choice).
+var _key_prompts: Array[PackedStringArray] = []
 
 
 func _init(game_seed: int, total_tests: int = Config.PILE_SIZE) -> void:
@@ -43,9 +45,17 @@ func _init(game_seed: int, total_tests: int = Config.PILE_SIZE) -> void:
 	rng.seed = mix_seed(game_seed, KEY_SEED_SALT)
 	for subject in Strings.QUIZ_SUBJECTS.size():
 		var key := PackedStringArray()
-		for i in Config.QUESTIONS_PER_TEST:
-			key.append(choice_letter(rng.randi_range(0, Config.QUIZ_CHOICES - 1)))
+		var prompts := PackedStringArray()
+		if is_true_false_key(subject):
+			var statements: Array = Strings.TRUE_FALSE_STATEMENTS[subject - Strings.CHOICE_QUIZ_COUNT]
+			for pick in _pick_distinct(rng, statements.size(), Config.QUESTIONS_PER_TEST):
+				prompts.append(statements[pick][0])
+				key.append(Strings.TRUE_LETTER if statements[pick][1] else Strings.FALSE_LETTER)
+		else:
+			for i in Config.QUESTIONS_PER_TEST:
+				key.append(choice_letter(rng.randi_range(0, Config.QUIZ_CHOICES - 1)))
 		_keys.append(key)
+		_key_prompts.append(prompts)
 
 
 ## Combines the game seed with a paper index into one RNG seed. Stable across engine versions.
@@ -70,10 +80,21 @@ func generate(index: int) -> StudentTest:
 	rng.seed = mix_seed(_seed, index)
 	var student_name: String = Strings.STUDENT_NAMES[rng.randi_range(0, Strings.STUDENT_NAMES.size() - 1)]
 	var test: StudentTest
-	if kind_for_index(index) == StudentTest.Kind.MATH:
-		test = _generate_math(rng, student_name, progress_for_index(index, _total))
-	else:
-		test = _generate_quiz(rng, student_name)
+	var progress: float = progress_for_index(index, _total)
+	match kind_for_index(index, _total):
+		StudentTest.Kind.MATH:
+			test = _generate_math(rng, student_name, progress)
+		StudentTest.Kind.QUIZ:
+			test = _generate_quiz(rng, student_name, rng.randi_range(0, Strings.CHOICE_QUIZ_COUNT - 1))
+		StudentTest.Kind.TRUE_FALSE:
+			test = _generate_quiz(rng, student_name,
+				rng.randi_range(Strings.CHOICE_QUIZ_COUNT, Strings.QUIZ_SUBJECTS.size() - 1))
+		StudentTest.Kind.SPELLING:
+			test = _generate_spelling(rng, student_name, progress)
+		StudentTest.Kind.CAPITALS:
+			test = _generate_capitals(rng, student_name, progress)
+		_:
+			test = _generate_matching(rng, student_name)
 	test.bribe = bribe_for_index(index)
 	return test
 
@@ -137,9 +158,50 @@ static func make_advanced_problem(rng: RandomNumberGenerator, kind: AdvancedKind
 	return MathProblem.new("", 0)
 
 
-## The two kinds alternate through the pile: math, quiz, math, quiz...
-static func kind_for_index(index: int) -> StudentTest.Kind:
-	return StudentTest.Kind.MATH if posmod(index, 2) == 0 else StudentTest.Kind.QUIZ
+## The kinds unlocked by paper `index` of `total_tests` take turns (math and multiple choice
+## from the start, the others joining through the year: Config.KIND_UNLOCK_PROGRESS), each
+## as often as its Config.KIND_WEIGHTS.
+static func kind_for_index(index: int, total_tests: int = Config.PILE_SIZE) -> StudentTest.Kind:
+	var turns: Array[int] = kind_turns(progress_for_index(index, total_tests))
+	return turns[maxi(index, 0) % turns.size()] as StudentTest.Kind  # (Before the start: the start.)
+
+
+## One round of turns among the unlocked kinds: each kind once, then again for those with a
+## bigger weight (so math comes up twice a round).
+static func kind_turns(progress: float) -> Array[int]:
+	var kinds: Array[int] = unlocked_kinds(progress)
+	var turns: Array[int] = []
+	var most: int = 1
+	for kind in kinds:
+		most = maxi(most, Config.KIND_WEIGHTS[kind])
+	for round in most:
+		for kind in kinds:
+			if Config.KIND_WEIGHTS[kind] > round:
+				turns.append(kind)
+	return turns
+
+
+## The kinds of test that show up at this progress through the pile.
+static func unlocked_kinds(progress: float) -> Array[int]:
+	var kinds: Array[int] = []
+	for kind in StudentTest.Kind.values():
+		if kind < Config.KIND_UNLOCK_PROGRESS.size() and progress >= Config.KIND_UNLOCK_PROGRESS[kind]:
+			kinds.append(kind)
+	return kinds
+
+
+## True for the subjects whose key is true/false (the multiple-choice ones come first).
+static func is_true_false_key(key_id: int) -> bool:
+	return key_id >= Strings.CHOICE_QUIZ_COUNT and key_id < Strings.QUIZ_SUBJECTS.size()
+
+
+## The highest tier unlocked at `progress` by a table of unlock points.
+static func tier_for_progress(progress: float, unlocks: Array[float]) -> int:
+	var tier: int = 0
+	for i in unlocks.size():
+		if progress >= unlocks[i]:
+			tier = i
+	return tier
 
 
 ## How far through a pile of `total_tests` paper `index` is, from 0.0 to 1.0.
@@ -178,17 +240,150 @@ func _generate_math(rng: RandomNumberGenerator, student_name: String, progress: 
 	return test
 
 
-func _generate_quiz(rng: RandomNumberGenerator, student_name: String) -> StudentTest:
-	var key_id: int = rng.randi_range(0, _keys.size() - 1)
+## A quiz checked with key `key_id`: multiple choice, or true/false (statements printed).
+func _generate_quiz(rng: RandomNumberGenerator, student_name: String, key_id: int) -> StudentTest:
 	var key: PackedStringArray = _keys[key_id]
-	var test := StudentTest.new(StudentTest.Kind.QUIZ, Strings.QUIZ_SUBJECTS[key_id], student_name, key_id)
+	var true_false: bool = is_true_false_key(key_id)
+	var kind := StudentTest.Kind.TRUE_FALSE if true_false else StudentTest.Kind.QUIZ
+	var test := StudentTest.new(kind, Strings.QUIZ_SUBJECTS[key_id], student_name, key_id)
 	for i in Config.QUESTIONS_PER_TEST:
 		var correct: String = key[i]
 		var student: String = correct
 		if not _student_gets_it_right(rng):
-			student = wrong_choice(rng, correct)
-		test.questions.append(Question.new(Strings.QUIZ_QUESTION_FORMAT % (i + 1), correct, student))
+			if true_false:
+				student = Strings.FALSE_LETTER if correct == Strings.TRUE_LETTER else Strings.TRUE_LETTER
+			else:
+				student = wrong_choice(rng, correct)
+		var prompt: String = _key_prompts[key_id][i] if true_false else Strings.QUIZ_QUESTION_FORMAT % (i + 1)
+		test.questions.append(Question.new(prompt, correct, student))
 	return test
+
+
+## A spelling test: words the teacher dictated (none printed), some spelt wrong.
+func _generate_spelling(rng: RandomNumberGenerator, student_name: String, progress: float) -> StudentTest:
+	var test := StudentTest.new(StudentTest.Kind.SPELLING, Strings.TITLE_SPELLING, student_name)
+	var hardest: int = tier_for_progress(progress, Config.SPELLING_TIER_UNLOCK_PROGRESS)
+	var used: Array[String] = []
+	while test.questions.size() < Config.QUESTIONS_PER_TEST:
+		var words: Array = Strings.SPELLING_WORDS[rng.randi_range(maxi(hardest - TIER_MIX_WIDTH, 0), hardest)]
+		var word: String = words[rng.randi_range(0, words.size() - 1)]
+		if used.has(word):
+			continue
+		used.append(word)
+		var student: String = word if _student_gets_it_right(rng) else misspell(rng, word)
+		test.questions.append(Question.new("", word, student))
+	return test
+
+
+## A capitals test: well-known countries early in the year, smaller ones later.
+func _generate_capitals(rng: RandomNumberGenerator, student_name: String, progress: float) -> StudentTest:
+	var test := StudentTest.new(StudentTest.Kind.CAPITALS, Strings.TITLE_CAPITALS, student_name)
+	var hardest: int = tier_for_progress(progress, Config.CAPITALS_TIER_UNLOCK_PROGRESS)
+	var used: Array[String] = []
+	while test.questions.size() < Config.QUESTIONS_PER_TEST:
+		var tier: int = rng.randi_range(maxi(hardest - TIER_MIX_WIDTH, 0), hardest)
+		var countries: Array = Strings.CAPITALS[tier]
+		var country: Array = countries[rng.randi_range(0, countries.size() - 1)]
+		if used.has(country[0]):
+			continue
+		used.append(country[0])
+		var student: String = country[1]
+		if not _student_gets_it_right(rng):
+			student = wrong_capital(rng, country, countries)
+		test.questions.append(Question.new(Strings.CAPITALS_PROMPT_FORMAT % country[0], country[1], student))
+	return test
+
+
+## A matching test: words on the left, their partners shuffled on the right, and the
+## student's lines between them (the wrong ones pass their partners round).
+func _generate_matching(rng: RandomNumberGenerator, student_name: String) -> StudentTest:
+	var chosen: Array = Strings.MATCHING_SETS[rng.randi_range(0, Strings.MATCHING_SETS.size() - 1)]
+	var test := StudentTest.new(StudentTest.Kind.MATCHING, Strings.MATCHING_TITLE_FORMAT % chosen[0], student_name)
+	var pairs: Array = chosen[1]
+	var picks: Array[int] = _pick_distinct(rng, pairs.size(), Config.QUESTIONS_PER_TEST)
+	var lines: Array[int] = []  # Which pick each left word's line runs to.
+	var wrong: Array[int] = []
+	for i in picks.size():
+		lines.append(i)
+		if not _student_gets_it_right(rng):
+			wrong.append(i)
+	if wrong.size() == 1:  # (One line alone can't be wrong: its partner's line is wrong too.)
+		wrong.append(posmod(wrong[0] + rng.randi_range(1, picks.size() - 1), picks.size()))
+	for k in wrong.size():  # The wrong ones pass their partners round: every one ends up wrong.
+		lines[wrong[k]] = wrong[(k + 1) % wrong.size()]
+	for i in picks.size():
+		test.questions.append(Question.new(pairs[picks[i]][0], pairs[picks[i]][1], pairs[picks[lines[i]]][1]))
+	var order: Array[int] = []
+	for i in picks.size():
+		order.append(i)
+	for i in range(order.size() - 1, 0, -1):  # (A shuffle from this paper's own numbers.)
+		var j: int = rng.randi_range(0, i)
+		var kept: int = order[i]
+		order[i] = order[j]
+		order[j] = kept
+	test.match_order = PackedInt32Array(order)
+	return test
+
+
+## `count` different numbers from 0 to `size` - 1 (all of them if size is smaller).
+static func _pick_distinct(rng: RandomNumberGenerator, size: int, count: int) -> Array[int]:
+	var left: Array[int] = []
+	for i in size:
+		left.append(i)
+	var picks: Array[int] = []
+	while picks.size() < count and not left.is_empty():
+		picks.append(left.pop_at(rng.randi_range(0, left.size() - 1)))
+	return picks
+
+
+## A believable misspelling of `word` (never the word itself): two letters swapped, a
+## doubled letter halved or a single one doubled, a vowel changed, or "ie" and "ei" mixed up.
+static func misspell(rng: RandomNumberGenerator, word: String) -> String:
+	for attempt in Config.MISSPELL_TRIES:
+		var out: String = _misspell_once(rng, word)
+		if out != word and not out.is_empty():
+			return out
+	return word + word.right(1)
+
+
+static func _misspell_once(rng: RandomNumberGenerator, word: String) -> String:
+	var length: int = word.length()
+	match rng.randi_range(0, 3):
+		0:  # Two letters next to each other swapped.
+			var at: int = rng.randi_range(1, length - 2)  # (Not the first letter.)
+			return word.substr(0, at) + word[at + 1] + word[at] + word.substr(at + 2)
+		1:  # A doubled letter halved, or a single one doubled.
+			for i in range(1, length):
+				if word[i] == word[i - 1]:
+					return word.substr(0, i) + word.substr(i + 1)
+			var at: int = rng.randi_range(1, length - 1)
+			return word.substr(0, at) + word[at] + word.substr(at)
+		2:  # A vowel changed.
+			var vowels: Array[int] = []
+			for i in range(1, length):
+				if Strings.VOWELS.contains(word[i]):
+					vowels.append(i)
+			if vowels.is_empty():
+				return word
+			var at: int = vowels[rng.randi_range(0, vowels.size() - 1)]
+			var other: String = Strings.VOWELS[rng.randi_range(0, Strings.VOWELS.length() - 1)]
+			return word.substr(0, at) + other + word.substr(at + 1)
+		_:  # "ie" and "ei" mixed up.
+			if word.contains("ie"):
+				return word.replace("ie", "ei")
+			if word.contains("ei"):
+				return word.replace("ei", "ie")
+	return word
+
+
+## A wrong capital for `country`: the big city students mistake for it, or another capital.
+static func wrong_capital(rng: RandomNumberGenerator, country: Array, countries: Array) -> String:
+	if rng.randf() < Config.CAPITALS_TRAP_CHANCE:
+		return country[2]
+	var pick: Array = countries[rng.randi_range(0, countries.size() - 2)]
+	if pick[0] == country[0]:
+		pick = countries[countries.size() - 1]
+	return pick[1]
 
 
 func _student_gets_it_right(rng: RandomNumberGenerator) -> bool:

@@ -90,7 +90,7 @@ static func key_body(key_id: int, letters: PackedStringArray) -> String:
 ## The sheet behind a quiz while marking (flip to it): the key being read, whichever subject
 ## it is (so a wrong key shows as itself), or a note that none is at hand. Nothing for math.
 static func marking_key_text(paper: StudentTest, key_id: int, letters: PackedStringArray) -> String:
-	if paper.kind != StudentTest.Kind.QUIZ:
+	if paper.key_id == StudentTest.NO_KEY:
 		return ""
 	if key_id < 0 or key_id >= Strings.QUIZ_SUBJECTS.size():
 		return Strings.KEY_NONE_OUT

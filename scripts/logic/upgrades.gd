@@ -251,6 +251,8 @@ func hint_for(kind: StudentTest.Kind, max_quick_maffs_level: int = -1) -> Hint:
 		if max_quick_maffs_level >= 0:
 			maffs = mini(maffs, max_quick_maffs_level)
 		return QUICK_MAFFS_HINTS[maffs]
+	if kind != StudentTest.Kind.QUIZ and kind != StudentTest.Kind.TRUE_FALSE:
+		return Hint.NONE  # (No help for spelling, capitals or matching yet.)
 	return Hint.ANSWER if level(Category.KEYS) >= Config.KEY_OVERLAY_LEVEL else Hint.NONE
 
 

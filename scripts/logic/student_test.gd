@@ -1,8 +1,9 @@
 class_name StudentTest
 extends RefCounted
-## One paper from the pile: a math test or a multiple-choice quiz filled in by a student.
+## One paper from the pile, filled in by a student: a math test, a quiz checked with a key
+## (multiple choice or true/false), a spelling test, capital cities or a matching test.
 
-enum Kind { MATH, QUIZ }
+enum Kind { MATH, QUIZ, SPELLING, TRUE_FALSE, CAPITALS, MATCHING }
 
 ## No answer key: math tests are checked by mental math.
 const NO_KEY: int = -1
@@ -25,6 +26,9 @@ var is_advanced: bool = false
 var bribe: int = NO_BRIBE
 ## True once the teacher put the bribe in the desk drawer.
 var bribe_pocketed: bool = false
+## On a matching test: which question's right-hand word is printed on each row (the right column
+## is shuffled; each question's student_answer is the word its line runs to).
+var match_order: PackedInt32Array = PackedInt32Array()
 ## What the teacher drew on it (marks, the grade, smudges), so it's all still there later.
 var strokes: Array[InkStroke] = []
 

@@ -49,6 +49,21 @@ const POINTS_PENALTY_WRONG_GRADE: int = 6
 ## 0 = tiny sums (2+2), 1 = add/subtract within 20, 2 = times tables,
 ## 3 = two-digit add/subtract, 4 = fractions of a number (1/3 of 12). Keep values ascending.
 const MATH_TIER_UNLOCK_PROGRESS: Array[float] = [0.0, 0.1, 0.3, 0.5, 0.7]
+
+# --- Kinds of tests ---
+## How far through the pile each kind of test first shows up (StudentTest.Kind order: math,
+## multiple choice, spelling, true/false, capitals, matching). Unlocked kinds take turns.
+const KIND_UNLOCK_PROGRESS: Array[float] = [0.0, 0.0, 0.1, 0.25, 0.4, 0.6]
+## How many turns each kind gets in a round (same order): math stays common all year.
+const KIND_WEIGHTS: Array[int] = [2, 1, 1, 1, 1, 1]
+## Tries at a misspelling that changes the word (before just doubling the last letter).
+const MISSPELL_TRIES: int = 8
+## When the harder spelling word lists and the less known countries unlock (from the start of
+## the year; the first list is there from the start).
+const SPELLING_TIER_UNLOCK_PROGRESS: Array[float] = [0.0, 0.35, 0.7]
+const CAPITALS_TIER_UNLOCK_PROGRESS: Array[float] = [0.0, 0.55, 0.8]
+## A wrong capital is the big city students mistake for it this often (else another capital).
+const CAPITALS_TRAP_CHANCE: float = 0.6
 const MATH_TINY_MAX: int = 5
 const MATH_SMALL_MAX: int = 20
 const MATH_TIMES_MIN: int = 2

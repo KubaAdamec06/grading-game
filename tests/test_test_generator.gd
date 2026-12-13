@@ -116,11 +116,16 @@ func test_different_seeds_give_different_piles() -> void:
 	assert_gt(differences, 0)
 
 
-func test_kinds_alternate_starting_with_math() -> void:
+func test_early_papers_are_math_and_quizzes_starting_with_math() -> void:
 	var gen := TestGenerator.new(SEED, TOTAL)
-	for index in 10:
-		var expected := StudentTest.Kind.MATH if index % 2 == 0 else StudentTest.Kind.QUIZ
-		assert_eq(gen.generate(index).kind, expected, "paper %d" % index)
+	assert_eq(gen.generate(0).kind, StudentTest.Kind.MATH)
+	var math: int = 0
+	for index in 30:
+		var kind: StudentTest.Kind = gen.generate(index).kind
+		assert_true(kind == StudentTest.Kind.MATH or kind == StudentTest.Kind.QUIZ, "paper %d" % index)
+		if kind == StudentTest.Kind.MATH:
+			math += 1
+	assert_eq(math, 20, "math twice as often")
 
 
 func test_every_paper_has_the_configured_number_of_questions() -> void:
@@ -141,14 +146,14 @@ func test_every_paper_has_a_student_name_and_title() -> void:
 
 func test_math_correct_answers_are_really_correct() -> void:
 	var gen := TestGenerator.new(SEED, TOTAL)
-	for index in range(0, TOTAL, 2):
+	for index in _indexes_of(StudentTest.Kind.MATH, 0, TOTAL):
 		for question in gen.generate(index).questions:
 			assert_eq(question.correct_answer, str(_solve(question.prompt)), question.prompt)
 
 
 func test_math_answers_are_never_negative() -> void:
 	var gen := TestGenerator.new(SEED, TOTAL)
-	for index in range(0, TOTAL, 2):
+	for index in _indexes_of(StudentTest.Kind.MATH, 0, TOTAL):
 		for question in gen.generate(index).questions:
 			assert_true(int(question.correct_answer) >= 0, question.prompt)
 			assert_true(int(question.student_answer) >= 0, question.prompt)
@@ -187,7 +192,7 @@ func test_math_tier_grows_with_progress() -> void:
 func test_late_papers_use_harder_problems() -> void:
 	var gen := TestGenerator.new(SEED, TOTAL)
 	var found_hard: bool = false
-	for index in range(TOTAL - 20, TOTAL, 2):
+	for index in _indexes_of(StudentTest.Kind.MATH, TOTAL - 40, TOTAL):
 		for question in gen.generate(index).questions:
 			if _is_fraction(question.prompt) or question.prompt.split(" ")[1] == _symbol(Strings.MATH_MULTIPLY_FORMAT):
 				found_hard = true
@@ -215,18 +220,25 @@ func test_one_answer_key_per_subject_with_valid_letters() -> void:
 		var key: PackedStringArray = gen.answer_key(key_id)
 		assert_eq(key.size(), Config.QUESTIONS_PER_TEST)
 		for letter in key:
-			assert_true(letters.has(letter), letter)
+			if TestGenerator.is_true_false_key(key_id):
+				assert_true(letter == Strings.TRUE_LETTER or letter == Strings.FALSE_LETTER, letter)
+			else:
+				assert_true(letters.has(letter), letter)
 
 
 func test_quiz_correct_answers_match_its_key() -> void:
 	var gen := TestGenerator.new(SEED, TOTAL)
-	for index in range(1, 100, 2):
+	var quizzes: Array[int] = _indexes_of(StudentTest.Kind.QUIZ, 0, TOTAL)
+	quizzes.append_array(_indexes_of(StudentTest.Kind.TRUE_FALSE, 0, TOTAL))
+	for index in quizzes:
 		var paper := gen.generate(index)
 		assert_eq(paper.title, Strings.QUIZ_SUBJECTS[paper.key_id])
 		var key: PackedStringArray = gen.answer_key(paper.key_id)
 		for i in paper.questions.size():
 			assert_eq(paper.questions[i].correct_answer, key[i])
-			assert_true(_letters().has(paper.questions[i].student_answer))
+			var choices: Array = [Strings.TRUE_LETTER, Strings.FALSE_LETTER] \
+				if paper.kind == StudentTest.Kind.TRUE_FALSE else Array(_letters())
+			assert_true(choices.has(paper.questions[i].student_answer))
 
 
 func test_math_tests_have_no_key() -> void:
@@ -306,3 +318,12 @@ func test_zero_or_negative_total_does_not_crash() -> void:
 	for total in [0, -10]:
 		var paper := TestGenerator.new(SEED, total).generate(0)
 		assert_eq(paper.questions.size(), Config.QUESTIONS_PER_TEST)
+
+
+## The papers of one kind among indexes `from` to `to` - 1 (of a TOTAL pile).
+func _indexes_of(kind: StudentTest.Kind, from: int, to: int) -> Array[int]:
+	var found: Array[int] = []
+	for index in range(from, to):
+		if TestGenerator.kind_for_index(index, TOTAL) == kind:
+			found.append(index)
+	return found
