@@ -56,6 +56,9 @@ const MATH_TIER_UNLOCK_PROGRESS: Array[float] = [0.0, 0.1, 0.3, 0.5, 0.7]
 const KIND_UNLOCK_PROGRESS: Array[float] = [0.0, 0.0, 0.1, 0.25, 0.4, 0.6]
 ## How many turns each kind gets in a round (same order): math stays common all year.
 const KIND_WEIGHTS: Array[int] = [2, 1, 1, 1, 1, 1]
+## The keyed quizzes (multiple choice and true/false) change this many times through the year;
+## each time the drawer's key sheets are replaced with the new version.
+const QUIZ_VERSIONS: int = 8
 ## Tries at a misspelling that changes the word (before just doubling the last letter).
 const MISSPELL_TRIES: int = 8
 ## When the harder spelling word lists and the less known countries unlock (from the start of

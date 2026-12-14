@@ -29,6 +29,8 @@ var bribe_pocketed: bool = false
 ## On a matching test: which question's right-hand word is printed on each row (the right column
 ## is shuffled; each question's student_answer is the word its line runs to).
 var match_order: PackedInt32Array = PackedInt32Array()
+## Which version of its subject's quiz a keyed quiz is (see Config.QUIZ_VERSIONS).
+var quiz_version: int = 0
 ## What the teacher drew on it (marks, the grade, smudges), so it's all still there later.
 var strokes: Array[InkStroke] = []
 

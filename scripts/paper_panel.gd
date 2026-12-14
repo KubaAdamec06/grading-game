@@ -44,21 +44,22 @@ const STAMP_FONT_SIZE: int = 40
 const STAMP_GRADE_COLOR := Color(0.15, 0.2, 0.55)
 const ANSWER_MIN_WIDTH: float = 90.0
 ## On a matching test, the space between the two columns where the student's lines run.
-const MATCH_GAP: float = 110.0
+const MATCH_GAP: float = 220.0
 ## Space between a printed prompt and the student's answer.
 const ANSWER_GAP: float = 18.0
-## A spelling test prints no prompt (the words were read out): the number, then the word.
-const SPELLING_PROMPT_WIDTH: float = 40.0
+## A spelling test prints the dictated word small and grey, then the student's spelling.
+const SPELLING_PROMPT_FONT_SIZE: int = 17
+const SMALL_PRINT_COLOR := Color(0.38, 0.38, 0.45)
+## A multiple-choice question's options, printed small under it.
+const OPTIONS_FONT_SIZE: int = 18
 const SPELLING_ANSWER_MIN_WIDTH: float = 200.0
 ## The student's pencil lines on a matching test.
 const MATCH_LINE_COLOR := Color(0.3, 0.3, 0.38)
-## The grade's caption under its circle.
-const GRADE_CAPTION_FONT_SIZE: int = 16
 const MARK_MIN_WIDTH: float = 36.0
 ## The areas that take the pen: a mark spot by each answer, the grade circle (bigger).
 const MARK_BOX_SIZE := Vector2(110.0, 46.0)
 const GRADE_BOX_SIZE := Vector2(110.0, 60.0)
-const SCALE_FONT_SIZE: int = 16
+const SCALE_FONT_SIZE: int = 22
 const ROW_SPACING: int = 14
 ## Wrong answers pointed out by an upgrade (Quick Maffs, see-through key).
 const HINT_COLOR := Color(0.85, 0.2, 0.15)
@@ -77,8 +78,11 @@ const BRIBE_SPACING: int = 14
 ## The sticky note is narrow so it fits beside the paper; its text wraps.
 const BRIBE_NOTE_WIDTH: float = 250.0
 const BRIBE_FONT_SIZE: int = 18
-## Where the pen rests when the mouse is off the paper (from its bottom right corner).
-const PEN_REST_INSET := Vector2(60.0, 40.0)
+## Where the pen rests when the mouse is off the paper: outside its bottom right corner, this
+## far right of the edge and up from the bottom (so it never covers the writing).
+const PEN_REST_OUTSIDE := Vector2(70.0, 60.0)
+## The paper (and the key behind it) shrinks to fit the screen, leaving this much room around it.
+const PAPER_FIT_MARGIN: float = 24.0
 ## The second sheet in hand (the answer key) sits this far behind the test, peeking out, and
 ## darker; while flipping, the sheet going back slides this far aside.
 const BACK_SHEET_OFFSET := Vector2(28.0, 22.0)
@@ -137,7 +141,6 @@ var _heading := Vector2.ZERO
 var _pending: Array[InkStroke] = []
 ## Seconds since the pen was last lifted while strokes wait to be read (-1: none waiting).
 var _since_lift: float = -1.0
-var _grade_label: Label
 var _rows: VBoxContainer
 var _key_card: PanelContainer
 var _key_label: Label
@@ -148,6 +151,8 @@ var _answer_labels: Array[Label] = []
 ## The left-hand words of a matching test (row by row), for its lines.
 var _prompt_labels: Array[Label] = []
 var _match_lines: MatchLines
+## Each row's printed cell (the prompt column), lined up by _align_answer_column.
+var _prompt_cells: Array[Control] = []
 var _ink_note: Label
 var _bribe_card: PanelContainer
 var _bribe_label: Label
@@ -161,6 +166,7 @@ var _flash_tween: Tween
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	get_viewport().size_changed.connect(_place_sheets)  # (Refit the paper to a new window size.)
 	var column := VBoxContainer.new()
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_theme_constant_override("separation", ROW_SPACING)
@@ -269,6 +275,7 @@ func show_paper(paper: StudentTest, key_text: String = "",
 	_question_rows.clear()
 	_answer_labels.clear()
 	_prompt_labels.clear()
+	_prompt_cells.clear()
 	# Normally main has finished the last paper's drawing; anything left is just ink.
 	for stroke in _pending:
 		stroke.smudge = true
@@ -288,6 +295,7 @@ func show_paper(paper: StudentTest, key_text: String = "",
 		var row := _make_row(paper.questions[i], i, hint, flashing)
 		_rows.add_child(row)
 		_question_rows.append(row)
+	_align_answer_column()
 	if not flashing.is_empty():
 		_flash(flashing)
 	_match_lines.lines = _matching_lines(paper)
@@ -306,7 +314,6 @@ func show_paper(paper: StudentTest, key_text: String = "",
 
 ## Updates the marks and the written grade.
 func refresh(paper: StudentTest) -> void:
-	_grade_label.text = TextFormat.grade_line(paper)
 	# Marks and grades not drawn by hand were stamped: they show inside their box.
 	if _grade_stamp != null:
 		_grade_stamp.visible = paper.written_grade != StudentTest.NO_GRADE \
@@ -492,6 +499,13 @@ func _place_sheets() -> void:
 	_stack.size = _holder.custom_minimum_size
 	_stack.pivot_offset = _stack.size * 0.5
 	_stack.rotation = deg_to_rad(PAPER_TILT_DEG)
+	# A tall test (a quiz with its options) is held a little further away, so it fits the screen.
+	var room: Vector2 = get_viewport_rect().size - Vector2.ONE * PAPER_FIT_MARGIN * 2.0
+	var tilt: float = absf(_stack.rotation)
+	var turned := Vector2(_stack.size.x * cos(tilt) + _stack.size.y * sin(tilt),
+		_stack.size.x * sin(tilt) + _stack.size.y * cos(tilt))  # (The tilted paper's bounding box.)
+	var fit: float = minf(1.0, minf(room.x / maxf(turned.x, 1.0), room.y / maxf(turned.y, 1.0)))
+	_stack.scale = Vector2.ONE * fit
 	var t: float = _flip_amount
 	var swing := Vector2(FLIP_SLIDE * sin(PI * t), 0.0)
 	_paper_sheet.position = Vector2.ZERO.lerp(BACK_SHEET_OFFSET, t) - swing
@@ -503,11 +517,6 @@ func _place_sheets() -> void:
 	_paper_sheet.self_modulate = Color.WHITE.lerp(BACK_SHEET_TINT, t)
 	_ruled.modulate = _paper_sheet.self_modulate
 	_key_card.modulate = BACK_SHEET_TINT.lerp(Color.WHITE, t)  # (Not the test: the pen is on it.)
-
-
-## The grade line as shown (for tests).
-func grade_text() -> String:
-	return _grade_label.text
 
 
 ## As if the letter `grade` was drawn in the grade box and read (for tests; no ink used).
@@ -550,7 +559,7 @@ func _make_header(paper: StudentTest) -> HBoxContainer:
 	return header
 
 
-## The grade circle (the grade is drawn or stamped in it) with a small printed caption.
+## The grade circle: the grade is drawn or stamped in it (the only grade spot on the paper).
 func _make_grade_column() -> VBoxContainer:
 	var column := VBoxContainer.new()
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -561,10 +570,47 @@ func _make_grade_column() -> VBoxContainer:
 	_grade_stamp = stamps[0]
 	_grade_stamp.add_theme_color_override(FONT_COLOR, STAMP_GRADE_COLOR)
 	column.add_child(spot)
-	_grade_label = _make_label("", GRADE_CAPTION_FONT_SIZE)
-	_grade_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(_grade_label)
 	return column
+
+
+## The printed part of a row (its cell in the prompt column): the question, a multiple-choice
+## question with its options small under it, or a spelling test's dictated word, small.
+func _make_prompt(question: Question, index: int) -> Control:
+	var text: String = TextFormat.prompt_line(question, index)
+	var label: Label
+	var cell: Control
+	if _paper.kind == StudentTest.Kind.QUIZ and question.prompt.contains("\n"):
+		var lines: PackedStringArray = text.split("\n", true, 1)
+		var stack := VBoxContainer.new()
+		stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		stack.add_theme_constant_override("separation", 0)
+		label = _make_label(lines[0], TEXT_FONT_SIZE)
+		stack.add_child(label)
+		var options := _make_label(lines[1].indent(Strings.QUIZ_OPTIONS_INDENT), OPTIONS_FONT_SIZE)
+		options.add_theme_color_override(FONT_COLOR, SMALL_PRINT_COLOR)
+		stack.add_child(options)
+		cell = stack
+	elif _paper.kind == StudentTest.Kind.SPELLING:
+		label = _make_label(text, SPELLING_PROMPT_FONT_SIZE)
+		label.add_theme_color_override(FONT_COLOR, SMALL_PRINT_COLOR)
+		cell = label
+	else:
+		label = _make_label(text, TEXT_FONT_SIZE)
+		cell = label
+	cell.custom_minimum_size.x = PROMPT_MIN_WIDTH
+	_prompt_labels.append(label)
+	_prompt_cells.append(cell)
+	return cell
+
+
+## Every prompt cell as wide as the widest, so the answers line up in one column.
+func _align_answer_column() -> void:
+	var widest: float = PROMPT_MIN_WIDTH
+	for cell in _prompt_cells:
+		cell.custom_minimum_size.x = 0.0
+		widest = maxf(widest, cell.get_combined_minimum_size().x)
+	for cell in _prompt_cells:
+		cell.custom_minimum_size.x = widest
 
 
 ## One question's row: the printed question, the student's handwritten answer, any upgrade
@@ -573,11 +619,8 @@ func _make_row(question: Question, index: int, hint: Upgrades.Hint,
 		flashing: Array[Label]) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var prompt := _make_label(TextFormat.prompt_line(question, index), TEXT_FONT_SIZE)
 	var spelling: bool = _paper.kind == StudentTest.Kind.SPELLING
-	prompt.custom_minimum_size.x = SPELLING_PROMPT_WIDTH if spelling else PROMPT_MIN_WIDTH
-	row.add_child(prompt)
-	_prompt_labels.append(prompt)
+	row.add_child(_make_prompt(question, index))
 	var answer: Label
 	if _paper.kind == StudentTest.Kind.MATCHING and index < _paper.match_order.size():
 		# The right column is printed (shuffled); the student's lines join the columns.
@@ -761,7 +804,7 @@ func _pen_target() -> Vector2:
 	var mouse: Vector2 = _canvas.get_local_mouse_position()
 	if Rect2(Vector2.ZERO, _canvas.size).has_point(mouse):
 		return mouse
-	return _canvas.size - PEN_REST_INSET
+	return Vector2(_canvas.size.x + PEN_REST_OUTSIDE.x, _canvas.size.y - PEN_REST_OUTSIDE.y)
 
 
 ## The mouse is off the paper and the pen goes aside (gliding, not jumping).
@@ -790,6 +833,16 @@ func pen_ink() -> float:
 ## Moves the pen on by `seconds` as a frame would (for tests).
 func move_pen(seconds: float) -> void:
 	_pen.move(_pen_target(), _stroke != null, seconds, _pen_resting())
+
+
+## Where answer `index` starts on the paper (paper pixels, whatever its tilt; for tests).
+func answer_spot(index: int) -> Vector2:
+	return _paper_sheet.get_global_transform().affine_inverse() * _answer_labels[index].get_global_transform().origin
+
+
+## The paper's own rectangle, in canvas pixels (for tests).
+func paper_rect() -> Rect2:
+	return Rect2(Vector2.ZERO, _canvas.size)
 
 
 ## Where the pen goes now (the line, the mouse or its rest spot).

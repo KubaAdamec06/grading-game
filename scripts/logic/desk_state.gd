@@ -359,7 +359,15 @@ func highlighted_key() -> int:
 
 ## The letters of the key shown while marking (empty if none).
 func marking_key_letters() -> PackedStringArray:
-	return generator.answer_key(marking_key_id())
+	return generator.answer_key(marking_key_id(), held_paper.quiz_version if is_holding() else 0)
+
+
+## The version of the keyed quizzes in play (what the key sheets in the room show): a keyed
+## quiz in hand's own, else that of the paper in hand or the next one from the pile.
+func current_quiz_version() -> int:
+	if is_holding() and held_paper.key_id != StudentTest.NO_KEY:
+		return held_paper.quiz_version
+	return generator.quiz_version_for_index(maxi(pile.taken_count() - (1 if is_holding() else 0), 0))
 
 
 ## The help for spotting wrong answers on the paper in hand. `max_quick_maffs_level` caps

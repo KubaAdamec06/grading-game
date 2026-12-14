@@ -33,9 +33,10 @@ class MathProblem:
 var _seed: int
 var _total: int
 ## One answer key per quiz subject; each key holds one letter per question.
-var _keys: Array[PackedStringArray] = []
-## The statements printed on each true/false quiz (empty for multiple choice).
-var _key_prompts: Array[PackedStringArray] = []
+var _keys: Array = []  # [subject][version] -> PackedStringArray of letters
+## What is printed for each question of each key's quiz (the question and its options, or
+## the true/false statement): [subject][version] -> PackedStringArray.
+var _key_prompts: Array = []
 
 
 func _init(game_seed: int, total_tests: int = Config.PILE_SIZE) -> void:
@@ -44,18 +45,28 @@ func _init(game_seed: int, total_tests: int = Config.PILE_SIZE) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = mix_seed(game_seed, KEY_SEED_SALT)
 	for subject in Strings.QUIZ_SUBJECTS.size():
-		var key := PackedStringArray()
-		var prompts := PackedStringArray()
-		if is_true_false_key(subject):
-			var statements: Array = Strings.TRUE_FALSE_STATEMENTS[subject - Strings.CHOICE_QUIZ_COUNT]
-			for pick in _pick_distinct(rng, statements.size(), Config.QUESTIONS_PER_TEST):
-				prompts.append(statements[pick][0])
-				key.append(Strings.TRUE_LETTER if statements[pick][1] else Strings.FALSE_LETTER)
-		else:
-			for i in Config.QUESTIONS_PER_TEST:
-				key.append(choice_letter(rng.randi_range(0, Config.QUIZ_CHOICES - 1)))
-		_keys.append(key)
-		_key_prompts.append(prompts)
+		var versions: Array = []
+		var version_prompts: Array = []
+		for version in Config.QUIZ_VERSIONS:
+			var key := PackedStringArray()
+			var prompts := PackedStringArray()
+			if is_true_false_key(subject):
+				var statements: Array = Strings.TRUE_FALSE_STATEMENTS[subject - Strings.CHOICE_QUIZ_COUNT]
+				for pick in _pick_distinct(rng, statements.size(), Config.QUESTIONS_PER_TEST):
+					prompts.append(statements[pick][0])
+					key.append(Strings.TRUE_LETTER if statements[pick][1] else Strings.FALSE_LETTER)
+			else:
+				var bank: Array = QuizBank.questions(subject)
+				for pick in _pick_distinct(rng, bank.size(), Config.QUESTIONS_PER_TEST):
+					var options: Array = (bank[pick] as Array).slice(1, 1 + Config.QUIZ_CHOICES)
+					var right: String = options[0]
+					_shuffle(rng, options)
+					key.append(choice_letter(options.find(right)))
+					prompts.append(Strings.QUIZ_QUESTION_WITH_OPTIONS_FORMAT % ([bank[pick][0]] + options))
+			versions.append(key)
+			version_prompts.append(prompts)
+		_keys.append(versions)
+		_key_prompts.append(version_prompts)
 
 
 ## Combines the game seed with a paper index into one RNG seed. Stable across engine versions.
@@ -63,11 +74,18 @@ static func mix_seed(game_seed: int, index: int) -> int:
 	return game_seed * SEED_MULTIPLIER + index
 
 
-## The answer key for one quiz subject (a copy, so callers can't change it).
-func answer_key(key_id: int) -> PackedStringArray:
-	if key_id < 0 or key_id >= _keys.size():
+## The answer key for one quiz subject, in one version of its quiz (a copy, so callers can't
+## change it). Empty for a key or version that doesn't exist.
+func answer_key(key_id: int, version: int = 0) -> PackedStringArray:
+	if key_id < 0 or key_id >= _keys.size() or version < 0 or version >= Config.QUIZ_VERSIONS:
 		return PackedStringArray()
-	return _keys[key_id].duplicate()
+	return (_keys[key_id][version] as PackedStringArray).duplicate()
+
+
+## Which version of the keyed quizzes paper `index` is (a new one every few weeks: the key
+## sheets in the drawer are replaced with it).
+func quiz_version_for_index(index: int) -> int:
+	return clampi(floori(progress_for_index(index, _total) * Config.QUIZ_VERSIONS), 0, Config.QUIZ_VERSIONS - 1)
 
 
 func key_count() -> int:
@@ -85,10 +103,11 @@ func generate(index: int) -> StudentTest:
 		StudentTest.Kind.MATH:
 			test = _generate_math(rng, student_name, progress)
 		StudentTest.Kind.QUIZ:
-			test = _generate_quiz(rng, student_name, rng.randi_range(0, Strings.CHOICE_QUIZ_COUNT - 1))
+			test = _generate_quiz(rng, student_name, rng.randi_range(0, Strings.CHOICE_QUIZ_COUNT - 1),
+				quiz_version_for_index(index))
 		StudentTest.Kind.TRUE_FALSE:
 			test = _generate_quiz(rng, student_name,
-				rng.randi_range(Strings.CHOICE_QUIZ_COUNT, Strings.QUIZ_SUBJECTS.size() - 1))
+				rng.randi_range(Strings.CHOICE_QUIZ_COUNT, Strings.QUIZ_SUBJECTS.size() - 1), quiz_version_for_index(index))
 		StudentTest.Kind.SPELLING:
 			test = _generate_spelling(rng, student_name, progress)
 		StudentTest.Kind.CAPITALS:
@@ -240,12 +259,14 @@ func _generate_math(rng: RandomNumberGenerator, student_name: String, progress: 
 	return test
 
 
-## A quiz checked with key `key_id`: multiple choice, or true/false (statements printed).
-func _generate_quiz(rng: RandomNumberGenerator, student_name: String, key_id: int) -> StudentTest:
-	var key: PackedStringArray = _keys[key_id]
+## A quiz checked with key `key_id` (version `version`): multiple choice (questions and their
+## options printed) or true/false (statements printed).
+func _generate_quiz(rng: RandomNumberGenerator, student_name: String, key_id: int, version: int) -> StudentTest:
+	var key: PackedStringArray = _keys[key_id][version]
 	var true_false: bool = is_true_false_key(key_id)
 	var kind := StudentTest.Kind.TRUE_FALSE if true_false else StudentTest.Kind.QUIZ
 	var test := StudentTest.new(kind, Strings.QUIZ_SUBJECTS[key_id], student_name, key_id)
+	test.quiz_version = version
 	for i in Config.QUESTIONS_PER_TEST:
 		var correct: String = key[i]
 		var student: String = correct
@@ -254,12 +275,12 @@ func _generate_quiz(rng: RandomNumberGenerator, student_name: String, key_id: in
 				student = Strings.FALSE_LETTER if correct == Strings.TRUE_LETTER else Strings.TRUE_LETTER
 			else:
 				student = wrong_choice(rng, correct)
-		var prompt: String = _key_prompts[key_id][i] if true_false else Strings.QUIZ_QUESTION_FORMAT % (i + 1)
-		test.questions.append(Question.new(prompt, correct, student))
+		test.questions.append(Question.new(_key_prompts[key_id][version][i], correct, student))
 	return test
 
 
-## A spelling test: words the teacher dictated (none printed), some spelt wrong.
+## A spelling test: the words the teacher dictated (printed small) and the student's
+## spellings, some wrong.
 func _generate_spelling(rng: RandomNumberGenerator, student_name: String, progress: float) -> StudentTest:
 	var test := StudentTest.new(StudentTest.Kind.SPELLING, Strings.TITLE_SPELLING, student_name)
 	var hardest: int = tier_for_progress(progress, Config.SPELLING_TIER_UNLOCK_PROGRESS)
@@ -271,7 +292,7 @@ func _generate_spelling(rng: RandomNumberGenerator, student_name: String, progre
 			continue
 		used.append(word)
 		var student: String = word if _student_gets_it_right(rng) else misspell(rng, word)
-		test.questions.append(Question.new("", word, student))
+		test.questions.append(Question.new(word, word, student))  # (The dictated word is printed.)
 	return test
 
 
@@ -323,6 +344,15 @@ func _generate_matching(rng: RandomNumberGenerator, student_name: String) -> Stu
 		order[j] = kept
 	test.match_order = PackedInt32Array(order)
 	return test
+
+
+## Shuffles `items` in place with `rng` (the same seed always gives the same order).
+static func _shuffle(rng: RandomNumberGenerator, items: Array) -> void:
+	for i in range(items.size() - 1, 0, -1):
+		var j: int = rng.randi_range(0, i)
+		var kept = items[i]
+		items[i] = items[j]
+		items[j] = kept
 
 
 ## `count` different numbers from 0 to `size` - 1 (all of them if size is smaller).

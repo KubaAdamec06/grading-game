@@ -162,6 +162,8 @@ var _surface_spot: Vector3
 var _clickable_distance: float = INF
 ## The quiz answer key sheets (one per subject), and the node holding those put down.
 var _key_sheets: Array[KeySheet] = []
+## The quiz version the key sheets show (-1: not labelled yet).
+var _shown_quiz_version: int = -1
 var _world_keys: Node3D
 var _desk_keys: Node3D
 var _stamp_rack: StampRack
@@ -442,8 +444,7 @@ func toggle_standing() -> bool:
 ## Swaps in a different desk state (tests use a tiny pile). Call before playing.
 func use_desk_state(desk: DeskState) -> void:
 	_desk = desk
-	for sheet in _key_sheets:  # (A new game: its own answer keys.)
-		sheet.set_body_text(_key_sheet_text(sheet.subject))
+	_shown_quiz_version = -1  # (A new game: its own answer keys.)
 	_place_station()
 	_refresh()
 
@@ -513,8 +514,19 @@ func _make_key_sheets() -> void:
 		_targets[sheet.body()] = DeskState.Target.KEY_SHEET
 
 
+## Writes the key sheets afresh when the quizzes in play move to a new version (every few
+## weeks), so the key in the room always matches the quizzes being marked.
+func _relabel_key_sheets() -> void:
+	var version: int = _desk.current_quiz_version()
+	if version == _shown_quiz_version:
+		return
+	_shown_quiz_version = version
+	for sheet in _key_sheets:
+		sheet.set_body_text(_key_sheet_text(sheet.subject))
+
+
 func _key_sheet_text(subject: int) -> String:
-	return TextFormat.key_body(subject, _desk.generator.answer_key(subject))
+	return TextFormat.key_body(subject, _desk.generator.answer_key(subject, _desk.current_quiz_version()))
 
 
 ## Puts each key sheet where it is: in the drawer (one unsorted stack, or sorted side by side
@@ -933,6 +945,7 @@ func _show_note(text: String) -> void:
 
 
 func _refresh() -> void:
+	_relabel_key_sheets()
 	_ungraded_pile.set_count(_desk.pile.ungraded, _desk.pile.total)
 	_graded_pile.set_count(_desk.pile.graded, _desk.pile.total)
 	var stack_left: int = _desk.colleague.stack_remaining

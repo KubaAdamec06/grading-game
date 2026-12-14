@@ -139,7 +139,6 @@ func test_grading_and_filing_shows_points() -> void:
 	for i in paper.questions.size():
 		panel.press(i, Question.Mark.CHECK if paper.questions[i].is_student_correct() else Question.Mark.CROSS)
 	panel.press_grade(paper.right_grade())
-	assert_eq(panel.grade_text(), TextFormat.grade_line(paper))
 	assert_eq(paper.written_grade, paper.right_grade())
 	main.stop_marking()
 
@@ -736,6 +735,21 @@ func test_a_new_game_relabels_the_key_sheets() -> void:
 	for subject in desk.keys.count():
 		var sheet: KeySheet = main.get_node("Desk/Drawer/Keys/KeySheet%d" % subject)
 		assert_eq(sheet.body_text(), TextFormat.key_body(subject, desk.generator.answer_key(subject)))
+
+
+func test_the_key_sheets_follow_the_quiz_version() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var desk := DeskState.new(12345, Config.QUIZ_VERSIONS)  # (A new version every paper.)
+	main.use_desk_state(desk)
+	desk.pile.ungraded -= Config.QUIZ_VERSIONS - 1
+	desk.pile.graded += Config.QUIZ_VERSIONS - 1  # (All but the last paper are done.)
+	var version: int = desk.current_quiz_version()
+	assert_eq(version, Config.QUIZ_VERSIONS - 1)
+	main.call("_refresh")
+	for subject in desk.keys.count():
+		var sheet: KeySheet = main.get_node("Desk/Drawer/Keys/KeySheet%d" % subject)
+		assert_eq(sheet.body_text(), TextFormat.key_body(subject, desk.generator.answer_key(subject, version)))
+	assert_ne(desk.generator.answer_key(0, version), desk.generator.answer_key(0, 0), "really a new key")
 
 
 func test_no_surface_to_put_a_key_on_while_carrying_the_stacks() -> void:

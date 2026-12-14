@@ -95,8 +95,8 @@ func test_known_seed_gives_known_papers() -> void:
 	var quiz := gen.generate(1)
 	assert_eq(quiz.student_name, "Isla")
 	assert_eq(quiz.key_id, 0)
-	assert_eq(gen.answer_key(0), PackedStringArray(["A", "A", "A", "C", "A"]))
-	assert_eq(quiz.questions[2].student_answer, "C")
+	assert_eq(gen.answer_key(0), PackedStringArray(["B", "A", "D", "A", "A"]))
+	assert_eq(quiz.questions[2].student_answer, "B")
 
 
 func test_mix_seed_is_plain_integer_math() -> void:
@@ -233,7 +233,7 @@ func test_quiz_correct_answers_match_its_key() -> void:
 	for index in quizzes:
 		var paper := gen.generate(index)
 		assert_eq(paper.title, Strings.QUIZ_SUBJECTS[paper.key_id])
-		var key: PackedStringArray = gen.answer_key(paper.key_id)
+		var key: PackedStringArray = gen.answer_key(paper.key_id, paper.quiz_version)
 		for i in paper.questions.size():
 			assert_eq(paper.questions[i].correct_answer, key[i])
 			var choices: Array = [Strings.TRUE_LETTER, Strings.FALSE_LETTER] \

@@ -155,7 +155,6 @@ func test_draw_a_whole_paper() -> void:
 	assert_eq(paper.wrong_mark_count(), 0)
 	assert_true(paper.is_fully_marked())
 	assert_eq(paper.written_grade, paper.right_grade())
-	assert_eq(panel.grade_text(), TextFormat.grade_line(paper))
 	assert_lt(desk.pen.ink, ink, "drawing used ink")
 	assert_gt(paper.strokes.size(), paper.questions.size(), "the ink stays on the paper")
 	main.stop_marking()

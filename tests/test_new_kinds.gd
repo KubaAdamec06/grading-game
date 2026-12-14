@@ -138,7 +138,7 @@ func test_true_false_quizzes_use_their_key_and_true_statements() -> void:
 	assert_gt(papers.size(), 10)
 	for paper in papers:
 		assert_true(TestGenerator.is_true_false_key(paper.key_id))
-		var key: PackedStringArray = gen.answer_key(paper.key_id)
+		var key: PackedStringArray = gen.answer_key(paper.key_id, paper.quiz_version)
 		var statements: Array = Strings.TRUE_FALSE_STATEMENTS[paper.key_id - Strings.CHOICE_QUIZ_COUNT]
 		for i in paper.questions.size():
 			var question: Question = paper.questions[i]

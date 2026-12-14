@@ -329,8 +329,10 @@ const QUIZ_SUBJECTS: Array[String] = [
 	"Geography quiz", "History quiz", "Biology quiz", "Science T/F quiz", "History T/F quiz",
 ]
 const CHOICE_QUIZ_COUNT: int = 3
-## Shown for each multiple-choice question; %d is the question number.
-const QUIZ_QUESTION_FORMAT: String = "Question %d"
+## A multiple-choice question as printed: the question, then options A-D on the next line.
+const QUIZ_QUESTION_WITH_OPTIONS_FORMAT: String = "%s\nA %s     B %s     C %s     D %s"
+## The options are indented this much under their question (spaces).
+const QUIZ_OPTIONS_INDENT: String = "        "
 ## Math prompts. %d placeholders are the numbers.
 const MATH_ADD_FORMAT: String = "%d + %d ="
 const MATH_SUBTRACT_FORMAT: String = "%d - %d ="
