@@ -82,7 +82,6 @@ func test_no_catching_during_the_break() -> void:
 func test_break_texts() -> void:
 	var desk := _desk_at_the_bell()
 	var next_name: String = Strings.ROOM_NAMES[desk.next_room()]
-	assert_eq(TextFormat.lesson_hud(desk.lesson, desk.next_room()), Strings.LESSON_HUD_BREAK_FORMAT % next_name)
 	assert_eq(TextFormat.hint_for(DeskState.Action.NONE, true, false, false, false, false, true, false,
 		false, false, next_name), Strings.HINT_BREAK_FORMAT % next_name)
 	assert_eq(TextFormat.hint_for(DeskState.Action.NONE, true, false, false, false, false, true, false,
@@ -124,8 +123,7 @@ func test_the_bell_sends_the_class_on() -> void:
 	assert_false(main.is_marking(), "the paper goes down at the bell")
 	assert_true(desk.is_holding(), "but stays in hand")
 	assert_string_contains(main.get_node("HUD/Root/Result").text, TextFormat.bell_text(desk.lesson))
-	assert_string_contains(main.get_node("HUD/Root/Points").text,
-		TextFormat.lesson_hud(desk.lesson, desk.next_room()))
+	assert_eq(desk.lesson.clock_minutes(), desk.lesson.bell_minutes(), "the clocks stand at the bell")
 	assert_true(school.classroom(desk.next_room()).is_present(), "the next class waits")
 	assert_false(school.classroom(desk.room).is_present())
 	assert_false(desk.take_bell(), "the bell rang only once")

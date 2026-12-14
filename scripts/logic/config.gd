@@ -221,6 +221,24 @@ const ADV_DERIVATIVE_X_MAX: int = 5
 # --- Lessons ---
 ## Seconds of play in one lesson; when the bell rings the upgrade shop opens.
 const LESSON_SECONDS: float = 360.0
+## The wall clocks show school time: the first lesson starts at this minute of the day (8:00),
+## lessons last LESSON_CLOCK_MINUTES of clock time with BREAK_CLOCK_MINUTES between them, and
+## after LESSONS_PER_DAY lessons the next day starts at 8:00 again.
+const SCHOOL_DAY_START_MINUTES: int = 8 * 60
+const LESSON_CLOCK_MINUTES: int = 45
+const BREAK_CLOCK_MINUTES: int = 10
+const LESSONS_PER_DAY: int = 6
+
+# --- On the screen ---
+## When the points change they show for this long, fading out over the last POINTS_FADE_SECONDS;
+## the change floats up beside them for POINTS_FLOAT_SECONDS.
+const POINTS_SHOW_SECONDS: float = 4.0
+const POINTS_FADE_SECONDS: float = 1.0
+const POINTS_FLOAT_SECONDS: float = 1.5
+## Each hint shows this many times, then no more (warnings like low coffee always show).
+const HINT_SHOW_TIMES: int = 3
+## A hint counts as shown once it has been on screen this long (a glance doesn't count).
+const HINT_COUNT_SECONDS: float = 1.0
 
 # --- The class ---
 ## Students sit in rows in front of the teacher's desk.

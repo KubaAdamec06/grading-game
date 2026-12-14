@@ -52,12 +52,7 @@ func test_next_lesson_and_report() -> void:
 
 
 func test_lesson_text() -> void:
-	assert_eq(TextFormat.clock(65.0), "1:05")
-	assert_eq(TextFormat.clock(0.2), "0:01", "rounded up")
-	assert_eq(TextFormat.clock(-3.0), "0:00")
 	var clock := LessonClock.new()
-	assert_eq(TextFormat.lesson_hud(clock), Strings.LESSON_HUD_FORMAT % [1,
-		TextFormat.clock(Config.LESSON_SECONDS)])
 	assert_eq(TextFormat.bell_text(clock), Strings.BELL_FORMAT % 1)
 	assert_has(TextFormat.year_stats(DeskState.new(5, 10)), Strings.END_STAT_LESSONS % 1)
 	assert_gt(SoundSynth.samples_for(SoundSynth.Sound.BELL, 8000).size(), 0)

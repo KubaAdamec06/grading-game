@@ -65,8 +65,15 @@ const CATALOG_SIGN_COLOR := Color(0.45, 0.25, 0.1)
 
 ## The class sits this far in front of the teacher's desk (the desk is at the room's z = 0).
 const CLASS_Z: float = -2.2
+## The wall clocks: on each classroom's front wall between the windows (the teacher faces it),
+## and on the cabinet's far wall.
+const CLOCK_HEIGHT: float = 2.3
+const CABINET_CLOCK_X: float = 0.6
+## The clocks are big, so they can be read from the teacher's desk across the room.
+const CLOCK_SCALE: float = 2.2
 
 var _classrooms: Array[Classroom] = []
+var _clocks: Array[WallClock] = []
 ## Each classroom's ceiling light (only the room being taught casts shadows).
 var _room_lights: Array[OmniLight3D] = []
 ## Each classroom's spare desk and its clickable box (hidden where the real desk stands).
@@ -140,6 +147,7 @@ func _build_classroom(room: int) -> void:
 		glow.emission = WINDOW_COLOR
 		glow.emission_energy_multiplier = WINDOW_GLOW
 	_room_lights.append(_light(Vector3(cx, LIGHT_HEIGHT, ROOM_LIGHT_Z), ROOM_LIGHT_ENERGY, ROOM_LIGHT_RANGE, false))
+	_clock(Vector3(cx, CLOCK_HEIGHT, front + SchoolLayout.WALL_THICKNESS * 0.5), 0.0)
 	_sign(Strings.ROOM_NAMES[room], Vector3(cx + SchoolLayout.ROOM_DOOR_OFFSET, SIGN_HEIGHT,
 		back + SchoolLayout.WALL_THICKNESS), 0.0)
 	var students := Classroom.new()
@@ -178,6 +186,7 @@ func _build_cabinet() -> void:
 	_wall_along_z(-half, near, far, WALL_COLOR)
 	_wall_along_z(half, near, far, WALL_COLOR)
 	_light(Vector3(0.0, LIGHT_HEIGHT, (near + far) * 0.5), ROOM_LIGHT_ENERGY, HALL_LIGHT_RANGE, false)
+	_clock(Vector3(CABINET_CLOCK_X, CLOCK_HEIGHT, far - SchoolLayout.WALL_THICKNESS * 0.5), PI)
 	# The sign faces the corridor, above the cabinet door.
 	_sign(Strings.CABINET_SIGN, Vector3(0.0, SIGN_HEIGHT, near - SchoolLayout.WALL_THICKNESS), PI)
 
@@ -213,6 +222,25 @@ func _build_catalog() -> void:
 	label.outline_size = SIGN_OUTLINE
 	label.alpha_cut = Label3D.ALPHA_CUT_DISCARD
 	corner.add_child(label)
+
+
+## Every wall clock in the school shows `minutes`, with the bell at `bell_minutes`.
+func show_time(minutes: float, bell_minutes: float) -> void:
+	for clock in _clocks:
+		clock.show_time(minutes, bell_minutes)
+
+
+func clocks() -> Array[WallClock]:
+	return _clocks
+
+
+func _clock(at: Vector3, turn: float) -> void:
+	var clock := WallClock.new()
+	clock.position = at
+	clock.rotation.y = turn
+	clock.scale = Vector3.ONE * CLOCK_SCALE
+	add_child(clock)
+	_clocks.append(clock)
 
 
 ## A table under `parent`: top `top_size` at `height`, four legs, solid to walk into.

@@ -77,13 +77,9 @@ const KEY_LINE_FORMAT: String = "%d.   %s"
 const KEY_NONE_OUT: String = "No answer key on your desk.\n\nGet this quiz's key\nfrom the desk drawer."
 
 # --- Ink ---
-const INK_LABEL: String = "Ink"
 const OUT_OF_INK_NOTE: String = "Out of ink! Lower the test (right-click) and get a fresh pen from the stand in the corner."
 
 # --- Coffee ---
-const COFFEE_LABEL: String = "Coffee"
-## The coffee bar's label while there is a mug to fill: "Coffee (mug 1 / 2)".
-const COFFEE_MUG_FORMAT: String = "Coffee (mug %d / %d)"
 const COFFEE_MACHINE_SIGN: String = "COFFEE"
 
 # --- Menus ---
@@ -222,8 +218,6 @@ const HUD_STREAK_FORMAT: String = "Perfect streak: %d  (x%.1f)"
 ## Shown after a wrong answer once the teacher can see the right one.
 const HINT_RIGHT_ANSWER_FORMAT: String = "(right: %s)"
 const HUD_CAN_BUY: String = "You can afford an upgrade (the catalog is in your cabinet)"
-const LESSON_HUD_FORMAT: String = "Lesson %d  ·  %s left"
-const LESSON_HUD_BREAK_FORMAT: String = "Break  ·  next class: %s"
 const LESSON_START_FORMAT: String = "Lesson %d in %s: keep an eye on them!"
 const HINT_PICK_UP_STACKS: String = "E: pick up all your tests (for the next class)"
 const HINT_PUT_DOWN_STACKS: String = "E: put your tests down here and start the lesson"
@@ -233,7 +227,6 @@ const HINT_OPEN_SHOP: String = "E: browse the upgrades catalog"
 const HINT_BREAK_FORMAT: String = "Break! Pick up your tests from the desk and take them to %s"
 const HINT_CARRY_FORMAT: String = "Take the tests to %s  ·  Coffee and the catalog are in your cabinet"
 const CATALOG_SIGN: String = "Catalog"
-const CLOCK_FORMAT: String = "%d:%02d"
 const END_STAT_LESSONS: String = "Lessons taught: %d"
 const END_STAT_UPGRADES: String = "Upgrades bought: %d"
 const END_STAT_POINTS_EARNED: String = "Points earned: %d"
@@ -256,7 +249,6 @@ const COLLEAGUE_DECLINED: String = "\"Oh. No, totally fine. I'll grade them on t
 const COLLEAGUE_THANKS: String = "Mr. Novak collected his tests and left you a fresh coffee. Thanks!"
 const LABEL_ADVANCED: String = "Mr. Novak"
 const HINT_PICK_UP_ADVANCED: String = "E: take one of Mr. Novak's advanced tests"
-const HUD_ADVANCED_LEFT_FORMAT: String = "Mr. Novak's tests left: %d"
 const TITLE_ADVANCED: String = "Advanced math (Mr. Novak's class)"
 const ADV_EQUATION_FORMAT: String = "%dx + %d = %d,  x ="
 const ADV_PERCENT_FORMAT: String = "%d%% of %d ="
@@ -327,7 +319,9 @@ const END_BUTTON_NEW_YEAR: String = "Start a new school year"
 
 # --- Points ---
 const POINTS_FORMAT: String = "Points: %d"
-const GRADED_COUNT_FORMAT: String = "Graded: %d / %d"
+## The change floating up beside the points: "+12", or "-30" after buying.
+const POINTS_GAIN_FORMAT: String = "+%d"
+const POINTS_CHANGE_FORMAT: String = "%d"
 ## Shown after filing a paper.
 const RESULT_POINTS_FORMAT: String = "+%d points"
 const RESULT_PERFECT: String = "Perfect!"

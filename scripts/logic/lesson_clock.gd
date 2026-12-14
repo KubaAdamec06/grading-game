@@ -39,6 +39,33 @@ func start_next(graded: int, earned: int, caught: int, missed: int) -> void:
 	missed_at_start = missed
 
 
+# --- The wall clock ---
+
+## When this lesson started on the wall clock (minutes from midnight).
+func start_minutes() -> float:
+	var in_day: int = posmod(number - 1, Config.LESSONS_PER_DAY)
+	return Config.SCHOOL_DAY_START_MINUTES + in_day * (Config.LESSON_CLOCK_MINUTES + Config.BREAK_CLOCK_MINUTES)
+
+
+## The time on the wall clocks now (minutes from midnight): it runs through the lesson and
+## stands at the bell from the bell until the next lesson starts.
+func clock_minutes() -> float:
+	var done: float = 1.0 if ringing else clampf(1.0 - seconds_left / Config.LESSON_SECONDS, 0.0, 1.0)
+	return start_minutes() + done * Config.LESSON_CLOCK_MINUTES
+
+
+## When the bell rings this lesson, on the wall clock (marked on its face).
+func bell_minutes() -> float:
+	return start_minutes() + Config.LESSON_CLOCK_MINUTES
+
+
+## How far round the hands are at `minutes` (from midnight): x the hour hand, y the minute
+## hand, in radians clockwise from 12.
+static func hand_angles(minutes: float) -> Vector2:
+	var on_dial: float = fposmod(minutes, 12.0 * 60.0)
+	return Vector2(on_dial / (12.0 * 60.0) * TAU, fposmod(minutes, 60.0) / 60.0 * TAU)
+
+
 # --- Saving ---
 
 func save_state() -> Dictionary:

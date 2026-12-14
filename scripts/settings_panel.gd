@@ -94,6 +94,8 @@ func is_waiting_for_key() -> bool:
 ## Sets setting `name` (a GameSettings property) as moving its slider or ticking its box would.
 func set_value(name: String, value) -> void:
 	settings.set(name, value)
+	if name == "hints" and value == true:
+		settings.hints_seen.clear()  # (Turned back on: every hint shows its first few times again.)
 	if name == "sensitivity_scale":
 		settings.sensitivity_scale = clampf(settings.sensitivity_scale,
 			Config.SENSITIVITY_SCALE_MIN, Config.SENSITIVITY_SCALE_MAX)

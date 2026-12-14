@@ -318,19 +318,6 @@ static func missed_cheat_text(count: int) -> String:
 	return Strings.CHEAT_MISSED_FORMAT % (count * Config.CHEAT_MISSED_PENALTY)
 
 
-## "1:05": minutes and seconds left, rounded up (so 0:00 only once time is really up).
-static func clock(seconds: float) -> String:
-	var total: int = maxi(ceili(seconds), 0)
-	return Strings.CLOCK_FORMAT % [total / 60, total % 60]
-
-
-## The HUD line with the lesson number and how long until the bell.
-static func lesson_hud(lesson: LessonClock, next_room: int = SchoolLayout.FIRST_ROOM) -> String:
-	if lesson.ringing:
-		return Strings.LESSON_HUD_BREAK_FORMAT % Strings.ROOM_NAMES[next_room]
-	return Strings.LESSON_HUD_FORMAT % [lesson.number, clock(lesson.seconds_left)]
-
-
 ## The note when the bell rings.
 static func bell_text(lesson: LessonClock) -> String:
 	return Strings.BELL_FORMAT % lesson.number
@@ -382,3 +369,17 @@ static func key_words(settings: GameSettings) -> Dictionary:
 		if now != GameSettings.DEFAULT_KEYS[action]:
 			words[Strings.KEY_WORDS[action]] = OS.get_keycode_string(now as Key)
 	return words
+
+
+## Hints that are warnings or say where to go: they always show (while hints are on), not
+## only the first few times.
+static func is_lasting_hint(hint: String) -> bool:
+	if hint in [Strings.HINT_CLICK_TO_LOOK, Strings.HINT_OUT_OF_INK, Strings.HINT_COFFEE_LOW,
+			Strings.HINT_COFFEE_LOW_EMPTY, Strings.HINT_COFFEE_LOW_FILL,
+			Strings.HINT_COFFEE_LOW_DESK_MACHINE, Strings.HINT_PILE_EMPTY, Strings.HINT_CARRYING]:
+		return true
+	for room in Strings.ROOM_NAMES:
+		if hint in [Strings.HINT_WRONG_ROOM_FORMAT % room, Strings.HINT_CARRY_FORMAT % room,
+				Strings.HINT_BREAK_FORMAT % room]:
+			return true
+	return false

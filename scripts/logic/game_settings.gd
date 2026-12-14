@@ -22,10 +22,24 @@ var fullscreen: bool = false
 var hints: bool = true
 ## Action -> physical keycode.
 var keys: Dictionary = DEFAULT_KEYS.duplicate()
+## How many times each hint has been shown (hint text -> times), so each shows only its first
+## few times. Turning hints back on starts them over.
+var hints_seen: Dictionary = {}
 
 
 func mouse_sensitivity() -> float:
 	return Config.MOUSE_SENSITIVITY * sensitivity_scale
+
+
+## True if `hint` should be shown now: hints are on, and it is a warning (`lasting`) or hasn't
+## been shown Config.HINT_SHOW_TIMES times yet.
+func hint_allowed(hint: String, lasting: bool) -> bool:
+	return hints and not hint.is_empty() and (lasting or int(hints_seen.get(hint, 0)) < Config.HINT_SHOW_TIMES)
+
+
+## Counts one more showing of `hint`.
+func count_hint(hint: String) -> void:
+	hints_seen[hint] = int(hints_seen.get(hint, 0)) + 1
 
 
 func key_for(action: StringName) -> int:
@@ -55,7 +69,8 @@ func to_data() -> Dictionary:
 		bound[String(action)] = keys[action]
 	return {"version": VERSION, "sensitivity": sensitivity_scale, "invert_y": invert_y,
 		"master_volume": master_volume, "effects_volume": effects_volume,
-		"music_volume": music_volume, "fullscreen": fullscreen, "hints": hints, "keys": bound}
+		"music_volume": music_volume, "fullscreen": fullscreen, "hints": hints, "keys": bound,
+		"hints_seen": hints_seen.duplicate()}
 
 
 ## A copy (changing it leaves this one as it is).
@@ -77,6 +92,12 @@ static func from_data(data) -> GameSettings:
 	for flag in ["invert_y", "fullscreen", "hints"]:
 		if d.get(flag) is bool:
 			settings.set(flag, d[flag])
+	var seen = d.get("hints_seen")
+	if seen is Dictionary:
+		for hint in seen:
+			var times = seen[hint]
+			if hint is String and (times is float or times is int) and float(times) >= 0.0:
+				settings.hints_seen[hint] = mini(int(times), Config.HINT_SHOW_TIMES)
 	var bound = d.get("keys")
 	if bound is Dictionary:
 		for action in BINDABLE:

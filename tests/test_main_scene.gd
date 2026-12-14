@@ -144,7 +144,11 @@ func test_grading_and_filing_shows_points() -> void:
 
 	assert_eq(main.interact(DeskState.Target.GRADED_PILE), DeskState.Action.PUT_DOWN)
 	assert_true(points.text.contains(Strings.POINTS_FORMAT % Config.POINTS_PERFECT_TEST))
-	assert_true(points.text.contains(Strings.GRADED_COUNT_FORMAT % [1, Config.PILE_SIZE]))
+	assert_true(points.visible, "the points show up when they change")
+	var float_label: Label = main.get_node_or_null("HUD/Root/PointsFloat")
+	assert_not_null(float_label, "the gain floats up")
+	if float_label != null:
+		assert_eq(float_label.text, Strings.POINTS_GAIN_FORMAT % Config.POINTS_PERFECT_TEST)
 	assert_true(result.visible)
 	assert_eq(result.text, TextFormat.result_text(main.desk_state().last_result))
 
@@ -215,9 +219,9 @@ func test_crosshair_finds_the_drawer() -> void:
 func test_running_out_of_ink_while_marking() -> void:
 	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
 	var panel: PaperPanel = main.get_node("HUD/PaperPanel")
-	var ink_bar: ProgressBar = main.get_node("HUD/Root/InkBar")
 	var desk: DeskState = main.desk_state()
-	assert_eq(ink_bar.value, 1.0)
+	assert_false(main.has_node("HUD/Root/InkBar"), "no ink bar: the pen on the paper shows the ink")
+	assert_eq(panel.pen_ink(), 1.0)
 
 	main.interact(DeskState.Target.UNGRADED_PILE)
 	desk.pen.use(desk.pen.ink - 1)  # One unit of ink left.
@@ -230,7 +234,7 @@ func test_running_out_of_ink_while_marking() -> void:
 	TestHelpers.draw_shape(panel, StrokeRecognizer.Shape.CHECK, small)
 	assert_eq(desk.held_paper.questions[0].mark, Question.Mark.CHECK)
 	assert_true(panel.is_out_of_ink_shown(), "the last drop was used")
-	assert_eq(ink_bar.value, 0.0)
+	assert_eq(panel.pen_ink(), 0.0, "the pen's ink window is empty")
 	# The rest of that drop runs out partway through the next mark.
 	TestHelpers.draw_shape(panel, StrokeRecognizer.Shape.CROSS, panel.mark_box_rect(1))
 	assert_eq(desk.held_paper.questions[1].mark, Question.Mark.NONE, "no ink, no mark")
@@ -238,7 +242,7 @@ func test_running_out_of_ink_while_marking() -> void:
 	main.stop_marking()
 
 	assert_eq(main.interact(DeskState.Target.PEN_CUP), DeskState.Action.NEW_PEN)
-	assert_eq(ink_bar.value, 1.0)
+	assert_eq(panel.pen_ink(), 1.0, "a fresh pen")
 	main.start_marking()
 	assert_false(panel.is_out_of_ink_shown())
 	panel.press(1, Question.Mark.CHECK)
@@ -365,8 +369,6 @@ func test_coffee_machine_is_clickable_and_refills() -> void:
 	assert_false(main.get_node("Desk/Mug").visible)
 	assert_eq(main.interact(DeskState.Target.COFFEE_MACHINE), DeskState.Action.FILL_MUG)
 	assert_eq(desk.mug_cups, desk.mug_capacity())
-	var label: Label = main.get_node("HUD/Root/CoffeeLabel")
-	assert_eq(label.text, Strings.COFFEE_MUG_FORMAT % [desk.mug_cups, desk.mug_capacity()], "cups shown")
 
 
 func test_desk_body_does_not_block_clicking_the_drawer() -> void:

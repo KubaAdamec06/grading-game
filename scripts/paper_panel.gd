@@ -81,8 +81,9 @@ const BRIBE_FONT_SIZE: int = 18
 ## Where the pen rests when the mouse is off the paper: outside its bottom right corner, this
 ## far right of the edge and up from the bottom (so it never covers the writing).
 const PEN_REST_OUTSIDE := Vector2(70.0, 60.0)
-## The paper (and the key behind it) shrinks to fit the screen, leaving this much room around it.
-const PAPER_FIT_MARGIN: float = 24.0
+## The paper (and the key behind it) shrinks to fit the screen, leaving this much room at the
+## sides, and above and below (the hint line is under it: nothing covers the paper).
+const PAPER_FIT_MARGIN := Vector2(24.0, 80.0)
 ## The second sheet in hand (the answer key) sits this far behind the test, peeking out, and
 ## darker; while flipping, the sheet going back slides this far aside.
 const BACK_SHEET_OFFSET := Vector2(28.0, 22.0)
@@ -500,7 +501,7 @@ func _place_sheets() -> void:
 	_stack.pivot_offset = _stack.size * 0.5
 	_stack.rotation = deg_to_rad(PAPER_TILT_DEG)
 	# A tall test (a quiz with its options) is held a little further away, so it fits the screen.
-	var room: Vector2 = get_viewport_rect().size - Vector2.ONE * PAPER_FIT_MARGIN * 2.0
+	var room: Vector2 = get_viewport_rect().size - PAPER_FIT_MARGIN * 2.0
 	var tilt: float = absf(_stack.rotation)
 	var turned := Vector2(_stack.size.x * cos(tilt) + _stack.size.y * sin(tilt),
 		_stack.size.x * sin(tilt) + _stack.size.y * cos(tilt))  # (The tilted paper's bounding box.)

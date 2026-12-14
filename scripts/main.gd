@@ -2,10 +2,6 @@ extends Node3D
 ## The classroom scene: owns the desk state, handles clicks, marking, standing up and sitting
 ## down, and keeps the 3D objects and the HUD in sync with the state.
 
-const INK_FILL_COLOR := Color(0.2, 0.35, 0.85)
-const LOW_INK_FILL_COLOR := Color(0.9, 0.25, 0.2)
-const COFFEE_FILL_COLOR := Color(0.55, 0.33, 0.15)
-const LOW_COFFEE_FILL_COLOR := Color(0.9, 0.25, 0.2)
 const EYELID_SHADER: Shader = preload("res://shaders/eyelids.gdshader")
 ## Physics layer of things the crosshair can click (walls and furniture are on layer 2).
 const INTERACT_LAYER_MASK: int = 1
@@ -80,6 +76,13 @@ const ENDING_CAMERA_YAW: float = 0.0
 const ENDING_CAPTION_MARGIN: float = 40.0
 ## Gap between the points block and the result line under it.
 const HUD_LINE_GAP: float = 8.0
+## The "+12" that floats up beside the points when they change.
+const POINTS_FLOAT_FONT_SIZE: int = 26
+const POINTS_FLOAT_OUTLINE: int = 6
+const POINTS_FLOAT_FROM := Vector2(150.0, 0.0)
+const POINTS_FLOAT_RISE: float = 36.0
+const POINTS_GAIN_COLOR := Color(0.55, 1.0, 0.5)
+const POINTS_SPEND_COLOR := Color(1.0, 0.75, 0.4)
 
 @onready var _player: Teacher = $Player
 @onready var _camera: Camera3D = $Player/Camera
@@ -130,10 +133,6 @@ var _eyelids: ColorRect
 @onready var _crosshair: Control = $HUD/Root/Center/Crosshair
 @onready var _points_label: Label = $HUD/Root/Points
 @onready var _result_label: Label = $HUD/Root/Result
-@onready var _ink_label: Label = $HUD/Root/InkLabel
-@onready var _ink_bar: ProgressBar = $HUD/Root/InkBar
-@onready var _coffee_label: Label = $HUD/Root/CoffeeLabel
-@onready var _coffee_bar: ProgressBar = $HUD/Root/CoffeeBar
 @onready var _menu: MenuCard = $HUD/Menu
 @onready var _sounds: SoundPlayer = $Sounds
 @onready var _shop: ShopPanel = $HUD/Shop
@@ -171,9 +170,9 @@ var _knowledge_props: KnowledgeProps
 var _key_bodies: Dictionary = {}
 ## True while the paper is held up close for marking (mouse free, no looking around).
 var _marking: bool = false
-## Meter fills; they turn red when running low.
-var _ink_fill := StyleBoxFlat.new()
-var _coffee_fill := StyleBoxFlat.new()
+## The points shown last (-1 before the first look), and how long they stay on screen.
+var _points_seen: int = -1
+var _points_show_left: float = 0.0
 ## Seconds the last result ("+10 points  ·  Perfect!") stays on screen.
 var _result_time_left: float = 0.0
 ## Which screen the game is on; the game starts at the title screen.
@@ -193,6 +192,14 @@ var save_path: String = SaveGame.PATH
 var settings_path: String = GameSettings.PATH
 ## Default key names in the hints -> the keys bound now (empty with the default keys).
 var _key_words: Dictionary = {}
+## The hint wanted now (before the key names are swapped in), and whether it is shown.
+var _hint_raw: String = ""
+var _hint_on: bool = false
+## Whether the hint on screen is still to be counted, and how long it has been there.
+var _hint_counting: bool = false
+var _hint_seen_for: float = 0.0
+## The hint counts changed since the settings were last written.
+var _settings_dirty: bool = false
 
 
 func _ready() -> void:
@@ -243,10 +250,6 @@ func _ready() -> void:
 	_paper_panel.shake = func() -> float: return _desk.pen_shake()
 	_paper_panel.pocket_pressed.connect(_on_pocket_pressed)
 	_result_label.visible = false
-	_ink_label.text = Strings.INK_LABEL
-	_coffee_label.text = Strings.COFFEE_LABEL
-	_ink_bar.add_theme_stylebox_override("fill", _ink_fill)
-	_coffee_bar.add_theme_stylebox_override("fill", _coffee_fill)
 	_menu.button_pressed.connect(_on_menu_button)
 	(_blur.material as ShaderMaterial).set_shader_parameter("max_pixels", Config.COFFEE_BLUR_MAX_PIXELS)
 	_refresh()
@@ -271,18 +274,19 @@ func _process(delta: float) -> void:
 		_refresh()
 	var awake_time: float = delta if MenuFlow.is_time_running(_screen, _marking, captured) else 0.0
 	_drowsiness.tick(awake_time, _desk.coffee.tiredness())
+	_school.show_time(_desk.lesson.clock_minutes(), _desk.lesson.bell_minutes())
 	_update_class()
 	# The bell waits while a menu is open, so it is never missed.
 	if _screen == MenuFlow.Screen.PLAYING and not _desk.is_year_over() and _desk.take_bell():
 		ring_bell()
-	_update_points_text()
+	_update_points(delta if _screen == MenuFlow.Screen.PLAYING else 0.0)  # (Menus don't fade them.)
 	if _result_time_left > 0.0:
 		_result_time_left -= delta
 		if _result_time_left <= 0.0:
 			_result_label.visible = false
 	_update_coffee()
 	# The target and the mouse capture (alt-tab, browser) can change any frame.
-	_update_hud()
+	_update_hud(delta)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -473,6 +477,7 @@ func toggle_standing() -> bool:
 ## Swaps in a different desk state (tests use a tiny pile). Call before playing.
 func use_desk_state(desk: DeskState) -> void:
 	_desk = desk
+	_points_seen = -1  # (A loaded year's points aren't a change.)
 	_shown_quiz_version = -1  # (A new game: its own answer keys.)
 	_place_station()
 	_refresh()
@@ -871,7 +876,6 @@ func start_game() -> void:
 	_screen = MenuFlow.Screen.PLAYING
 	_menu.close()
 	_settings_panel.visible = false
-	_hint.visible = _settings.hints
 	_player.set_look_enabled(true)
 
 
@@ -920,6 +924,7 @@ func _on_shop_buy(item: int) -> void:
 
 ## Stops play and shows the menu for `screen_to_show` (title, pause or year over).
 func _open_menu(screen_to_show: MenuFlow.Screen) -> void:
+	_save_settings_if_changed()
 	_screen = screen_to_show
 	_hint.visible = false
 	_player.set_look_enabled(false)
@@ -1032,24 +1037,30 @@ func _refresh() -> void:
 	if _marking:
 		_update_panel_buttons()
 	_update_ink_display()
-	_update_points_text()
+	_update_points(0.0)
 	_update_coffee()
 	_update_mug()
 
 
-## The points block in the top left (the lesson clock in it changes every second).
-func _update_points_text() -> void:
-	var points_text: String = "%s\n%s\n%s" % [Strings.POINTS_FORMAT % _desk.points,
-		Strings.GRADED_COUNT_FORMAT % [_desk.pile.graded, _desk.pile.total],
-		TextFormat.lesson_hud(_desk.lesson, _desk.next_room())]
-	if _desk.colleague.is_stack_active():
-		points_text += "\n" + Strings.HUD_ADVANCED_LEFT_FORMAT % (_desk.colleague.stack_remaining
-			+ (1 if _desk.colleague.stack_in_hand else 0))
+## The points block (points, the streak, "you can afford an upgrade") is hidden until the
+## points change: then it shows for a while and fades, and the change floats up beside it.
+## Never over the paper while marking.
+func _update_points(delta: float) -> void:
+	if _points_seen < 0:
+		_points_seen = _desk.points  # (The points a game starts with aren't news.)
+	elif _desk.points != _points_seen:
+		_float_points(_desk.points - _points_seen)
+		_points_seen = _desk.points
+		_points_show_left = Config.POINTS_SHOW_SECONDS
+	_points_show_left = maxf(_points_show_left - delta, 0.0)
+	var points_text: String = Strings.POINTS_FORMAT % _desk.points
 	if _desk.upgrades.has_streak_bonus():
 		points_text += "\n" + Strings.HUD_STREAK_FORMAT % [_desk.perfect_streak,
 			_desk.upgrades.streak_multiplier(_desk.perfect_streak)]
 	if _desk.can_afford_any_upgrade():
 		points_text += "\n" + Strings.HUD_CAN_BUY
+	_points_label.visible = _points_show_left > 0.0 and not _marking
+	_points_label.modulate.a = clampf(_points_show_left / Config.POINTS_FADE_SECONDS, 0.0, 1.0)
 	if _points_label.text == points_text:
 		return
 	_points_label.text = points_text
@@ -1058,24 +1069,34 @@ func _update_points_text() -> void:
 		+ HUD_LINE_GAP
 
 
+## "+12" (or "-30" after buying) floats up beside the points and fades.
+func _float_points(change: int) -> void:
+	var label := Label.new()
+	label.text = Strings.POINTS_CHANGE_FORMAT % change if change < 0 else Strings.POINTS_GAIN_FORMAT % change
+	label.add_theme_font_size_override("font_size", POINTS_FLOAT_FONT_SIZE)
+	label.add_theme_color_override("font_color", POINTS_GAIN_COLOR if change > 0 else POINTS_SPEND_COLOR)
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	label.add_theme_constant_override("outline_size", POINTS_FLOAT_OUTLINE)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.position = _points_label.position + POINTS_FLOAT_FROM
+	label.name = "PointsFloat"
+	_points_label.get_parent().add_child(label)
+	var tween := label.create_tween().set_parallel()
+	tween.tween_property(label, "position:y", label.position.y - POINTS_FLOAT_RISE, Config.POINTS_FLOAT_SECONDS)
+	tween.tween_property(label, "modulate:a", 0.0, Config.POINTS_FLOAT_SECONDS).set_ease(Tween.EASE_IN)
+	tween.chain().tween_callback(label.queue_free)
+
+
 func _update_panel_buttons() -> void:
 	_paper_panel.set_ink(_desk.has_ink_to_mark(), _desk.has_ink_to_grade())
 
 
-## The ink bar and the ink window in the pen on the paper.
+## The ink window in the pen on the paper (no ink bar: the pen shows it).
 func _update_ink_display() -> void:
-	_ink_bar.value = _desk.pen.fraction()
-	_ink_fill.bg_color = LOW_INK_FILL_COLOR if _desk.pen.is_low() else INK_FILL_COLOR
 	_paper_panel.set_pen_ink(_desk.pen.fraction())
 
 
 func _update_coffee() -> void:
-	_coffee_bar.value = _desk.coffee.level
-	var label: String = Strings.COFFEE_LABEL if _desk.upgrades.has_desk_coffee_machine() \
-		else Strings.COFFEE_MUG_FORMAT % [_desk.mug_cups, _desk.mug_capacity()]
-	if _coffee_label.text != label:
-		_coffee_label.text = label
-	_coffee_fill.bg_color = LOW_COFFEE_FILL_COLOR if _desk.coffee.is_low() else COFFEE_FILL_COLOR
 	var blur: float = _desk.coffee.tiredness()
 	_blur.visible = blur > 0.0
 	(_blur.material as ShaderMaterial).set_shader_parameter("amount", blur)
@@ -1084,7 +1105,7 @@ func _update_coffee() -> void:
 	(_eyelids.material as ShaderMaterial).set_shader_parameter("closure", _drowsiness.closure)
 
 
-func _update_hud() -> void:
+func _update_hud(delta: float = 0.0) -> void:
 	var captured: bool = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	_crosshair.visible = captured and not _marking
 	var text: String = TextFormat.hint_for(_desk.action_for(_looked_at, _looked_key), captured,
@@ -1095,16 +1116,37 @@ func _update_hud() -> void:
 		TextFormat.coffee_low_hint(_desk))
 	if _marking and _desk.upgrades.has_mark_stamps():
 		text = Strings.HINT_MARKING_STAMPS
+	var lasting: bool = TextFormat.is_lasting_hint(text)  # (Before any tip is added in front.)
 	if _marking and _paper_panel.is_key_in_front():
 		text = Strings.HINT_KEY_IN_FRONT
 		if _desk.keys.desk.size() > 1:
 			text = Strings.HINT_LEAF_KEYS + Strings.HINT_SEPARATOR + text
+		lasting = false
 	elif _marking and not _paper_panel.key_text().is_empty() and _flips_done < Config.KEY_FLIP_HINT_TIMES:
 		text = Strings.HINT_FLIP_TO_KEY + Strings.HINT_SEPARATOR + text
-	text = TextFormat.with_keys(text, _key_words)
-	if _hint.text != text:
-		_hint.text = text
-	_hint.visible = _hint.visible and _settings.hints
+	_show_hint(text, lasting, delta)
+
+
+## Puts `text` on the hint line (`lasting`: a warning or where to go, always shown). Each other
+## hint shows only its first few times, and counts once it has been on screen for a moment, so
+## glancing past things doesn't use it up. None with hints off.
+func _show_hint(text: String, lasting: bool = false, delta: float = 0.0) -> void:
+	if _screen == MenuFlow.Screen.PLAYING:
+		if text != _hint_raw:
+			_hint_raw = text
+			_hint_on = _settings.hint_allowed(text, lasting)
+			_hint_counting = _hint_on and not lasting
+			_hint_seen_for = 0.0
+		elif _hint_counting:
+			_hint_seen_for += delta
+			if _hint_seen_for >= Config.HINT_COUNT_SECONDS:
+				_hint_counting = false
+				_settings.count_hint(text)
+				_settings_dirty = true  # (Written at the next menu or save, not mid-play.)
+	var shown: String = TextFormat.with_keys(text, _key_words)
+	if _hint.text != shown:
+		_hint.text = shown
+	_hint.visible = _screen == MenuFlow.Screen.PLAYING and _hint_on
 
 
 func _is_near_chair() -> bool:
@@ -1164,6 +1206,8 @@ func _clickable_under_crosshair(from: Vector3, forward: Vector3) -> DeskState.Ta
 ## Takes `settings` and applies them: keys, sound, mouse, screen, hints. `by_player` is true
 ## when the player changed them (a click: on web, fullscreen is only allowed then).
 func use_settings(settings: GameSettings, by_player: bool = true) -> void:
+	if _settings.hints != settings.hints or settings.hints_seen.size() < _settings.hints_seen.size():
+		_hint_raw = ""  # (Hints turned on or off, or started over: look at the hint again.)
 	_settings = settings
 	_key_words = TextFormat.key_words(settings)
 	InputSetup.apply_keys(settings)
@@ -1174,8 +1218,6 @@ func use_settings(settings: GameSettings, by_player: bool = true) -> void:
 		var mode := DisplayServer.WINDOW_MODE_FULLSCREEN if settings.fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
 		if DisplayServer.window_get_mode() != mode:
 			DisplayServer.window_set_mode(mode)
-	if _screen == MenuFlow.Screen.PLAYING:
-		_hint.visible = settings.hints
 
 
 func settings() -> GameSettings:
@@ -1216,6 +1258,7 @@ func _controls_text() -> PackedStringArray:
 
 ## Saves the year (and where the teacher stands) in the one slot. Not after the year is over.
 func save_game() -> bool:
+	_save_settings_if_changed()
 	if _desk.is_year_over() or _screen == MenuFlow.Screen.ENDING:
 		return false
 	var look: Vector2 = _player.look_angles()
@@ -1261,3 +1304,15 @@ func _place_teacher(scene: Dictionary) -> void:
 	var pitch: float = reader.number(scene, "pitch", -PI, PI)
 	if reader.ok:
 		_player.look_toward(yaw, pitch)
+
+
+## Writes the settings if the hint counts changed (at menus and saves, never mid-play).
+func _save_settings_if_changed() -> void:
+	if _settings_dirty:
+		_settings_dirty = false
+		_settings.save_to(settings_path)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_save_settings_if_changed()
