@@ -566,6 +566,16 @@ func is_mug_in_hand() -> bool:
 	return _mug_in_hand and not upgrades.has_desk_coffee_machine()
 
 
+## Whether the mug is the bigger mug (before the thermos replaces it).
+func has_big_mug() -> bool:
+	return not has_thermos() and upgrades.level(Upgrades.Category.COFFEE) >= Config.COFFEE_BIG_MUG_LEVEL
+
+
+## How full the mug (or thermos) is: 0 empty .. 1 full.
+func mug_share() -> float:
+	return MugFill.share(mug_cups, mug_capacity())
+
+
 ## Whether the mug is a thermos by now.
 func has_thermos() -> bool:
 	return upgrades.level(Upgrades.Category.COFFEE) >= Config.COFFEE_THERMOS_LEVEL

@@ -119,10 +119,16 @@ const COFFEE_DRAIN_MULTIPLIERS: Array[float] = [1.0, 0.75, 0.75, 0.75, 0.75]
 ## Cups the mug holds by coffee level: a mug, a bigger mug, a thermos. Each drink at the desk
 ## wakes the teacher right up; an empty one goes to the coffee machine in the cabinet.
 const MUG_CUPS: Array[int] = [2, 2, 3, 5, 5]
+## From this coffee level on the mug is the bigger one (taller and wider on the desk).
+const COFFEE_BIG_MUG_LEVEL: int = 2
 ## From this coffee level on the mug is a thermos (looks the part).
 const COFFEE_THERMOS_LEVEL: int = 3
 ## From this coffee level on, the mug on the desk refills itself: use it (E), no walking.
 const COFFEE_DESK_MACHINE_LEVEL: int = 4
+## How long the coffee in the mug takes to sink after a drink (or rise when filled), seconds.
+const MUG_LEVEL_SECONDS: float = 0.7
+## Below this share of a full mug the coffee is gone: only the dry bottom shows.
+const MUG_EMPTY_SHARE: float = 0.01
 const PEN_UPGRADE_PRICES: Array[int] = [20, 150, 400]
 ## Pen ink by pen level (more ink, faster writing, spare pens in reach).
 const PEN_INK_CAPACITIES: Array[int] = [PEN_INK_CAPACITY, PEN_INK_CAPACITY * 2,

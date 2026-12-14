@@ -49,11 +49,7 @@ const CARRIED_STACK_SIZE := Vector3(0.32, 0.14, 0.24)
 const CARRIED_STACK_AT := Vector3(0.0, -0.34, -0.48)
 const CARRIED_STACK_COLOR := Color(0.95, 0.95, 0.92)
 ## The mug carried to the coffee machine and back (in view, bottom right).
-const HELD_MUG_AT := Vector3(0.26, -0.24, -0.5)
-## The thermos (from Config.COFFEE_THERMOS_LEVEL): taller, steel.
-const THERMOS_RADIUS: float = 0.04
-const THERMOS_HEIGHT: float = 0.2
-const THERMOS_COLOR := Color(0.62, 0.66, 0.7)
+const HELD_MUG_AT := Vector3(0.26, -0.29, -0.5)
 ## Where the mug goes back down: a coaster under it.
 const COASTER_RADIUS: float = 0.065
 const COASTER_HEIGHT: float = 0.006
@@ -105,12 +101,12 @@ var _classroom: Classroom
 @onready var _station: Array[Node3D] = [$Desk, $Chair, $SeatPoint, $StandPoint]
 var _station_base: Array[Vector3] = []
 var _carried_stack: MeshInstance3D
-## The mug in hand (on the way to the coffee machine), the desk mug's two looks, its coaster
-## and the desk coffee machine.
-var _held_mug: MeshInstance3D
-var _mug_mesh: Mesh
-var _thermos_mesh: Mesh
-var _mug_base_y: float
+## The mug in hand (on the way to the coffee machine), the one on the desk, its coaster and
+## the desk coffee machine.
+var _held_mug: CoffeeMug
+var _desk_mug: CoffeeMug
+## How full the mug looks (eased after a drink or a fill).
+var _mug_fill := MugFill.new()
 var _mug_height: float
 var _mug_click_size: Vector3
 var _desk_machine: MeshInstance3D
@@ -290,6 +286,7 @@ func _process(delta: float) -> void:
 		_result_time_left -= delta
 		if _result_time_left <= 0.0:
 			_result_label.visible = false
+	_animate_mug(delta)
 	_update_coffee()
 	# The target and the mouse capture (alt-tab, browser) can change any frame.
 	_update_hud(delta)
@@ -483,6 +480,7 @@ func toggle_standing() -> bool:
 ## Swaps in a different desk state (tests use a tiny pile). Call before playing.
 func use_desk_state(desk: DeskState) -> void:
 	_desk = desk
+	_mug_fill.snap(desk.mug_share())  # (A loaded mug shows its level at once.)
 	_points_seen = -1  # (A loaded year's points aren't a change.)
 	_shown_quiz_version = -1  # (A new game: its own answer keys.)
 	_place_station()
@@ -667,18 +665,15 @@ func _find_surface(from: Vector3, forward: Vector3) -> bool:
 	return _in_sight(from, _surface_spot)
 
 
-## The thermos look, the coaster, the desk coffee machine and the mug in hand.
+## The mug on the desk (built in code, standing on the desk top), the coaster, the desk coffee
+## machine and the mug in hand.
 func _make_mug_props() -> void:
-	_mug_mesh = _mug.mesh
-	_mug_base_y = _mug.position.y
 	_mug_height = _mug.get_aabb().size.y
 	_mug_click_size = _mug_click_shape().size
-	var thermos := CylinderMesh.new()
-	thermos.top_radius = THERMOS_RADIUS
-	thermos.bottom_radius = THERMOS_RADIUS
-	thermos.height = THERMOS_HEIGHT
-	thermos.material = _plain_material(THERMOS_COLOR)
-	_thermos_mesh = thermos
+	_mug.mesh = null  # (The scene's plain cylinder only marks the spot.)
+	_desk_mug = CoffeeMug.new()
+	_desk_mug.position.y = -_mug_height * 0.5
+	_mug.add_child(_desk_mug)
 	var coaster := MeshInstance3D.new()
 	var disc := CylinderMesh.new()
 	disc.top_radius = COASTER_RADIUS
@@ -696,22 +691,22 @@ func _make_mug_props() -> void:
 	_desk_machine.position = _mug.position + DESK_MACHINE_OFFSET
 	_desk_machine.visible = false
 	_mug.get_parent().add_child(_desk_machine)
-	_held_mug = MeshInstance3D.new()
+	_held_mug = CoffeeMug.new()
 	_held_mug.position = HELD_MUG_AT
 	_held_mug.visible = false
 	_camera.add_child(_held_mug)
 
 
-## The mug on the desk (or in hand): a mug or a thermos, and where it is.
+## The mug on the desk (or in hand): a mug, the bigger mug or a thermos, and where it is.
 func _update_mug() -> void:
 	var thermos: bool = _desk.has_thermos()
-	var mesh: Mesh = _thermos_mesh if thermos else _mug_mesh
-	_mug.mesh = mesh
-	_held_mug.mesh = mesh
-	_mug.position.y = _mug_base_y + ((THERMOS_HEIGHT - _mug_height) * 0.5 if thermos else 0.0)
-	# The click box grows with the thermos.
-	_mug_click_shape().size = Vector3(_mug_click_size.x,
-		_mug_click_size.y + (THERMOS_HEIGHT - _mug_height if thermos else 0.0), _mug_click_size.z)
+	_desk_mug.set_look(thermos, _desk.has_big_mug())
+	_held_mug.set_look(thermos, _desk.has_big_mug())
+	# The click box grows with the mug, up from the desk top.
+	var taller: float = _desk_mug.height() - CoffeeMug.MUG_HEIGHT
+	var shape: CollisionShape3D = _mug_click_node()
+	(shape.shape as BoxShape3D).size = _mug_click_size + Vector3(0.0, maxf(taller, 0.0), 0.0)
+	shape.position.y = maxf(taller, 0.0) * 0.5
 	var in_hand: bool = _desk.is_mug_in_hand()
 	_mug.visible = not in_hand  # (Its click target stays: the spot to put it back.)
 	# Out of view while a test is held up or the year is over.
@@ -719,8 +714,20 @@ func _update_mug() -> void:
 	_desk_machine.visible = _desk.upgrades.has_desk_coffee_machine()
 
 
+## The coffee in the mug (and in the thermos window) sinks after a drink and rises when filled.
+func _animate_mug(delta: float) -> void:
+	_mug_fill.aim(_desk.mug_share())
+	var level: float = _mug_fill.advance(delta)
+	_desk_mug.show_level(level)
+	_held_mug.show_level(level)
+
+
+func _mug_click_node() -> CollisionShape3D:
+	return _mug.get_node("Target/Shape")
+
+
 func _mug_click_shape() -> BoxShape3D:
-	return (_mug.get_node("Target/Shape") as CollisionShape3D).shape as BoxShape3D
+	return _mug_click_node().shape as BoxShape3D
 
 
 static func _plain_material(color: Color) -> StandardMaterial3D:
