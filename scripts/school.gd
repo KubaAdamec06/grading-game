@@ -97,6 +97,9 @@ var _your_class_labels: Array[Label3D] = []
 var _lit_plate: StandardMaterial3D
 ## Seconds since the school was built (students shift about by it).
 var _break_time: float = 0.0
+## Each class's chatter in the corridor at the break, and how loud it is now (0 to 1).
+var _chatter: Array[AudioStreamPlayer3D] = []
+var _chatter_level: float = 0.0
 
 
 func _ready() -> void:
@@ -111,6 +114,7 @@ func _ready() -> void:
 	_build_cabinet()
 	for room in SchoolLayout.ROOM_COUNT:
 		_build_desk_shell(room)
+	_build_chatter()
 	_build_catalog()
 
 
@@ -146,6 +150,7 @@ func catalog_target() -> StaticBody3D:
 ## door sign is lit (the player's class waits there, with no teacher).
 func show_classes(class_room: int, break_left: float, viewer_room: int, delta: float) -> void:
 	_break_time += delta
+	_update_chatter(break_left, delta)
 	for index in _classrooms.size():
 		var seen: bool = SchoolBreak.can_see_into(viewer_room, index)
 		_classrooms[index].show_break(break_left, _break_time, seen, index == class_room)
@@ -443,3 +448,41 @@ func _label(text: String, at: Vector3, turn: float) -> Label3D:
 	label.alpha_cut = Label3D.ALPHA_CUT_DISCARD
 	add_child(label)
 	return label
+
+
+## A looping chatter in the corridor where each class stands at the break (quiet until then).
+func _build_chatter() -> void:
+	var talk := load(SoundBank.SOUND_DIR + SoundBank.HALLWAY_CHATTER) as AudioStream
+	if talk == null:
+		return
+	if "loop" in talk:
+		talk.set("loop", true)
+	var seats: int = Config.CLASS_ROWS * Config.CLASS_COLUMNS
+	for room in SchoolLayout.ROOM_COUNT:
+		var voices := AudioStreamPlayer3D.new()
+		voices.stream = talk
+		voices.bus = AudioSetup.EFFECTS
+		voices.unit_size = Config.CHATTER_UNIT_SIZE
+		voices.position = SchoolBreak.group_middle(room, seats >> 1, seats) + Vector3.UP * Config.CHATTER_HEIGHT
+		add_child(voices)
+		_chatter.append(voices)
+
+
+## The chatter swells as the classes go out and dies down as they come back in.
+func _update_chatter(break_left: float, delta: float) -> void:
+	var out: bool = SchoolBreak.phase(break_left) != SchoolBreak.Phase.SEATED
+	_chatter_level = move_toward(_chatter_level, 1.0 if out else 0.0, delta / Config.CHATTER_FADE_SECONDS)
+	for room in _chatter.size():
+		var voices: AudioStreamPlayer3D = _chatter[room]
+		if _chatter_level <= 0.0:
+			if voices.playing:
+				voices.stop()
+			continue
+		voices.volume_db = Config.CHATTER_VOLUME_DB + linear_to_db(_chatter_level)
+		if not voices.playing:
+			voices.play(room * Config.CHATTER_OFFSET_SECONDS)  # (Each class says something else.)
+
+
+## How loud the corridor chatter is now (0 to 1; for tests).
+func chatter_level() -> float:
+	return _chatter_level

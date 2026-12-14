@@ -20,6 +20,10 @@ var _look_enabled: bool = true
 var sensitivity: float = Config.MOUSE_SENSITIVITY
 var invert_y: bool = false
 var _seated: bool = true
+var _footsteps := Footsteps.new()
+
+## A foot came down while walking (for the footstep sound).
+signal stepped
 
 
 func _ready() -> void:
@@ -64,7 +68,14 @@ func _physics_process(_delta: float) -> void:
 	velocity = MoveMath.walk_velocity(_walk_input(), _yaw, Config.WALK_SPEED) if can_walk \
 		else Vector3.ZERO
 	if not _seated:
+		var from: Vector3 = global_position
 		move_and_slide()
+		var moved: Vector3 = global_position - from
+		moved.y = 0.0
+		if moved.length() < Config.MIN_STEP_MOVE:
+			_footsteps.stop()
+		elif _footsteps.walk(moved.length()):
+			stepped.emit()
 
 
 ## Stands up at `stand_position` (next to the chair). False if already standing.
@@ -83,6 +94,7 @@ func sit_down(seat_position: Vector3) -> bool:
 		return false
 	_seated = true
 	velocity = Vector3.ZERO
+	_footsteps.stop()  # (The first step after getting up comes half a stride in.)
 	global_position = seat_position
 	_set_eye_height()
 	return true

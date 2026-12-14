@@ -126,7 +126,7 @@ func test_mug_text() -> void:
 	for action in [DeskState.Action.TAKE_MUG, DeskState.Action.PUT_DOWN_MUG, DeskState.Action.DRINK,
 			DeskState.Action.FILL_MUG, DeskState.Action.MUG_FULL, DeskState.Action.NEED_MUG]:
 		assert_ne(TextFormat.hint_for(action, true), Strings.HINT_LOOK, "a hint for action %d" % action)
-	assert_eq(SoundSynth.sound_for_action(DeskState.Action.DRINK), SoundSynth.Sound.COFFEE)
+	assert_eq(SoundSynth.sound_for_action(DeskState.Action.DRINK), SoundSynth.Sound.MUG)
 	assert_eq(SoundSynth.sound_for_action(DeskState.Action.FILL_MUG), SoundSynth.Sound.COFFEE)
 
 

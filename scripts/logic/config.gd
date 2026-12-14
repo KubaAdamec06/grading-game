@@ -281,7 +281,27 @@ const BRIBE_STASH_MAX_VISIBLE: int = 32
 const SOUND_MIX_RATE: int = 22050
 const SOUND_VOLUME_DB: float = -6.0
 ## How many sounds can play at once.
-const SOUND_VOICES: int = 4
+const SOUND_VOICES: int = 6
+## Footsteps: one every this many metres walked.
+const FOOTSTEP_METRES: float = 0.75
+## The music plays quietly (dB under the music volume setting), one track after another, and
+## drops by MUSIC_DUCK_DB while the bell rings, coming back over MUSIC_DUCK_RELEASE_SECONDS.
+const MUSIC_VOLUME_DB: float = -14.0
+const MUSIC_DUCK_DB: float = 14.0
+const MUSIC_DUCK_RELEASE_SECONDS: float = 3.0
+## Students chattering in the corridor at the break: how loud, and how far it carries.
+const CHATTER_VOLUME_DB: float = -8.0
+const CHATTER_UNIT_SIZE: float = 2.5
+## The chatter swells up and dies down over this long as the classes go out and come in.
+const CHATTER_FADE_SECONDS: float = 3.0
+## The chatter comes from head height, each class from a different part of the recording
+## (this many seconds further in; the recording is longer than ROOM_COUNT of these).
+const CHATTER_HEIGHT: float = 1.5
+const CHATTER_OFFSET_SECONDS: float = 8.0
+## Less than this (metres in a physics frame) is standing still, e.g. pressing into a wall.
+const MIN_STEP_MOVE: float = 0.001
+## The music goes down over this long when the bell starts (not at once, so it doesn't click).
+const MUSIC_DUCK_ATTACK_SECONDS: float = 0.15
 
 # --- Mouse look ---
 ## Radians of turn per pixel of mouse motion.

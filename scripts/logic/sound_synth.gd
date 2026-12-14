@@ -1,11 +1,12 @@
 class_name SoundSynth
 extends RefCounted
-## Placeholder sound effects made from code (no audio files yet): short tones and filtered
-## noise, turned into 16-bit mono PCM. Also decides which sound goes with which action.
+## Sound effects made from code where there is no recording (SoundBank has the recordings):
+## short tones and filtered noise, turned into 16-bit mono PCM. Also decides which sound goes
+## with which action.
 
 enum Sound {
 	NONE, PAPER, PEN, DRAWER, PEN_CLICK, COFFEE, UI_CLICK, YEAR_END, PURCHASE, KNOCK, POCKET,
-	WHISPER, CAUGHT, FALSE_ALARM, BELL, PHONE_BEEP, RUSTLE, STAMP,
+	WHISPER, CAUGHT, FALSE_ALARM, BELL, PHONE_BEEP, RUSTLE, STAMP, MUG, DRAWER_CLOSE, FOOTSTEP,
 }
 
 const PCM_MAX: float = 32767.0
@@ -39,6 +40,8 @@ const KNOCK_GAP_SECONDS: float = 0.12
 const KNOCK_COUNT: int = 2
 ## Pocketing a bribe: a short high clink.
 const POCKET_TONE: Array[float] = [2093.0, 0.07, 0.3]
+## A mug set down (if its recording is missing): a lower clink.
+const MUG_TONE: Array[float] = [1046.5, 0.07, 0.3]
 ## Passing a note: very quiet whispering, hissy syllables nobody can make out.
 const WHISPER_SECONDS: float = 1.4
 const WHISPER_VOLUME: float = 0.06
@@ -102,12 +105,16 @@ static func sound_for_action(action: DeskState.Action) -> Sound:
 				DeskState.Action.PICK_UP_ADVANCED, DeskState.Action.PICK_UP_STACKS, \
 				DeskState.Action.PUT_DOWN_STACKS, DeskState.Action.OPEN_SHOP:
 			return Sound.PAPER
-		DeskState.Action.OPEN_DRAWER, DeskState.Action.CLOSE_DRAWER:
+		DeskState.Action.OPEN_DRAWER:
 			return Sound.DRAWER
+		DeskState.Action.CLOSE_DRAWER:
+			return Sound.DRAWER_CLOSE
 		DeskState.Action.NEW_PEN:
 			return Sound.PEN_CLICK
-		DeskState.Action.REFILL_COFFEE, DeskState.Action.DRINK, DeskState.Action.FILL_MUG:
-			return Sound.COFFEE
+		DeskState.Action.REFILL_COFFEE, DeskState.Action.FILL_MUG:
+			return Sound.COFFEE  # (Pouring.)
+		DeskState.Action.DRINK:
+			return Sound.MUG
 	return Sound.NONE
 
 
@@ -118,8 +125,12 @@ static func samples_for(sound: Sound, mix_rate: int) -> PackedFloat32Array:
 			return _noise_recipe(PAPER_NOISE, mix_rate)
 		Sound.PEN:
 			return _noise_recipe(PEN_NOISE, mix_rate)
-		Sound.DRAWER:
+		Sound.DRAWER, Sound.DRAWER_CLOSE:
 			return _noise_recipe(DRAWER_NOISE, mix_rate)
+		Sound.MUG:
+			return tone(MUG_TONE[0], MUG_TONE[1], MUG_TONE[2], mix_rate)
+		Sound.FOOTSTEP:
+			return _noise_recipe(KNOCK_NOISE, mix_rate)
 		Sound.COFFEE:
 			return _noise_recipe(COFFEE_NOISE, mix_rate)
 		Sound.PEN_CLICK:

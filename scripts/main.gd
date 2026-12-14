@@ -135,6 +135,7 @@ var _eyelids: ColorRect
 @onready var _result_label: Label = $HUD/Root/Result
 @onready var _menu: MenuCard = $HUD/Menu
 @onready var _sounds: SoundPlayer = $Sounds
+var _music: MusicPlayer
 @onready var _shop: ShopPanel = $HUD/Shop
 ## Which clickable body is which target.
 @onready var _targets: Dictionary = {
@@ -208,6 +209,10 @@ func _ready() -> void:
 	_settings_panel.name = "Settings"
 	$HUD.add_child(_settings_panel)
 	_settings_panel.changed.connect(_on_settings_changed)
+	_music = MusicPlayer.new()
+	_music.name = "Music"
+	add_child(_music)
+	_player.stepped.connect(_on_stepped)
 	_settings_panel.closed.connect(_on_settings_closed)
 	if get_parent() != get_tree().root:  # (Inside tests or tools: never the player's own files.)
 		save_path = TEST_SAVE_PATH
@@ -366,7 +371,7 @@ func interact(target: DeskState.Target) -> DeskState.Action:
 		_show_result(_desk.last_result)
 		if _desk.take_colleague_thanks():
 			_show_note(Strings.COLLEAGUE_THANKS)
-			_sounds.play(SoundSynth.Sound.COFFEE)
+			_sounds.play(SoundSynth.Sound.MUG)  # (He left a coffee.)
 		if _desk.is_year_over():
 			_end_year()
 		elif _desk.colleague.pending:
@@ -810,6 +815,7 @@ func _play_ending(delta: float) -> void:
 		_ending_caption.text = caption
 	if _ending.take_bell():
 		_sounds.play(SoundSynth.Sound.BELL)
+		_music.duck_for_bell()
 	if _ending.is_cheering() and _confetti == null:
 		_confetti = PaperConfetti.new()
 		add_child(_confetti)
@@ -900,6 +906,7 @@ func ring_bell() -> void:
 		return
 	stop_marking()
 	_sounds.play(SoundSynth.Sound.BELL)
+	_music.duck_for_bell()
 	_seat_class()
 	_show_note(TextFormat.bell_text(_desk.lesson))
 	_show_note(TextFormat.lesson_report(_desk))
@@ -1326,3 +1333,7 @@ func _save_settings_if_changed() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		_save_settings_if_changed()
+
+
+func _on_stepped() -> void:
+	_sounds.play(SoundSynth.Sound.FOOTSTEP)
