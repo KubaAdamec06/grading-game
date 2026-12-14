@@ -95,7 +95,36 @@ const MENU_CONTROLS: PackedStringArray = [
 	"Space: stand up / sit down  ·  WASD: walk",
 	"Esc: pause",
 ]
-const MENU_START: String = "Start grading"
+const MENU_START: String = "New game"
+const MENU_CONTINUE: String = "Continue"
+const MENU_SETTINGS: String = "Settings"
+const MENU_SAVE_AND_QUIT: String = "Save and quit to menu"
+const MENU_CONFIRM_NEW: String = "Yes, start over"
+const MENU_CANCEL: String = "Cancel"
+const CONFIRM_NEW_TITLE: String = "Start a new year?"
+const CONFIRM_NEW_SUBTITLE: String = "Your saved year will be lost."
+const CONFIRM_NEW_LINES: PackedStringArray = ["The saved game is overwritten. This can't be undone."]
+## Shown on the title screen when the save could not be loaded.
+const SAVE_DAMAGED_NOTE: String = "The saved game could not be loaded (damaged or from an older version)."
+const SAVE_FAILED_NOTE: String = "The game could not be saved."
+
+# --- Settings screen ---
+const SETTINGS_TITLE: String = "Settings"
+const SETTINGS_SENSITIVITY: String = "Mouse sensitivity"
+const SETTINGS_INVERT_Y: String = "Invert mouse up/down"
+const SETTINGS_MASTER: String = "Volume"
+const SETTINGS_EFFECTS: String = "Sound effects"
+const SETTINGS_MUSIC: String = "Music"
+const SETTINGS_FULLSCREEN: String = "Fullscreen"
+const SETTINGS_HINTS: String = "Show hints"
+const SETTINGS_KEYS: String = "Keys"
+const SETTINGS_PRESS_KEY: String = "Press a key..."
+const SETTINGS_RESET_KEYS: String = "Default keys"
+const SETTINGS_BACK: String = "Back"
+## How the hints write each action's default key; swapped for the key bound now (TextFormat.with_keys).
+const KEY_WORDS := {&"interact": "E", &"stand_up": "Space", &"flip_key": "Tab", &"pause": "Esc"}
+## What each bindable action is called on the settings screen.
+const ACTION_NAMES := {&"interact": "Use things", &"stand_up": "Stand up / sit down", &"flip_key": "Flip to the answer key", &"pause": "Pause"}
 const MENU_RESUME: String = "Resume"
 const MENU_QUIT: String = "Quit"
 const PAUSE_TITLE: String = "Paused"

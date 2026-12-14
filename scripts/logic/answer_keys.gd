@@ -187,3 +187,35 @@ func shallowest_buried() -> int:
 		if places[subject] == Place.PILE and (found == StudentTest.NO_KEY or buried_at[subject] > buried_at[found]):
 			found = subject
 	return found
+
+
+# --- Saving ---
+
+func save_state() -> Dictionary:
+	var points: Array = []
+	for spot in spots:
+		points.append(SaveReader.from_vector3(spot))
+	return {"places": places.duplicate(), "spots": points, "drawer": drawer.duplicate(),
+		"desk": desk.duplicate(), "buried_at": buried_at.duplicate()}
+
+
+## Loads what save_state() wrote; every sheet must be in exactly one place.
+func load_state(data: Dictionary, reader: SaveReader) -> void:
+	var total: int = count()
+	places = reader.integers(data, "places", 0, Place.size() - 1, total)
+	var points: Array = reader.array(data, "spots", total)
+	for subject in points.size():
+		spots[subject] = reader.vector3(points[subject], "key spot")
+	buried_at = reader.integers(data, "buried_at", 0, 1 << 30, total)
+	drawer = reader.integers(data, "drawer", 0, maxi(total - 1, 0))
+	desk = reader.integers(data, "desk", 0, maxi(total - 1, 0))
+	if not reader.ok:
+		return
+	for subject in total:
+		var in_drawer: int = drawer.count(subject)
+		var on_desk: int = desk.count(subject)
+		if in_drawer != (1 if places[subject] == Place.DRAWER else 0) \
+				or on_desk != (1 if places[subject] == Place.DESK else 0):
+			reader.fail("answer key %d is in two places" % subject)
+	if places.count(Place.HAND) > 1:
+		reader.fail("two answer keys in hand")

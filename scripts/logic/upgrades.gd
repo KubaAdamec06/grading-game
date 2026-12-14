@@ -323,3 +323,22 @@ func perfect_points(base: int, streak: int, seconds: float) -> int:
 	if bonuses >= Config.BONUS_SPEED_LEVEL and seconds <= Config.SPEED_BONUS_SECONDS:
 		points += Config.SPEED_BONUS_POINTS
 	return roundi(points * streak_multiplier(streak))
+
+
+# --- Saving ---
+
+func save_state() -> Dictionary:
+	return {"levels": _levels.duplicate(), "stamps": _stamps.duplicate()}
+
+
+func load_state(data: Dictionary, reader: SaveReader) -> void:
+	var levels: Array[int] = reader.integers(data, "levels", 0, 99, Category.size())
+	var stamps: Array[bool] = reader.booleans(data, "stamps", Stamp.size())
+	if not reader.ok:
+		return
+	for category in Category.size():
+		if levels[category] > max_level(category as Category):
+			reader.fail("upgrade %d is past its top tier" % category)
+			return
+	_levels = levels
+	_stamps = stamps

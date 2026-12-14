@@ -5,9 +5,13 @@ extends GutTest
 
 func test_menu_choices() -> void:
 	assert_eq(MenuFlow.choices_for(MenuFlow.Screen.TITLE, true),
-		[MenuFlow.Choice.START, MenuFlow.Choice.QUIT] as Array[MenuFlow.Choice])
+		[MenuFlow.Choice.START, MenuFlow.Choice.SETTINGS, MenuFlow.Choice.QUIT] as Array[MenuFlow.Choice])
+	assert_eq(MenuFlow.choices_for(MenuFlow.Screen.TITLE, true, true),
+		[MenuFlow.Choice.CONTINUE, MenuFlow.Choice.START, MenuFlow.Choice.SETTINGS, MenuFlow.Choice.QUIT] as Array[MenuFlow.Choice])
 	assert_eq(MenuFlow.choices_for(MenuFlow.Screen.PAUSED, true),
-		[MenuFlow.Choice.RESUME, MenuFlow.Choice.QUIT] as Array[MenuFlow.Choice])
+		[MenuFlow.Choice.RESUME, MenuFlow.Choice.SETTINGS, MenuFlow.Choice.SAVE_AND_QUIT, MenuFlow.Choice.QUIT] as Array[MenuFlow.Choice])
+	assert_eq(MenuFlow.choices_for(MenuFlow.Screen.CONFIRM_NEW, true),
+		[MenuFlow.Choice.CONFIRM_NEW, MenuFlow.Choice.CANCEL] as Array[MenuFlow.Choice])
 	assert_eq(MenuFlow.choices_for(MenuFlow.Screen.YEAR_OVER, true),
 		[MenuFlow.Choice.NEW_YEAR, MenuFlow.Choice.QUIT] as Array[MenuFlow.Choice])
 	assert_eq(MenuFlow.choices_for(MenuFlow.Screen.PLAYING, true).size(), 0)
@@ -16,7 +20,7 @@ func test_menu_choices() -> void:
 func test_no_quit_button_on_web() -> void:
 	for screen in [MenuFlow.Screen.TITLE, MenuFlow.Screen.PAUSED, MenuFlow.Screen.YEAR_OVER]:
 		assert_does_not_have(MenuFlow.choices_for(screen, false), MenuFlow.Choice.QUIT)
-		assert_eq(MenuFlow.choices_for(screen, false).size(), 1)
+		assert_eq(MenuFlow.choices_for(screen, false).size(), MenuFlow.choices_for(screen, true).size() - 1)
 
 
 func test_every_choice_has_a_label() -> void:

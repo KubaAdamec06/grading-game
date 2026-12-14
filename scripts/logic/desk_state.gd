@@ -24,6 +24,8 @@ const DESK_TARGETS: Array[Target] = [Target.UNGRADED_PILE, Target.GRADED_PILE, T
 ## The stacks the teacher picks up at the bell.
 const PILE_TARGETS: Array[Target] = [Target.UNGRADED_PILE, Target.GRADED_PILE, Target.ADVANCED_PILE]
 
+## The seed this year was made from (the papers, keys and class all come from it).
+var game_seed: int = 0
 var pile: PileState
 var generator: TestGenerator
 ## The paper in hand, or null.
@@ -100,10 +102,11 @@ var lesson := LessonClock.new()
 var _bell: bool = false
 
 
-func _init(game_seed: int, total_tests: int = Config.PILE_SIZE) -> void:
+func _init(seed_of_year: int, total_tests: int = Config.PILE_SIZE) -> void:
+	game_seed = seed_of_year
 	pile = PileState.new(total_tests)
-	generator = TestGenerator.new(game_seed, pile.total)
-	class_watch = ClassWatch.new(game_seed)
+	generator = TestGenerator.new(seed_of_year, pile.total)
+	class_watch = ClassWatch.new(seed_of_year)
 
 
 func is_holding() -> bool:
@@ -708,3 +711,109 @@ func interact(target: Target, key: int = StudentTest.NO_KEY, spot: Vector3 = Vec
 			mug_cups = mug_capacity()
 			return Action.FILL_MUG
 	return Action.NONE
+
+
+# --- Saving ---
+
+## Everything needed to carry on later (see SaveGame). A paper in hand is kept as which paper
+## it is, unmarked: it comes back fresh, with any bribe already pocketed staying pocketed.
+## Half-done digging and leafing are not kept.
+func save_state() -> Dictionary:
+	var held := {"from": "none"}
+	if is_holding():
+		if held_paper.is_advanced:
+			held = {"from": "advanced", "visit": colleague.current_visit,
+				"index": colleague.stack_total - colleague.stack_remaining - 1}
+		else:
+			held = {"from": "pile", "index": pile.taken_count() - 1}
+		held["bribe_pocketed"] = held_paper.bribe_pocketed
+	return {
+		"seed": str(game_seed), "pile": pile.save_state(), "held": held,
+		"points": points, "points_earned": points_earned, "perfect_count": perfect_count,
+		"perfect_streak": perfect_streak, "picked_up_at": picked_up_at, "drawer_open": drawer_open,
+		"keys": keys.save_state(), "pen": pen.save_state(), "pens_used": pens_used,
+		"coffee": coffee.save_state(), "cups_drunk": cups_drunk, "mug_cups": mug_cups,
+		"mug_in_hand": _mug_in_hand, "ink_credit": _ink_credit,
+		"decisions_right": decisions_right, "decisions_total": decisions_total,
+		"play_seconds": play_seconds, "upgrades": upgrades.save_state(),
+		"colleague": colleague.save_state(), "colleague_thanks": _colleague_thanks,
+		"bribes_found": bribes_found, "bribe_stash": bribe_stash.duplicate(),
+		"room": room, "carrying": carrying, "class": class_watch.save_state(),
+		"lesson": lesson.save_state(),
+	}
+
+
+## A desk loaded from what save_state() wrote, or null if the data is damaged (see `reader`).
+static func from_save(data: Dictionary, reader: SaveReader) -> DeskState:
+	var seed_text = data.get("seed")
+	if not seed_text is String or not (seed_text as String).is_valid_int():
+		reader.fail("seed is not a number")
+		return null
+	var pile_data: Dictionary = reader.dict(data, "pile")
+	var total: int = reader.integer(pile_data, "total", 1, 1 << 24)
+	if not reader.ok:
+		return null
+	var desk := DeskState.new((seed_text as String).to_int(), total)
+	desk._load_state(data, reader)
+	return desk if reader.ok else null
+
+
+func _load_state(data: Dictionary, reader: SaveReader) -> void:
+	pile.load_state(reader.dict(data, "pile"), reader)
+	points = reader.integer(data, "points", 0, 1 << 40)
+	points_earned = reader.integer(data, "points_earned", 0, 1 << 40)
+	perfect_count = reader.integer(data, "perfect_count", 0, 1 << 30)
+	perfect_streak = reader.integer(data, "perfect_streak", 0, 1 << 30)
+	picked_up_at = reader.number(data, "picked_up_at", 0.0, 1.0e9)
+	drawer_open = reader.boolean(data, "drawer_open")
+	keys.load_state(reader.dict(data, "keys"), reader)
+	upgrades.load_state(reader.dict(data, "upgrades"), reader)
+	pen.load_state(reader.dict(data, "pen"), reader)
+	pens_used = reader.integer(data, "pens_used", 0, 1 << 30)
+	coffee.load_state(reader.dict(data, "coffee"), reader)
+	cups_drunk = reader.integer(data, "cups_drunk", 0, 1 << 30)
+	mug_cups = reader.integer(data, "mug_cups", 0, 1 << 10)
+	_mug_in_hand = reader.boolean(data, "mug_in_hand")
+	_ink_credit = reader.number(data, "ink_credit", 0.0, 1.0e6)
+	decisions_right = reader.integer(data, "decisions_right", 0, 1 << 40)
+	decisions_total = reader.integer(data, "decisions_total", 0, 1 << 40)
+	play_seconds = reader.number(data, "play_seconds", 0.0, 1.0e9)
+	colleague.load_state(reader.dict(data, "colleague"), reader)
+	_colleague_thanks = reader.boolean(data, "colleague_thanks")
+	bribes_found = reader.integer(data, "bribes_found", 0, 1 << 30)
+	bribe_stash = reader.integers(data, "bribe_stash", 0, Strings.BRIBE_ITEMS.size() - 1)
+	room = reader.integer(data, "room", 0, SchoolLayout.ROOM_COUNT - 1)
+	carrying = reader.boolean(data, "carrying")
+	class_watch.load_state(reader.dict(data, "class"), reader)
+	lesson.load_state(reader.dict(data, "lesson"), reader)
+	if decisions_right > decisions_total:
+		reader.fail("more right decisions than decisions")
+	if not reader.ok:
+		return
+	_load_held(reader.dict(data, "held"), reader)
+
+
+## Puts the paper that was in hand back in hand (fresh), checking it matches the pile.
+func _load_held(held: Dictionary, reader: SaveReader) -> void:
+	match held.get("from"):
+		"none":
+			if pile.held != 0 or colleague.stack_in_hand:
+				reader.fail("a paper is missing from the hand")
+		"pile":
+			var index: int = reader.integer(held, "index", 0, pile.total - 1)
+			if reader.ok and (pile.held != 1 or index != pile.taken_count() - 1 or colleague.stack_in_hand):
+				reader.fail("the paper in hand doesn't match the pile")
+			if reader.ok:
+				held_paper = generator.generate(index)
+		"advanced":
+			var visit: int = reader.integer(held, "visit", 0, 1 << 20)
+			var index: int = reader.integer(held, "index", 0, 1 << 20)
+			if reader.ok and (not colleague.stack_in_hand or pile.held != 0 or visit != colleague.current_visit
+					or index != colleague.stack_total - colleague.stack_remaining - 1):
+				reader.fail("the advanced test in hand doesn't match his stack")
+			if reader.ok:
+				held_paper = generator.generate_advanced(visit, index)
+		_:
+			reader.fail("what is in hand is unknown")
+	if held_paper != null:
+		held_paper.bribe_pocketed = reader.boolean(held, "bribe_pocketed")

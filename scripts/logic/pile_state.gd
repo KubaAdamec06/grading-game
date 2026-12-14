@@ -57,3 +57,18 @@ static func visible_sheets(count: int, total_tests: int, max_sheets: int) -> int
 	var clamped: int = mini(count, total_tests)
 	var scaled: int = ceili(float(clamped) * float(max_sheets) / float(total_tests))
 	return clampi(mini(scaled, clamped), 1, max_sheets)
+
+
+# --- Saving ---
+
+func save_state() -> Dictionary:
+	return {"total": total, "ungraded": ungraded, "held": held, "graded": graded}
+
+
+## Loads what save_state() wrote (the pile must add up to `total`, which is already set).
+func load_state(data: Dictionary, reader: SaveReader) -> void:
+	ungraded = reader.integer(data, "ungraded", 0, total)
+	held = reader.integer(data, "held", 0, 1)
+	graded = reader.integer(data, "graded", 0, total)
+	if ungraded + held + graded != total:
+		reader.fail("the pile doesn't add up")

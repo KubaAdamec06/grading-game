@@ -36,3 +36,13 @@ func tiredness() -> float:
 ## How far (pixels) a tired hand's line wanders from where the pen is guided.
 func pen_shake() -> float:
 	return Config.PEN_SHAKE_MAX_PIXELS * tiredness()
+
+
+# --- Saving ---
+
+func save_state() -> Dictionary:
+	return {"level": level}
+
+
+func load_state(data: Dictionary, reader: SaveReader) -> void:
+	level = reader.number(data, "level", 0.0, 1.0)

@@ -83,3 +83,24 @@ func file() -> bool:
 func visit_line() -> String:
 	var lines: PackedStringArray = Strings.COLLEAGUE_VISIT_LINES
 	return lines[clampi(visits_done, 0, lines.size() - 1)]
+
+
+# --- Saving ---
+
+func save_state() -> Dictionary:
+	return {"visits_done": visits_done, "pending": pending, "current_visit": current_visit,
+		"stack_total": stack_total, "stack_remaining": stack_remaining,
+		"stack_in_hand": stack_in_hand, "accepted": accepted_count, "declined": declined_count,
+		"graded_total": graded_total}
+
+
+func load_state(data: Dictionary, reader: SaveReader) -> void:
+	visits_done = reader.integer(data, "visits_done", 0, 1 << 20)
+	pending = reader.boolean(data, "pending")
+	current_visit = reader.integer(data, "current_visit", -1, 1 << 20)
+	stack_total = reader.integer(data, "stack_total", 0, 1 << 20)
+	stack_remaining = reader.integer(data, "stack_remaining", 0, stack_total)
+	stack_in_hand = reader.boolean(data, "stack_in_hand")
+	accepted_count = reader.integer(data, "accepted", 0, 1 << 20)
+	declined_count = reader.integer(data, "declined", 0, 1 << 20)
+	graded_total = reader.integer(data, "graded_total", 0, 1 << 30)

@@ -16,6 +16,9 @@ var _pitch_min: float = deg_to_rad(Config.LOOK_PITCH_MIN_DEG)
 var _pitch_max: float = deg_to_rad(Config.LOOK_PITCH_MAX_DEG)
 ## False while the player is busy with something else (marking a paper): no look, no capture.
 var _look_enabled: bool = true
+## Set from the settings: how far the view turns per pixel, and whether up and down swap.
+var sensitivity: float = Config.MOUSE_SENSITIVITY
+var invert_y: bool = false
 var _seated: bool = true
 
 
@@ -37,8 +40,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		var motion := event as InputEventMouseMotion
-		var look: Vector2 = LookMath.apply_mouse_motion(_yaw, _pitch, motion.screen_relative,
-			Config.MOUSE_SENSITIVITY, _pitch_min, _pitch_max)
+		var moved: Vector2 = motion.screen_relative
+		if invert_y:
+			moved.y = -moved.y
+		var look: Vector2 = LookMath.apply_mouse_motion(_yaw, _pitch, moved, sensitivity, _pitch_min, _pitch_max)
 		_yaw = look.x
 		_pitch = look.y
 		_apply_look()

@@ -38,3 +38,14 @@ func fraction() -> float:
 
 func is_low() -> bool:
 	return fraction() <= Config.PEN_INK_LOW_FRACTION
+
+
+# --- Saving ---
+
+func save_state() -> Dictionary:
+	return {"capacity": capacity, "ink": ink}
+
+
+func load_state(data: Dictionary, reader: SaveReader) -> void:
+	capacity = reader.integer(data, "capacity", 1, 1 << 20)
+	ink = reader.integer(data, "ink", 0, capacity)

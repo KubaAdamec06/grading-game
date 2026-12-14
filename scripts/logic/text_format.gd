@@ -347,3 +347,38 @@ static func lesson_report(desk: DeskState) -> String:
 	return Strings.LESSON_REPORT_FORMAT % [desk.pile.graded - lesson.graded_at_start,
 		desk.points_earned - lesson.earned_at_start, desk.class_watch.caught - lesson.caught_at_start,
 		desk.class_watch.missed - lesson.missed_at_start]
+
+
+static var _key_pattern: RegEx
+static var _key_pattern_source: String = ""
+
+
+## `text` with the default key names in it ("E", "Space", "Tab", "Esc") swapped for `words`
+## (default name -> the name of the key bound now). One pass, so swapped keys don't swap back.
+static func with_keys(text: String, words: Dictionary) -> String:
+	if words.is_empty():
+		return text
+	var names := PackedStringArray()
+	for word in words:
+		names.append(word)
+	var source: String = "\\b(" + "|".join(names) + ")\\b"
+	if source != _key_pattern_source:  # (Built once per set of swapped keys, not every frame.)
+		_key_pattern_source = source
+		_key_pattern = RegEx.create_from_string(source)
+	var pattern: RegEx = _key_pattern
+	var result: String = ""
+	var at: int = 0
+	for found in pattern.search_all(text):
+		result += text.substr(at, found.get_start() - at) + str(words[found.get_string()])
+		at = found.get_end()
+	return result + text.substr(at)
+
+
+## For with_keys: for each action not on its default key, its default name -> its key now.
+static func key_words(settings: GameSettings) -> Dictionary:
+	var words := {}
+	for action in Strings.KEY_WORDS:
+		var now: int = settings.key_for(action)
+		if now != GameSettings.DEFAULT_KEYS[action]:
+			words[Strings.KEY_WORDS[action]] = OS.get_keycode_string(now as Key)
+	return words

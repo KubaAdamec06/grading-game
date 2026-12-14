@@ -180,10 +180,35 @@ var _result_time_left: float = 0.0
 var _screen: MenuFlow.Screen = MenuFlow.Screen.TITLE
 ## What each button of the open menu does, in button order.
 var _menu_choices: Array[MenuFlow.Choice] = []
+## The player's settings (kept in user://), their screen, and the menu to go back to from it.
+var _settings := GameSettings.new()
+var _settings_panel: SettingsPanel
+var _settings_from: MenuFlow.Screen = MenuFlow.Screen.TITLE
+## A line to show on the title screen (the save would not load).
+var _title_note: String = ""
+## Where the save files go (tests point these elsewhere).
+const TEST_SAVE_PATH: String = "user://test_save.json"
+const TEST_SETTINGS_PATH: String = "user://test_settings.json"
+var save_path: String = SaveGame.PATH
+var settings_path: String = GameSettings.PATH
+## Default key names in the hints -> the keys bound now (empty with the default keys).
+var _key_words: Dictionary = {}
 
 
 func _ready() -> void:
 	InputSetup.ensure_actions()
+	_settings_panel = SettingsPanel.new()
+	_settings_panel.name = "Settings"
+	$HUD.add_child(_settings_panel)
+	_settings_panel.changed.connect(_on_settings_changed)
+	_settings_panel.closed.connect(_on_settings_closed)
+	if get_parent() != get_tree().root:  # (Inside tests or tools: never the player's own files.)
+		save_path = TEST_SAVE_PATH
+		settings_path = TEST_SETTINGS_PATH
+		SaveGame.erase(save_path)
+		if FileAccess.file_exists(settings_path):
+			DirAccess.remove_absolute(settings_path)
+	use_settings(GameSettings.load_from(settings_path), false)
 	_station.append(_make_pen_stand())
 	for part in _station:
 		_station_base.append(part.position)
@@ -270,6 +295,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if _screen == MenuFlow.Screen.PAUSED and event.is_action_pressed("pause"):
 		start_game()
+		get_viewport().set_input_as_handled()
+		return
+	if _screen == MenuFlow.Screen.SETTINGS and event.is_action_pressed("pause"):
+		_settings_panel.close()
 		get_viewport().set_input_as_handled()
 		return
 	if _screen == MenuFlow.Screen.SHOP and event.is_action_pressed("pause"):
@@ -741,6 +770,7 @@ func _on_stamp_pressed(region: int) -> void:
 
 ## The last test is filed: the ending scene plays, then the year's stats.
 func _end_year() -> void:
+	SaveGame.erase(save_path)  # (The year is over: nothing left to continue.)
 	_sounds.play(SoundSynth.Sound.YEAR_END)
 	stop_marking()
 	_screen = MenuFlow.Screen.ENDING
@@ -760,7 +790,7 @@ func _end_year() -> void:
 func _play_ending(delta: float) -> void:
 	_ending.advance(delta)
 	# The skip hint only once a click or E does skip.
-	var caption: String = "%s\n%s" % [_ending.line(), Strings.ENDING_SKIP] if _ending.can_skip() else _ending.line()
+	var caption: String = "%s\n%s" % [_ending.line(), TextFormat.with_keys(Strings.ENDING_SKIP, _key_words)] if _ending.can_skip() else _ending.line()
 	if _ending_caption.text != caption:
 		_ending_caption.text = caption
 	if _ending.take_bell():
@@ -840,7 +870,8 @@ func start_game() -> void:
 		return
 	_screen = MenuFlow.Screen.PLAYING
 	_menu.close()
-	_hint.visible = true
+	_settings_panel.visible = false
+	_hint.visible = _settings.hints
 	_player.set_look_enabled(true)
 
 
@@ -858,6 +889,7 @@ func ring_bell() -> void:
 	_seat_class()
 	_show_note(TextFormat.bell_text(_desk.lesson))
 	_show_note(TextFormat.lesson_report(_desk))
+	save_game()
 
 
 ## Opens the upgrades catalog (from its table in the cabinet; not over a menu).
@@ -891,15 +923,21 @@ func _open_menu(screen_to_show: MenuFlow.Screen) -> void:
 	_screen = screen_to_show
 	_hint.visible = false
 	_player.set_look_enabled(false)
-	_menu_choices = MenuFlow.choices_for(screen_to_show, not OS.has_feature("web"))
+	_menu_choices = MenuFlow.choices_for(screen_to_show, not OS.has_feature("web"),
+		SaveGame.can_continue(save_path))
 	var labels := PackedStringArray()
 	for choice in _menu_choices:
 		labels.append(MenuFlow.choice_label(choice))
 	match screen_to_show:
 		MenuFlow.Screen.TITLE:
-			_menu.open(Strings.GAME_TITLE, Strings.MENU_TAGLINE, Strings.MENU_CONTROLS, labels)
+			var lines: PackedStringArray = _controls_text()
+			if not _title_note.is_empty():
+				lines.append(_title_note)
+			_menu.open(Strings.GAME_TITLE, Strings.MENU_TAGLINE, lines, labels)
 		MenuFlow.Screen.PAUSED:
-			_menu.open(Strings.PAUSE_TITLE, Strings.PAUSE_SUBTITLE, Strings.MENU_CONTROLS, labels)
+			_menu.open(Strings.PAUSE_TITLE, Strings.PAUSE_SUBTITLE, _controls_text(), labels)
+		MenuFlow.Screen.CONFIRM_NEW:
+			_menu.open(Strings.CONFIRM_NEW_TITLE, Strings.CONFIRM_NEW_SUBTITLE, Strings.CONFIRM_NEW_LINES, labels)
 		MenuFlow.Screen.YEAR_OVER:
 			_menu.open(Strings.END_TITLE, Strings.END_SUBTITLE, TextFormat.year_stats(_desk), labels)
 		MenuFlow.Screen.VISIT:
@@ -912,12 +950,33 @@ func _on_menu_button(index: int) -> void:
 		return
 	_sounds.play(SoundSynth.Sound.UI_CLICK)
 	match _menu_choices[index]:
-		MenuFlow.Choice.START, MenuFlow.Choice.RESUME:
+		MenuFlow.Choice.START:
+			if SaveGame.can_continue(save_path):
+				_open_menu(MenuFlow.Screen.CONFIRM_NEW)  # (Starting over would overwrite it.)
+			else:
+				start_game()
+		MenuFlow.Choice.CONFIRM_NEW:
+			SaveGame.erase(save_path)
 			start_game()
+		MenuFlow.Choice.CANCEL:
+			_open_menu(MenuFlow.Screen.TITLE)
+		MenuFlow.Choice.CONTINUE:
+			if not continue_game():
+				_title_note = Strings.SAVE_DAMAGED_NOTE
+				_open_menu(MenuFlow.Screen.TITLE)
+		MenuFlow.Choice.RESUME:
+			start_game()
+		MenuFlow.Choice.SETTINGS:
+			open_settings()
+		MenuFlow.Choice.SAVE_AND_QUIT:
+			if save_game():  # (If it couldn't be saved, stay: the note says so.)
+				get_tree().reload_current_scene()
 		MenuFlow.Choice.NEW_YEAR:
 			get_tree().reload_current_scene()
 		MenuFlow.Choice.QUIT:
-			get_tree().quit()
+			# Quitting mid-year keeps the year, as quitting to the menu does (and stays if it can't).
+			if _screen != MenuFlow.Screen.PAUSED or save_game():
+				get_tree().quit()
 		MenuFlow.Choice.ACCEPT:
 			if _desk.colleague.accept():
 				_show_note(Strings.COLLEAGUE_ACCEPTED)
@@ -1042,8 +1101,10 @@ func _update_hud() -> void:
 			text = Strings.HINT_LEAF_KEYS + Strings.HINT_SEPARATOR + text
 	elif _marking and not _paper_panel.key_text().is_empty() and _flips_done < Config.KEY_FLIP_HINT_TIMES:
 		text = Strings.HINT_FLIP_TO_KEY + Strings.HINT_SEPARATOR + text
+	text = TextFormat.with_keys(text, _key_words)
 	if _hint.text != text:
 		_hint.text = text
+	_hint.visible = _hint.visible and _settings.hints
 
 
 func _is_near_chair() -> bool:
@@ -1096,3 +1157,107 @@ func _clickable_under_crosshair(from: Vector3, forward: Vector3) -> DeskState.Ta
 		return DeskState.Target.NEXT_DESK if shell_room == _desk.next_room() else DeskState.Target.OTHER_DESK
 	_looked_key = _key_bodies.get(hit["collider"], StudentTest.NO_KEY)
 	return _targets.get(hit["collider"], DeskState.Target.NONE)
+
+
+# --- Settings ---
+
+## Takes `settings` and applies them: keys, sound, mouse, screen, hints. `by_player` is true
+## when the player changed them (a click: on web, fullscreen is only allowed then).
+func use_settings(settings: GameSettings, by_player: bool = true) -> void:
+	_settings = settings
+	_key_words = TextFormat.key_words(settings)
+	InputSetup.apply_keys(settings)
+	AudioSetup.apply(settings)
+	_player.sensitivity = settings.mouse_sensitivity()
+	_player.invert_y = settings.invert_y
+	if DisplayServer.get_name() != "headless" and (by_player or not OS.has_feature("web")):
+		var mode := DisplayServer.WINDOW_MODE_FULLSCREEN if settings.fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
+		if DisplayServer.window_get_mode() != mode:
+			DisplayServer.window_set_mode(mode)
+	if _screen == MenuFlow.Screen.PLAYING:
+		_hint.visible = settings.hints
+
+
+func settings() -> GameSettings:
+	return _settings
+
+
+## Opens the settings screen over the current menu (title or pause).
+func open_settings() -> void:
+	if _screen != MenuFlow.Screen.TITLE and _screen != MenuFlow.Screen.PAUSED:
+		return
+	_settings_from = _screen
+	_screen = MenuFlow.Screen.SETTINGS
+	_menu.close()
+	_settings_panel.open(_settings)
+
+
+func _on_settings_changed(changed: GameSettings) -> void:
+	use_settings(changed.duplicate())
+	_settings.save_to(settings_path)  # (Kept at once: quitting with the screen open loses nothing.)
+
+
+## Back from the settings: keep them and show the menu we came from.
+func _on_settings_closed() -> void:
+	_settings.save_to(settings_path)
+	if _screen == MenuFlow.Screen.SETTINGS:
+		_open_menu(_settings_from)
+
+
+## The controls list with the keys bound now.
+func _controls_text() -> PackedStringArray:
+	var lines := PackedStringArray()
+	for line in Strings.MENU_CONTROLS:
+		lines.append(TextFormat.with_keys(line, _key_words))
+	return lines
+
+
+# --- Saving ---
+
+## Saves the year (and where the teacher stands) in the one slot. Not after the year is over.
+func save_game() -> bool:
+	if _desk.is_year_over() or _screen == MenuFlow.Screen.ENDING:
+		return false
+	var look: Vector2 = _player.look_angles()
+	var scene := {"position": SaveReader.from_vector3(_player.global_position),
+		"yaw": look.x, "pitch": look.y, "seated": _player.is_seated()}
+	var saved: bool = SaveGame.write(SaveGame.to_data(_desk, scene), save_path)
+	if not saved:
+		_show_note(Strings.SAVE_FAILED_NOTE)
+	return saved
+
+
+## Loads the saved year and carries on. False (nothing changed) if it can't be loaded.
+func continue_game() -> bool:
+	var data = SaveGame.read(save_path)
+	var reader := SaveReader.new()
+	var loaded: DeskState = SaveGame.desk_from(data, reader)
+	if loaded == null:
+		push_warning("The save could not be loaded: %s" % reader.problem)
+		return false
+	use_desk_state(loaded)
+	_place_teacher(SaveGame.scene_from(data))
+	_title_note = ""
+	start_game()
+	return true
+
+
+## Puts the teacher back where the save says (seated at the desk, or standing where they were).
+func _place_teacher(scene: Dictionary) -> void:
+	var reader := SaveReader.new()
+	var seated: bool = scene.get("seated", true) == true
+	var spot: Vector3 = reader.vector3(scene.get("position"), "teacher")
+	if seated or not reader.ok:
+		if not _player.is_seated():
+			_player.sit_down(_seat_point.global_position)
+		else:
+			_player.global_position = _seat_point.global_position
+	else:
+		if _player.is_seated():
+			_player.stand_up(spot)
+		else:
+			_player.global_position = spot
+	var yaw: float = reader.number(scene, "yaw", -TAU, TAU)
+	var pitch: float = reader.number(scene, "pitch", -PI, PI)
+	if reader.ok:
+		_player.look_toward(yaw, pitch)

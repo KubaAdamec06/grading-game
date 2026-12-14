@@ -7,13 +7,8 @@ const INTERACT: StringName = &"interact"
 const STAND_UP: StringName = &"stand_up"
 const FLIP_KEY: StringName = &"flip_key"
 const PAUSE: StringName = &"pause"
-## Each action's default key.
-const DEFAULT_KEYS := {
-	INTERACT: KEY_E,
-	STAND_UP: KEY_SPACE,
-	FLIP_KEY: KEY_TAB,
-	PAUSE: KEY_ESCAPE,
-}
+## Each action's default key (kept with the settings, which can change them).
+const DEFAULT_KEYS := GameSettings.DEFAULT_KEYS
 
 
 ## Adds every action that isn't there yet, with its default key. Safe to call again.
@@ -25,6 +20,21 @@ static func ensure_actions() -> void:
 		var key := InputEventKey.new()
 		key.physical_keycode = DEFAULT_KEYS[action]
 		InputMap.action_add_event(action, key)
+
+
+## Binds every action to its key in `settings` (replacing its old keys).
+static func apply_keys(settings: GameSettings) -> void:
+	ensure_actions()
+	for action in GameSettings.BINDABLE:
+		InputMap.action_erase_events(action)
+		var key := InputEventKey.new()
+		key.physical_keycode = settings.key_for(action) as Key
+		InputMap.action_add_event(action, key)
+
+
+## The name of key `keycode` as shown to the player ("E", "Space").
+static func key_label(keycode: int) -> String:
+	return OS.get_keycode_string(keycode as Key)
 
 
 ## The key bound to `action`, as text ("E"), for hints and the controls list.

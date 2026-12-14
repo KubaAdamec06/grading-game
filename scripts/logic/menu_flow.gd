@@ -3,19 +3,26 @@ extends RefCounted
 ## Which screen the game is on (title, playing, paused, year over), what each menu offers,
 ## and when time runs.
 
-enum Screen { PLAYING, TITLE, PAUSED, YEAR_OVER, SHOP, VISIT, ENDING }
-enum Choice { START, RESUME, NEW_YEAR, QUIT, ACCEPT, DECLINE }
+enum Screen { PLAYING, TITLE, PAUSED, YEAR_OVER, SHOP, VISIT, ENDING, SETTINGS, CONFIRM_NEW }
+## START is "New game". CONFIRM_NEW and CANCEL answer "start over and lose the save?".
+enum Choice { START, RESUME, NEW_YEAR, QUIT, ACCEPT, DECLINE, CONTINUE, SETTINGS, SAVE_AND_QUIT, CONFIRM_NEW, CANCEL }
 
 
-## The buttons a menu screen offers, in order. The shop has its own panel, so it gets none. `can_quit` is false on web, where a browser
-## tab can't be closed from inside the game. Empty while playing.
-static func choices_for(screen: Screen, can_quit: bool) -> Array[Choice]:
+## The buttons a menu screen offers, in order. The shop and the settings have their own panels,
+## so they get none. `can_quit` is false on web, where a browser tab can't be closed from inside
+## the game; `has_save` adds Continue to the title screen. Empty while playing.
+static func choices_for(screen: Screen, can_quit: bool, has_save: bool = false) -> Array[Choice]:
 	var choices: Array[Choice] = []
 	match screen:
 		Screen.TITLE:
-			choices.append(Choice.START)
+			if has_save:
+				choices.append(Choice.CONTINUE)
+			choices.append_array([Choice.START, Choice.SETTINGS])
 		Screen.PAUSED:
-			choices.append(Choice.RESUME)
+			choices.append_array([Choice.RESUME, Choice.SETTINGS, Choice.SAVE_AND_QUIT])
+		Screen.CONFIRM_NEW:
+			choices.append_array([Choice.CONFIRM_NEW, Choice.CANCEL])
+			return choices
 		Screen.YEAR_OVER:
 			choices.append(Choice.NEW_YEAR)
 		Screen.VISIT:
@@ -43,6 +50,16 @@ static func choice_label(choice: Choice) -> String:
 			return Strings.MENU_ACCEPT
 		Choice.DECLINE:
 			return Strings.MENU_DECLINE
+		Choice.CONTINUE:
+			return Strings.MENU_CONTINUE
+		Choice.SETTINGS:
+			return Strings.MENU_SETTINGS
+		Choice.SAVE_AND_QUIT:
+			return Strings.MENU_SAVE_AND_QUIT
+		Choice.CONFIRM_NEW:
+			return Strings.MENU_CONFIRM_NEW
+		Choice.CANCEL:
+			return Strings.MENU_CANCEL
 	return ""
 
 

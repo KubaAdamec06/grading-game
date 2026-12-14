@@ -162,3 +162,28 @@ func _roll_interval() -> float:
 
 func _roll_decoy_interval() -> float:
 	return _decoy_rng.randf_range(Config.DECOY_INTERVAL_MIN, Config.DECOY_INTERVAL_MAX)
+
+
+# --- Saving ---
+
+## The counts and where the dice are (cheats in progress are not kept: the class sits still
+## when a game is loaded).
+func save_state() -> Dictionary:
+	return {"caught": caught, "missed": missed, "false_alarms": false_alarms,
+		"rng": str(_rng.state), "decoy_rng": str(_decoy_rng.state),
+		"next_cheat_in": _next_cheat_in, "next_decoy_in": _next_decoy_in}
+
+
+func load_state(data: Dictionary, reader: SaveReader) -> void:
+	caught = reader.integer(data, "caught", 0, 1 << 30)
+	missed = reader.integer(data, "missed", 0, 1 << 30)
+	false_alarms = reader.integer(data, "false_alarms", 0, 1 << 30)
+	_next_cheat_in = reader.number(data, "next_cheat_in", 0.0, 1.0e6)
+	_next_decoy_in = reader.number(data, "next_decoy_in", 0.0, 1.0e6)
+	for key in ["rng", "decoy_rng"]:  # (64-bit states are kept as text: JSON numbers are doubles.)
+		var text = data.get(key)
+		if not text is String or not (text as String).is_valid_int():
+			reader.fail("%s is not a dice state" % key)
+	if reader.ok:
+		_rng.state = (data["rng"] as String).to_int()
+		_decoy_rng.state = (data["decoy_rng"] as String).to_int()

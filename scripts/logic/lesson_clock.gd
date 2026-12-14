@@ -37,3 +37,21 @@ func start_next(graded: int, earned: int, caught: int, missed: int) -> void:
 	earned_at_start = earned
 	caught_at_start = caught
 	missed_at_start = missed
+
+
+# --- Saving ---
+
+func save_state() -> Dictionary:
+	return {"number": number, "seconds_left": seconds_left, "ringing": ringing,
+		"graded_at_start": graded_at_start, "earned_at_start": earned_at_start,
+		"caught_at_start": caught_at_start, "missed_at_start": missed_at_start}
+
+
+func load_state(data: Dictionary, reader: SaveReader) -> void:
+	number = reader.integer(data, "number", 1, 1 << 20)
+	seconds_left = reader.number(data, "seconds_left", 0.0, Config.LESSON_SECONDS)
+	ringing = reader.boolean(data, "ringing")
+	graded_at_start = reader.integer(data, "graded_at_start", 0, 1 << 30)
+	earned_at_start = reader.integer(data, "earned_at_start", 0, 1 << 40)
+	caught_at_start = reader.integer(data, "caught_at_start", 0, 1 << 30)
+	missed_at_start = reader.integer(data, "missed_at_start", 0, 1 << 30)

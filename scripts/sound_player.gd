@@ -18,9 +18,11 @@ func _ready() -> void:
 		stream.stereo = false
 		stream.data = SoundSynth.to_pcm16(SoundSynth.samples_for(sound, Config.SOUND_MIX_RATE))
 		_streams[sound] = stream
+	AudioSetup.ensure_buses()
 	for i in Config.SOUND_VOICES:
 		var player := AudioStreamPlayer.new()
 		player.volume_db = Config.SOUND_VOLUME_DB
+		player.bus = AudioSetup.EFFECTS
 		add_child(player)
 		_players.append(player)
 

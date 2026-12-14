@@ -261,6 +261,17 @@ const SOUND_VOICES: int = 4
 # --- Mouse look ---
 ## Radians of turn per pixel of mouse motion.
 const MOUSE_SENSITIVITY: float = 0.0025
+
+# --- Settings ---
+## The mouse sensitivity setting multiplies MOUSE_SENSITIVITY, between these.
+const SENSITIVITY_SCALE_MIN: float = 0.25
+const SENSITIVITY_SCALE_MAX: float = 3.0
+## Volume settings (0 = silent, 1 = full) when nothing is set yet.
+const DEFAULT_MASTER_VOLUME: float = 1.0
+const DEFAULT_EFFECTS_VOLUME: float = 1.0
+const DEFAULT_MUSIC_VOLUME: float = 0.6
+## A volume slider at its lowest (above 0, which mutes) is this many decibels down.
+const SILENT_VOLUME_DB: float = -60.0
 ## How far the seated player can look down / up, in degrees.
 const LOOK_PITCH_MIN_DEG: float = -80.0
 const LOOK_PITCH_MAX_DEG: float = 70.0
