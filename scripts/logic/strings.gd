@@ -259,6 +259,8 @@ const END_STAT_ADVANCED: String = "Advanced tests graded for Mr. Novak: %d"
 # --- The class ---
 const ROOM_NAMES: PackedStringArray = ["Room A", "Room B", "Room C"]
 const CABINET_SIGN: String = "Cabinet"
+## Under the door sign of the classroom where the player's class is (or is waiting).
+const YOUR_CLASS_SIGN: String = "Your class"
 const HINT_WATCH_STUDENT: String = "E: catch them cheating (if they are!)"
 ## How each kind of cheating is described (ClassWatch.Cheat order; NONE is empty).
 const CHEAT_VERBS: PackedStringArray = ["", "peeking at a neighbour", "checking a phone", "passing a note"]

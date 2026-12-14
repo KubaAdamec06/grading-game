@@ -205,8 +205,8 @@ func pocket_bribe() -> bool:
 ## Points at the student in `seat`: a cheater is caught (bonus points), an innocent student
 ## costs a little. Returns how they were cheating, or ClassWatch.Cheat.NONE if they weren't.
 func accuse(seat: int) -> ClassWatch.Cheat:
-	if lesson.ringing:
-		return ClassWatch.Cheat.NONE  # The class is out (no penalty either).
+	if lesson.ringing or SchoolBreak.phase(lesson.break_left) != SchoolBreak.Phase.SEATED:
+		return ClassWatch.Cheat.NONE  # The class is out or on its way in (no penalty either).
 	var kind: ClassWatch.Cheat = class_watch.accuse(seat)
 	if kind == ClassWatch.Cheat.NONE:
 		points = maxi(points - Config.CHEAT_FALSE_ACCUSATION_PENALTY, 0)
@@ -283,12 +283,14 @@ func tick(seconds: float, paused: bool) -> void:
 			_digging = StudentTest.NO_KEY
 	coffee.drain(seconds * upgrades.coffee_drain_multiplier())
 	if lesson.ringing:
-		return  # Break time: the class has gone out.
-	class_watch.tick(seconds, teacher_present)
-	var got_away: int = class_watch.take_missed()
-	if got_away > 0:
-		points = maxi(points - got_away * Config.CHEAT_MISSED_PENALTY, 0)
-		_missed_cheats += got_away
+		lesson.tick(seconds)  # Break time: the classes are out (the break runs on).
+		return
+	if SchoolBreak.phase(lesson.break_left) == SchoolBreak.Phase.SEATED:  # (Not while walking in.)
+		class_watch.tick(seconds, teacher_present)
+		var got_away: int = class_watch.take_missed()
+		if got_away > 0:
+			points = maxi(points - got_away * Config.CHEAT_MISSED_PENALTY, 0)
+			_missed_cheats += got_away
 	if lesson.tick(seconds):
 		_bell = true
 		class_watch.calm_down()

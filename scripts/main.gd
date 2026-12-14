@@ -275,6 +275,7 @@ func _process(delta: float) -> void:
 	var awake_time: float = delta if MenuFlow.is_time_running(_screen, _marking, captured) else 0.0
 	_drowsiness.tick(awake_time, _desk.coffee.tiredness())
 	_school.show_time(_desk.lesson.clock_minutes(), _desk.lesson.bell_minutes())
+	_show_classes(awake_time)
 	_update_class()
 	# The bell waits while a menu is open, so it is never missed.
 	if _screen == MenuFlow.Screen.PLAYING and not _desk.is_year_over() and _desk.take_bell():
@@ -495,10 +496,17 @@ func _place_station() -> void:
 	_desk.desk_area = top
 
 
-## Puts the class in its classroom (the other rooms stand empty).
+## The player's class: the one in the room being taught (after the bell, the next one).
 func _seat_class() -> void:
 	_classroom = _school.classroom(_desk.class_room())
-	_school.show_class_in(_desk.class_room())
+	_show_classes(0.0)
+
+
+## Where every class and colleague is (the break walks them out and back in); `moving_time`:
+## the frame time while time runs (0 when paused).
+func _show_classes(moving_time: float) -> void:
+	_school.show_classes(_desk.class_room(), _desk.lesson.break_left,
+		SchoolLayout.room_at(_player.global_position), moving_time)
 
 
 ## The pen stand in the classroom corner, with the desk's pen cup moved onto it. It moves
@@ -783,6 +791,8 @@ func _end_year() -> void:
 	_update_mug()  # The mug in hand is put away.
 	_result_label.visible = false
 	_player.set_look_enabled(false)
+	_desk.lesson.break_left = 0.0  # (Everyone in their seat to cheer, even mid walk-in.)
+	_show_classes(0.0)
 	_desk.class_watch.calm_down()
 	_classroom.show_cheats(_desk.class_watch.cheats)
 	_ending = Ending.new()

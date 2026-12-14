@@ -8,12 +8,20 @@ const ROW_SPACING: float = 1.4
 
 ## How different neighbouring rooms' classes look (picks other colours per seat).
 const LOOK_STEP_PER_ROOM: int = 5
+## Each student steps off on their own foot (seconds of step wave per seat), not in lockstep.
+const STEP_PHASE_PER_SEAT: float = 0.23
 
 ## Which classroom this is (SchoolLayout room index): every room has its own class.
 var room: int = SchoolLayout.FIRST_ROOM
-var _present: bool = true
 var _students: Array[Student] = []
 var _seat_of_body: Dictionary = {}
+## Each seat's way out to the corridor (worked out the first time it is needed).
+var _routes: Array[PackedVector3Array] = []
+var _route_lengths: Array[float] = []
+## What show_break last showed (to skip a frame where nothing changed).
+var _shown_seated: bool = false
+var _shown_seen: bool = false
+var _shown_clickable: bool = false
 
 
 func _ready() -> void:
@@ -53,15 +61,56 @@ func seat_count() -> int:
 	return _students.size()
 
 
-## Whether this class is in its room. An empty room keeps its desks and chairs.
-func set_present(present: bool) -> void:
-	_present = present
-	for student in _students:
-		student.set_present(present)
-
-
+## Whether the whole class is in its seats (not out at the break).
 func is_present() -> bool:
-	return _present
+	for student in _students:
+		if student.is_away():
+			return false
+	return true
+
+
+## Shows where everyone is, `break_left` seconds before the break ends (see SchoolBreak);
+## `seconds` is the time (for steps and shifting about). Seated students are only drawn if
+## `seen` (someone could see into the room); the ones out in the corridor always are.
+## `clickable`: the teacher's own class.
+func show_break(break_left: float, seconds: float, seen: bool, clickable: bool) -> void:
+	var share: float = SchoolBreak.out_share(break_left)
+	var phase: SchoolBreak.Phase = SchoolBreak.phase(break_left)
+	var seated: bool = phase == SchoolBreak.Phase.SEATED
+	if seated and _shown_seated and seen == _shown_seen and clickable == _shown_clickable:
+		return  # (Nothing has changed: everyone sits on.)
+	_shown_seated = seated
+	_shown_seen = seen
+	_shown_clickable = clickable
+	for seat in _students.size():
+		var student: Student = _students[seat]
+		student.set_clickable(clickable)
+		if seated:
+			student.sit_down()
+			student.visible = seen
+			continue
+		student.visible = true
+		var way: PackedVector3Array = route(seat)  # (Also works out the lengths.)
+		var at: Vector3 = SchoolBreak.along(way, share, _route_lengths[seat])
+		var facing: Vector3 = SchoolBreak.heading(way, share, _route_lengths[seat])
+		var walking: bool = phase != SchoolBreak.Phase.IN_HALL
+		if phase == SchoolBreak.Phase.WALKING_IN:
+			facing = -facing
+		elif not walking:
+			at += SchoolBreak.shift(seat, seconds)
+			facing = SchoolBreak.group_middle(room, seat, _students.size()) - at
+			facing.y = 0.0
+		student.stand_at(student.to_local(at), facing, walking, seconds + seat * STEP_PHASE_PER_SEAT)
+
+
+## Student `seat`'s way from their seat out to their spot in the corridor (world space).
+func route(seat: int) -> PackedVector3Array:
+	if _routes.is_empty():
+		for index in _students.size():
+			_routes.append(SchoolBreak.route(room, _students[index].global_position,
+				SchoolBreak.hall_spot(room, index, _students.size())))
+			_route_lengths.append(SchoolBreak.length_of(_routes[index]))
+	return _routes[seat]
 
 
 ## Shows what every seat is doing (`cheats` as in ClassWatch.cheats).

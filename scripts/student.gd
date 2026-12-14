@@ -54,11 +54,25 @@ const NOTE_HEAD_TURN: float = 0.7
 const NOTE_REACH := Vector3(0.4, 0.78, 0.15)
 const POSE_SECONDS: float = 0.35
 
+# Out of the seat (the break): standing up on two legs that swing while walking.
+const STAND_HIP_HEIGHT: float = 0.8
+const LEG_RADIUS: float = 0.06
+const LEG_GAP: float = 0.07
+const LEG_COLOR := Color(0.2, 0.22, 0.3)
+const STEP_SWING: float = 0.45
+## Leg swings per second of walking (radians of the swing's wave).
+const STEP_RATE: float = 9.0
+
 ## Where the neighbour is: +1 toward world +x, -1 toward -x.
 var side: float = 1.0
 ## The body that a look and click land on (layer 1).
 var target: StaticBody3D
 
+## Everything that gets up and walks (the desk and chair stay).
+var _body: Node3D
+var _legs: Array[Node3D] = []
+var _away: bool = false
+var _clickable: bool = true
 var _upper: Node3D
 var _head: Node3D
 var _phone: MeshInstance3D
@@ -72,9 +86,21 @@ var _tween: Tween
 func build(look: int, neighbour_side: float) -> void:
 	side = neighbour_side
 	_build_furniture()
+	_body = Node3D.new()
+	add_child(_body)
 	_upper = Node3D.new()
 	_upper.position.y = HIP_HEIGHT
-	add_child(_upper)
+	_body.add_child(_upper)
+	for leg: float in [-1.0, 1.0]:
+		var hip := Node3D.new()
+		hip.position = Vector3(leg * LEG_GAP, STAND_HIP_HEIGHT, 0.0)
+		hip.visible = false
+		_body.add_child(hip)
+		var shape := CapsuleMesh.new()
+		shape.radius = LEG_RADIUS
+		shape.height = STAND_HIP_HEIGHT
+		_add_mesh(hip, shape, LEG_COLOR, Vector3(0.0, -STAND_HIP_HEIGHT * 0.5, 0.0))
+		_legs.append(hip)
 	var torso := CapsuleMesh.new()
 	torso.radius = TORSO_RADIUS
 	torso.height = TORSO_HEIGHT
@@ -115,14 +141,13 @@ func build(look: int, neighbour_side: float) -> void:
 	target.add_child(shape)
 
 
-## Whether the student is in their seat. An empty seat leaves the desk and chair (still solid)
-## but nobody to see or click.
-func set_present(present: bool) -> void:
-	_upper.visible = present
-	_paper.visible = present
-	target.collision_layer = 1 if present else 0
-	if not present:
-		set_cheat(ClassWatch.Cheat.NONE)
+## Whether a look and a click can land on the student (only the teacher's own class, and only
+## while seated).
+func set_clickable(clickable: bool) -> void:
+	if clickable == _clickable:
+		return
+	_clickable = clickable
+	target.collision_layer = 1 if _clickable and not _away else 0
 
 
 ## Lifts the student `lift` metres off the chair (cheering at the end of the year).
@@ -198,3 +223,44 @@ static func _add_mesh(parent: Node3D, mesh: PrimitiveMesh, color: Color, at: Vec
 	instance.position = at
 	parent.add_child(instance)
 	return instance
+
+
+## Up out of the seat, standing at `at` (in this student's space), facing `facing` (flat;
+## ZERO keeps the way they face), legs swinging if `walking` (`seconds`: time, for the step).
+func stand_at(at: Vector3, facing: Vector3, walking: bool, seconds: float) -> void:
+	if not _away:
+		_away = true
+		set_cheat(ClassWatch.Cheat.NONE)
+		_upper.position.y = STAND_HIP_HEIGHT
+		for leg in _legs:
+			leg.visible = true
+		target.collision_layer = 0
+	_body.position = at
+	if facing != Vector3.ZERO:
+		_body.rotation.y = atan2(facing.x, facing.z)
+	var swing: float = sin(seconds * STEP_RATE) * STEP_SWING if walking else 0.0
+	_legs[0].rotation.x = swing
+	_legs[1].rotation.x = -swing
+
+
+## Back in the seat, facing the teacher.
+func sit_down() -> void:
+	if not _away:
+		return
+	_away = false
+	_body.position = Vector3.ZERO
+	_body.rotation = Vector3.ZERO
+	_upper.position.y = HIP_HEIGHT
+	for leg in _legs:
+		leg.visible = false
+	target.collision_layer = 1 if _clickable else 0
+
+
+## Whether the student is up out of their seat (the break).
+func is_away() -> bool:
+	return _away
+
+
+## Where the student is now, in world space (their seat, or wherever they walked).
+func body_position() -> Vector3:
+	return _body.global_position

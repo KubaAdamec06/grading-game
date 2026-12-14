@@ -9,6 +9,9 @@ var number: int = 1
 var seconds_left: float = Config.LESSON_SECONDS
 ## True from the bell until the next lesson starts.
 var ringing: bool = false
+## Seconds until the classes are all seated again after the bell (0 while they are; see
+## SchoolBreak). Runs on after the next lesson has started, if the teacher came in early.
+var break_left: float = 0.0
 ## Desk numbers when this lesson started (the report shows the difference).
 var graded_at_start: int = 0
 var earned_at_start: int = 0
@@ -18,13 +21,17 @@ var missed_at_start: int = 0
 
 ## Runs the lesson down. Returns true once, when the bell rings.
 func tick(seconds: float) -> bool:
-	if ringing or seconds <= 0.0:
+	if seconds <= 0.0:
+		return false
+	break_left = maxf(break_left - seconds, 0.0)
+	if ringing:
 		return false
 	seconds_left -= seconds
 	if seconds_left > 0.0:
 		return false
 	seconds_left = 0.0
 	ringing = true
+	break_left = Config.BREAK_SECONDS
 	return true
 
 
@@ -33,6 +40,7 @@ func start_next(graded: int, earned: int, caught: int, missed: int) -> void:
 	number += 1
 	seconds_left = Config.LESSON_SECONDS
 	ringing = false
+	break_left = SchoolBreak.hurried_in(break_left)  # (Early: the class hurries in.)
 	graded_at_start = graded
 	earned_at_start = earned
 	caught_at_start = caught
@@ -47,10 +55,13 @@ func start_minutes() -> float:
 	return Config.SCHOOL_DAY_START_MINUTES + in_day * (Config.LESSON_CLOCK_MINUTES + Config.BREAK_CLOCK_MINUTES)
 
 
-## The time on the wall clocks now (minutes from midnight): it runs through the lesson and
-## stands at the bell from the bell until the next lesson starts.
+## The time on the wall clocks now (minutes from midnight): it runs through the lesson, then
+## through the break, and stands at the next lesson's start until it begins.
 func clock_minutes() -> float:
-	var done: float = 1.0 if ringing else clampf(1.0 - seconds_left / Config.LESSON_SECONDS, 0.0, 1.0)
+	if ringing:
+		var break_done: float = clampf(1.0 - break_left / Config.BREAK_SECONDS, 0.0, 1.0)
+		return bell_minutes() + break_done * Config.BREAK_CLOCK_MINUTES
+	var done: float = clampf(1.0 - seconds_left / Config.LESSON_SECONDS, 0.0, 1.0)
 	return start_minutes() + done * Config.LESSON_CLOCK_MINUTES
 
 
@@ -69,7 +80,7 @@ static func hand_angles(minutes: float) -> Vector2:
 # --- Saving ---
 
 func save_state() -> Dictionary:
-	return {"number": number, "seconds_left": seconds_left, "ringing": ringing,
+	return {"number": number, "seconds_left": seconds_left, "ringing": ringing, "break_left": break_left,
 		"graded_at_start": graded_at_start, "earned_at_start": earned_at_start,
 		"caught_at_start": caught_at_start, "missed_at_start": missed_at_start}
 
@@ -78,6 +89,10 @@ func load_state(data: Dictionary, reader: SaveReader) -> void:
 	number = reader.integer(data, "number", 1, 1 << 20)
 	seconds_left = reader.number(data, "seconds_left", 0.0, Config.LESSON_SECONDS)
 	ringing = reader.boolean(data, "ringing")
+	# (Saves from before the break was walked have none: everyone is seated.)
+	break_left = reader.number(data, "break_left", 0.0, Config.BREAK_SECONDS) if data.has("break_left") else 0.0
+	if not ringing:
+		break_left = minf(break_left, Config.BREAK_WALK_SECONDS)  # (A lesson: at most walking in.)
 	graded_at_start = reader.integer(data, "graded_at_start", 0, 1 << 30)
 	earned_at_start = reader.integer(data, "earned_at_start", 0, 1 << 40)
 	caught_at_start = reader.integer(data, "caught_at_start", 0, 1 << 30)

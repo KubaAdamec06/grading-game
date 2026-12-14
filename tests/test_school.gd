@@ -52,13 +52,14 @@ func test_desk_passes_on_whether_the_teacher_is_there() -> void:
 
 # --- The building ---
 
-func test_three_classrooms_and_only_one_class_in() -> void:
+func test_three_classrooms_each_with_its_class() -> void:
 	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
 	var school: School = main.get_node("Room")
 	var desk: DeskState = main.desk_state()
 	for room in SchoolLayout.ROOM_COUNT:
 		var classroom: Classroom = school.classroom(room)
-		assert_eq(classroom.is_present(), room == desk.room)
+		assert_true(classroom.is_present())
+		assert_false(school.teacher(room).visible, "none in the player's room; the others can't be seen from it")
 		assert_eq(SchoolLayout.room_at(classroom.global_position), room)
 		var collides: bool = classroom.student(0).target.collision_layer != 0
 		assert_eq(collides, room == desk.room, "only the class in the room can be clicked")
@@ -93,7 +94,6 @@ func test_empty_rooms_keep_solid_furniture() -> void:
 	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
 	var school: School = main.get_node("Room")
 	var empty: Classroom = school.classroom((SchoolLayout.FIRST_ROOM + 1) % SchoolLayout.ROOM_COUNT)
-	assert_false(empty.is_present())
 	assert_true(empty.visible, "the desks are still there")
 	await wait_physics_frames(1)
 	# A ray down onto a student desk in the empty room hits its (walk-blocking) furniture.

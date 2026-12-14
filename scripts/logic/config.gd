@@ -228,6 +228,13 @@ const SCHOOL_DAY_START_MINUTES: int = 8 * 60
 const LESSON_CLOCK_MINUTES: int = 45
 const BREAK_CLOCK_MINUTES: int = 10
 const LESSONS_PER_DAY: int = 6
+## The break after the bell: the classes walk out into the corridor (BREAK_WALK_SECONDS),
+## stand about in groups of BREAK_GROUP_SIZE, and walk back in for the last
+## BREAK_WALK_SECONDS. The player's next class waits seated after that until the player comes;
+## arriving early, the class hurries in.
+const BREAK_SECONDS: float = 60.0
+const BREAK_WALK_SECONDS: float = 8.0
+const BREAK_GROUP_SIZE: int = 3
 
 # --- On the screen ---
 ## When the points change they show for this long, fading out over the last POINTS_FADE_SECONDS;

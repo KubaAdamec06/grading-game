@@ -71,6 +71,15 @@ const CLOCK_HEIGHT: float = 2.3
 const CABINET_CLOCK_X: float = 0.6
 ## The clocks are big, so they can be read from the teacher's desk across the room.
 const CLOCK_SCALE: float = 2.2
+## The player's class's door sign glows, with "Your class" over it.
+const LIT_SIGN_COLOR := Color(1.0, 0.78, 0.25)
+const LIT_SIGN_GLOW: float = 0.6
+const YOUR_CLASS_SCALE: float = 0.7
+## "Your class" sits just over the plate (in plate heights from its middle).
+const YOUR_CLASS_RAISE: float = 0.95
+## Where each colleague stands: in front of the blackboard's left end as the class sees it
+## (from the room's middle; x across, y the z).
+const TEACHER_AT := Vector2(-1.1, 2.2)
 
 var _classrooms: Array[Classroom] = []
 var _clocks: Array[WallClock] = []
@@ -81,9 +90,21 @@ var _shells: Array[Node3D] = []
 var _shell_targets: Array[StaticBody3D] = []
 var _shell_solids: Array[StaticBody3D] = []
 var _catalog_target: StaticBody3D
+var _teachers: Array[NpcTeacher] = []
+## Each classroom's door sign plate, and the "your class" line under it (lit for the player's).
+var _sign_plates: Array[MeshInstance3D] = []
+var _your_class_labels: Array[Label3D] = []
+var _lit_plate: StandardMaterial3D
+## Seconds since the school was built (students shift about by it).
+var _break_time: float = 0.0
 
 
 func _ready() -> void:
+	_lit_plate = StandardMaterial3D.new()
+	_lit_plate.albedo_color = LIT_SIGN_COLOR
+	_lit_plate.emission_enabled = true
+	_lit_plate.emission = LIT_SIGN_COLOR
+	_lit_plate.emission_energy_multiplier = LIT_SIGN_GLOW
 	for room in SchoolLayout.ROOM_COUNT:
 		_build_classroom(room)
 	_build_corridor()
@@ -119,11 +140,37 @@ func catalog_target() -> StaticBody3D:
 	return _catalog_target
 
 
-## Only the class being taught is in its room; the other rooms stand empty.
-func show_class_in(room: int) -> void:
+## Where everyone is: `class_room` is where the player's class is (see DeskState.class_room),
+## `break_left` how long the break still runs (SchoolBreak), `viewer_room` where the player
+## stands (classrooms they can't see into aren't drawn), `delta` the frame time. That room's
+## door sign is lit (the player's class waits there, with no teacher).
+func show_classes(class_room: int, break_left: float, viewer_room: int, delta: float) -> void:
+	_break_time += delta
 	for index in _classrooms.size():
-		_classrooms[index].set_present(index == room)
-		_room_lights[index].shadow_enabled = index == room
+		var seen: bool = SchoolBreak.can_see_into(viewer_room, index)
+		_classrooms[index].show_break(break_left, _break_time, seen, index == class_room)
+		var ours: bool = index == class_room
+		if _room_lights[index].shadow_enabled != ours:
+			_room_lights[index].shadow_enabled = ours
+		var teacher: NpcTeacher = _teachers[index]
+		var teaching: bool = seen and SchoolBreak.has_teacher(index, class_room, break_left)
+		if teacher.visible != teaching:
+			teacher.visible = teaching
+		if teacher.visible:
+			teacher.sway(delta)
+		if _your_class_labels[index].visible != ours:
+			_sign_plates[index].material_override = _lit_plate if ours else null
+			_your_class_labels[index].visible = ours
+
+
+## The teacher in classroom `room` (shown while their class is seated, unless it is the player's).
+func teacher(room: int) -> NpcTeacher:
+	return _teachers[room]
+
+
+## Whether classroom `room`'s door sign is lit (the player's class is there).
+func is_sign_lit(room: int) -> bool:
+	return _your_class_labels[room].visible
 
 
 func _build_classroom(room: int) -> void:
@@ -148,8 +195,21 @@ func _build_classroom(room: int) -> void:
 		glow.emission_energy_multiplier = WINDOW_GLOW
 	_room_lights.append(_light(Vector3(cx, LIGHT_HEIGHT, ROOM_LIGHT_Z), ROOM_LIGHT_ENERGY, ROOM_LIGHT_RANGE, false))
 	_clock(Vector3(cx, CLOCK_HEIGHT, front + SchoolLayout.WALL_THICKNESS * 0.5), 0.0)
-	_sign(Strings.ROOM_NAMES[room], Vector3(cx + SchoolLayout.ROOM_DOOR_OFFSET, SIGN_HEIGHT,
-		back + SchoolLayout.WALL_THICKNESS), 0.0)
+	var sign_at := Vector3(cx + SchoolLayout.ROOM_DOOR_OFFSET, SIGN_HEIGHT, back + SchoolLayout.WALL_THICKNESS)
+	_sign_plates.append(_sign(Strings.ROOM_NAMES[room], sign_at, 0.0))
+	var yours := _label(Strings.YOUR_CLASS_SIGN, sign_at + Vector3(0.0, SIGN_PLATE_SIZE.y * YOUR_CLASS_RAISE, SIGN_PLATE_SIZE.z), 0.0)
+	yours.modulate = LIT_SIGN_COLOR
+	yours.outline_modulate = Color.BLACK
+	yours.pixel_size = SIGN_PIXEL_SIZE * YOUR_CLASS_SCALE
+	yours.visible = false
+	_your_class_labels.append(yours)
+	var colleague := NpcTeacher.new()
+	colleague.build(room)
+	colleague.position = Vector3(cx + TEACHER_AT.x, 0.0, TEACHER_AT.y)
+	colleague.rotation.y = PI  # (Facing the class.)
+	colleague.visible = false
+	add_child(colleague)
+	_teachers.append(colleague)
 	var students := Classroom.new()
 	students.room = room
 	students.position = Vector3(cx, 0.0, CLASS_Z)
@@ -360,14 +420,20 @@ func _light(at: Vector3, energy: float, reach: float, shadows: bool) -> OmniLigh
 	return light
 
 
-## A sign on the wall (facing +z when `turn` is 0).
-func _sign(text: String, at: Vector3, turn: float) -> void:
+## A sign on the wall (facing +z when `turn` is 0). Returns its plate.
+func _sign(text: String, at: Vector3, turn: float) -> MeshInstance3D:
 	var plate := _box(at, SIGN_PLATE_SIZE, SIGN_PLATE_COLOR)
 	plate.rotation.y = turn
+	# Just in front of the plate.
+	_label(text, at + Vector3(0.0, 0.0, SIGN_PLATE_SIZE.z).rotated(Vector3.UP, turn), turn)
+	return plate
+
+
+## Sign lettering at `at`, facing +z turned by `turn`.
+func _label(text: String, at: Vector3, turn: float) -> Label3D:
 	var label := Label3D.new()
 	label.text = text
-	# Just in front of the plate.
-	label.position = at + Vector3(0.0, 0.0, SIGN_PLATE_SIZE.z).rotated(Vector3.UP, turn)
+	label.position = at
 	label.rotation.y = turn
 	label.pixel_size = SIGN_PIXEL_SIZE
 	label.font_size = SIGN_FONT_SIZE
@@ -376,3 +442,4 @@ func _sign(text: String, at: Vector3, turn: float) -> void:
 	label.outline_size = SIGN_OUTLINE
 	label.alpha_cut = Label3D.ALPHA_CUT_DISCARD
 	add_child(label)
+	return label

@@ -123,9 +123,20 @@ func test_the_bell_sends_the_class_on() -> void:
 	assert_false(main.is_marking(), "the paper goes down at the bell")
 	assert_true(desk.is_holding(), "but stays in hand")
 	assert_string_contains(main.get_node("HUD/Root/Result").text, TextFormat.bell_text(desk.lesson))
-	assert_eq(desk.lesson.clock_minutes(), desk.lesson.bell_minutes(), "the clocks stand at the bell")
+	assert_almost_eq(desk.lesson.clock_minutes(), desk.lesson.bell_minutes(), 0.5, "the clocks run on from the bell")
+	for room in SchoolLayout.ROOM_COUNT:
+		assert_false(school.classroom(room).is_present(), "every class walks out")
+		assert_false(school.teacher(room).visible, "and the teachers go for a coffee")
+	desk.tick(Config.BREAK_SECONDS, false)
+	main.call("_show_classes", 0.0)
 	assert_true(school.classroom(desk.next_room()).is_present(), "the next class waits")
-	assert_false(school.classroom(desk.room).is_present())
+	assert_false(school.teacher(desk.next_room()).visible, "for its teacher: the player")
+	assert_true(school.is_sign_lit(desk.next_room()), "its door sign says so")
+	assert_false(school.is_sign_lit(desk.room))
+	assert_true(school.classroom(desk.room).is_present(), "the old room's class is back too")
+	assert_true(school.teacher(desk.room).visible, "with its own teacher")
+	assert_almost_eq(desk.lesson.clock_minutes(), desk.lesson.bell_minutes() + Config.BREAK_CLOCK_MINUTES, 0.001,
+		"the clocks wait at the next lesson")
 	assert_false(desk.take_bell(), "the bell rang only once")
 
 
@@ -191,6 +202,8 @@ func test_walk_the_stacks_to_the_next_classroom() -> void:
 	assert_false(main.get(&"_carried_stack").visible)
 	assert_false(school.shell_target(next).collision_layer != 0, "no spare desk under the real one")
 	assert_true(school.shell_target(SchoolLayout.FIRST_ROOM).collision_layer != 0, "the old room has one")
+	desk.tick(Config.BREAK_WALK_SECONDS, false)  # (Arrived early: the class hurries in.)
+	main.call("_show_classes", 0.0)
 	assert_true(school.classroom(next).is_present())
 	assert_true(main.toggle_standing(), "sit down at the new desk")
 	assert_true(player.is_seated())

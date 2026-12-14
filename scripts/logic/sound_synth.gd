@@ -63,10 +63,21 @@ const CAUGHT_NOTES: Array[float] = [659.25, 987.77]
 const FALSE_ALARM_NOTES: Array[float] = [392.0, 293.66]
 const ACCUSE_NOTE_SECONDS: float = 0.1
 const ACCUSE_VOLUME: float = 0.3
-## The school bell: a quick high ring.
-const BELL_NOTES: Array[float] = [1568.0, 1318.5, 1568.0, 1318.5, 1568.0, 1318.5]
-const BELL_NOTE_SECONDS: float = 0.09
-const BELL_VOLUME: float = 0.3
+## The school bell: an electric bell, its hammer striking a metal gong BELL_STRIKES_PER_SECOND
+## times a second for BELL_SECONDS. Each strike rings the gong's partials (multiples of
+## BELL_PITCH, like a real bell's: not whole numbers) and dies away over BELL_RING_SECONDS.
+const BELL_SECONDS: float = 2.6
+const BELL_PITCH: float = 1180.0
+const BELL_PARTIALS: Array[float] = [1.0, 2.76, 5.40, 8.93]
+const BELL_PARTIAL_VOLUMES: Array[float] = [1.0, 0.55, 0.3, 0.15]
+const BELL_STRIKES_PER_SECOND: float = 21.0
+const BELL_RING_SECONDS: float = 0.03
+## The gong keeps humming under the strikes, and after the last one.
+const BELL_HUM: float = 0.35
+const BELL_TAIL_SECONDS: float = 0.5
+## How fast the hum dies after the last strike (seconds to fall to about a third).
+const BELL_TAIL_DECAY_SECONDS: float = 0.15
+const BELL_VOLUME: float = 0.32
 
 
 ## The sound a student makes cheating (or just fidgeting) in `kind`'s way: a note is
@@ -116,7 +127,7 @@ static func samples_for(sound: Sound, mix_rate: int) -> PackedFloat32Array:
 		Sound.UI_CLICK:
 			return tone(UI_CLICK_TONE[0], UI_CLICK_TONE[1], UI_CLICK_TONE[2], mix_rate)
 		Sound.BELL:
-			return _notes(BELL_NOTES, BELL_NOTE_SECONDS, BELL_VOLUME, mix_rate)
+			return school_bell(mix_rate)
 		Sound.WHISPER:
 			return _whisper(mix_rate)
 		Sound.PHONE_BEEP:
@@ -218,6 +229,28 @@ static func _rustle(mix_rate: int) -> PackedFloat32Array:
 		gap.resize(_sample_count(rng.randf_range(RUSTLE_GAP[0], RUSTLE_GAP[1]), mix_rate))
 		samples.append_array(gap)
 	return samples
+
+
+## An electric school bell (see BELL_SECONDS).
+static func school_bell(mix_rate: int) -> PackedFloat32Array:
+	var ringing: int = _sample_count(BELL_SECONDS, mix_rate)
+	var count: int = ringing + _sample_count(BELL_TAIL_SECONDS, mix_rate)
+	var samples := PackedFloat32Array()
+	samples.resize(count)
+	var strike_every: float = 1.0 / BELL_STRIKES_PER_SECOND
+	for i in count:
+		var t: float = float(i) / mix_rate
+		var ring: float = BELL_HUM
+		if i < ringing:
+			ring += exp(-fmod(t, strike_every) / BELL_RING_SECONDS)
+		else:
+			ring *= exp(-(t - BELL_SECONDS) / BELL_TAIL_DECAY_SECONDS)
+		var sound: float = 0.0
+		for k in BELL_PARTIALS.size():
+			sound += sin(TAU * BELL_PITCH * BELL_PARTIALS[k] * t) * BELL_PARTIAL_VOLUMES[k]
+		samples[i] = sound * ring
+	samples = _normalize(samples, BELL_VOLUME)
+	return _fade_edges(samples, mix_rate)
 
 
 ## Tones played one after another.
