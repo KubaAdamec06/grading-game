@@ -93,7 +93,7 @@ A colleague knocks 3 to 4 times throughout the game and asks for help with their
 
 ### Bribes
 
-Now and then a test arrives with something taped inside (cash, a candy bar) and a funny note. Bribes have no gameplay effect: anything pocketed goes into a desk drawer that slowly fills up.
+Now and then a test arrives with something taped inside (cash, a candy bar) and a funny note. Bribes have no gameplay effect: anything pocketed goes into a desk drawer that slowly fills up. (Milestone 44: each bribe is a real object on the desk: pick it up with E, eat it if it's food, put it down anywhere or keep it in the drawer.)
 
 ## Ending
 
@@ -119,3 +119,18 @@ Godot 4 fits best because the game is first-person 3D with a small physical spac
 - [ ] Point values for perfect tests, wrong marks and wrong final grades
 - [ ] Upgrade prices and how many tiers each category has
 - [x] What the ending scene shows besides the stats (captions, a last bell, the class cheering under flying papers)
+
+## Round of fixes after the marking-view screenshots (milestones 37–43)
+- **Controls:** E (the "interact" action, rebindable) uses things in the world; left click only
+  draws and stamps on the paper and presses buttons.
+- **Marking view:** multiple-choice quizzes print real questions with options A–D; matching
+  lines are easy to follow; every test has one answer column; the grade scale is readable and
+  never under the pen; one grade spot (the red circle); spelling shows the dictated word.
+- **Menus and saving:** a main menu (Continue, New game, Settings, Quit), settings saved in
+  user://, and one versioned autosave at every bell and on quitting to the menu.
+- **A quiet screen:** the world shows coffee (eyelids, mug), ink (the pen's window), progress
+  (the pile) and time (wall clocks); points flash up only when they change; hints fade out.
+- **A living school:** a real bell, students walking out to the hallway and back, NPC teachers
+  in the other rooms; the player's next room has no teacher.
+- **Sound:** better effects and quiet lofi music, each with its own volume.
+- **The mug:** a proper white mug whose coffee level shows what's left.

@@ -13,8 +13,6 @@ signal pocket_pressed
 ## A click (no drawing) in a box that can be stamped: an answer (0, 1, 2...) or the grade
 ## box (InkStroke.GRADE_REGION). See can_stamp.
 signal stamp_pressed(region: int)
-## A click on the answer key while it is in front (main leafs through the key stack).
-signal key_clicked
 
 const PAPER_COLOR := Color(0.97, 0.96, 0.91)
 const KEY_PAPER_COLOR := Color(0.94, 0.96, 1.0)
@@ -802,11 +800,9 @@ func pen_target() -> Vector2:
 func _on_canvas_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 		var button := event as InputEventMouseButton
-		if button.pressed and _key_in_front:
-			if not is_flipping():
-				key_clicked.emit()
-		elif button.pressed:
-			begin_stroke(button.position)
+		if button.pressed:
+			if not _key_in_front:  # (No pen on the key: leafing through the stack is E.)
+				begin_stroke(button.position)
 		else:
 			end_stroke()
 		_canvas.accept_event()

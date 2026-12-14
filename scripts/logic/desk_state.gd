@@ -1,13 +1,13 @@
 class_name DeskState
 extends RefCounted
-## The teacher's desk: the piles, the paper in hand, and what clicking on things does.
+## The teacher's desk: the piles, the paper in hand, and what using things (E) does.
 
 ## What the player is looking at.
 enum Target {
 	NONE, UNGRADED_PILE, GRADED_PILE, DRAWER, PEN_CUP, COFFEE_MACHINE, MUG, ADVANCED_PILE, STUDENT,
 	CATALOG, NEXT_DESK, OTHER_DESK, KEY_SHEET, SURFACE,
 }
-## What a click would do (also picks the hint text).
+## What using it (E) would do (also picks the hint text).
 enum Action {
 	NONE, PICK_UP, PUT_DOWN, HANDS_FULL, PILE_EMPTY, NOTHING_IN_HAND, NOT_FINISHED,
 	OPEN_DRAWER, TAKE_KEY, CLOSE_DRAWER, NEW_PEN, PEN_FULL, REFILL_COFFEE, COFFEE_FULL,
@@ -110,7 +110,7 @@ func is_holding() -> bool:
 	return held_paper != null
 
 
-## What clicking on `target` would do right now (`key`: the key sheet, for Target.KEY_SHEET).
+## What using `target` (E) would do right now (`key`: the key sheet, for Target.KEY_SHEET).
 func action_for(target: Target, key: int = StudentTest.NO_KEY) -> Action:
 	match target:
 		Target.CATALOG:

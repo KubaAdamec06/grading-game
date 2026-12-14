@@ -181,6 +181,7 @@ var _menu_choices: Array[MenuFlow.Choice] = []
 
 
 func _ready() -> void:
+	InputSetup.ensure_actions()
 	_station.append(_make_pen_stand())
 	for part in _station:
 		_station_base.append(part.position)
@@ -209,7 +210,6 @@ func _ready() -> void:
 	_paper_panel.mark_chosen.connect(_on_mark_chosen)
 	_paper_panel.grade_chosen.connect(_on_grade_chosen)
 	_paper_panel.stamp_pressed.connect(_on_stamp_pressed)
-	_paper_panel.key_clicked.connect(leaf_key)
 	_paper_panel.can_stamp = func(region: int) -> bool: return _marking and _desk.can_stamp(region)
 	_paper_panel.draw_ink = _draw_ink
 	_paper_panel.can_draw = func(for_grade: bool) -> bool: return _marking and _desk.can_draw(for_grade)
@@ -260,30 +260,31 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _screen == MenuFlow.Screen.ENDING:
-		if _is_press(event, MOUSE_BUTTON_LEFT) or event.is_action_pressed("ui_cancel"):
+		if _is_press(event, MOUSE_BUTTON_LEFT) or event.is_action_pressed("pause") \
+				or event.is_action_pressed("interact"):
 			if _ending.can_skip():
 				finish_ending()
 			get_viewport().set_input_as_handled()
 		return
-	if _screen == MenuFlow.Screen.PAUSED and event.is_action_pressed("ui_cancel"):
+	if _screen == MenuFlow.Screen.PAUSED and event.is_action_pressed("pause"):
 		start_game()
 		get_viewport().set_input_as_handled()
 		return
-	if _screen == MenuFlow.Screen.SHOP and event.is_action_pressed("ui_cancel"):
+	if _screen == MenuFlow.Screen.SHOP and event.is_action_pressed("pause"):
 		close_shop()
 		get_viewport().set_input_as_handled()
 		return
 	if _screen != MenuFlow.Screen.PLAYING:
 		return
 	if _marking:
-		if event.is_action_pressed("ui_cancel") or _is_press(event, MOUSE_BUTTON_RIGHT):
+		if event.is_action_pressed("pause") or _is_press(event, MOUSE_BUTTON_RIGHT):
 			stop_marking()
 			get_viewport().set_input_as_handled()
-		elif _is_key_press(event, KEY_TAB):
+		elif event.is_action_pressed("flip_key"):
 			flip_key()
 			get_viewport().set_input_as_handled()
-		elif _is_key_press(event, KEY_SPACE) or _is_press(event, MOUSE_BUTTON_LEFT):
-			leaf_key()  # (A click on the test itself is a pen stroke; it never gets here.)
+		elif event.is_action_pressed("interact"):
+			leaf_key()  # (Left clicks are only for the pen.)
 			get_viewport().set_input_as_handled()
 		elif _is_press(event, MOUSE_BUTTON_WHEEL_UP) or _is_press(event, MOUSE_BUTTON_WHEEL_DOWN):
 			# One flip per scroll: wheel clicks while the sheets are moving are ignored.
@@ -293,18 +294,23 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
-	if _is_press(event, MOUSE_BUTTON_LEFT):
+	_world_input(event)
+
+
+## Input while walking or sitting (not marking), the mouse captured: E uses things.
+func _world_input(event: InputEvent) -> void:
+	if event.is_action_pressed("interact"):
 		interact(_looked_at)
 		get_viewport().set_input_as_handled()
 	elif _is_press(event, MOUSE_BUTTON_RIGHT):
 		start_marking()
 		get_viewport().set_input_as_handled()
-	elif _is_key_press(event, KEY_SPACE):
+	elif event.is_action_pressed("stand_up"):
 		toggle_standing()
 		get_viewport().set_input_as_handled()
 
 
-## Clicks on `target`. Returns what happened. Public so tests can drive the scene.
+## Uses `target` (the interact key, E). Returns what happened. Public so tests can drive the scene.
 func interact(target: DeskState.Target) -> DeskState.Action:
 	if _marking or _desk.is_year_over():
 		return DeskState.Action.NONE
@@ -741,7 +747,7 @@ func _end_year() -> void:
 ## Moves the ending scene on by `delta` seconds; shows the stats when it is over.
 func _play_ending(delta: float) -> void:
 	_ending.advance(delta)
-	# "Click: skip" only once a click does skip.
+	# The skip hint only once a click or E does skip.
 	var caption: String = "%s\n%s" % [_ending.line(), Strings.ENDING_SKIP] if _ending.can_skip() else _ending.line()
 	if _ending_caption.text != caption:
 		_ending_caption.text = caption
@@ -1034,12 +1040,6 @@ func _is_near_chair() -> bool:
 static func _is_press(event: InputEvent, button_index: MouseButton) -> bool:
 	var button := event as InputEventMouseButton
 	return button != null and button.pressed and button.button_index == button_index
-
-
-static func _is_key_press(event: InputEvent, key: Key) -> bool:
-	var key_event := event as InputEventKey
-	return key_event != null and key_event.pressed and not key_event.echo \
-		and key_event.physical_keycode == key
 
 
 ## What the crosshair is on: desk things within arm's reach, students across the room, and,

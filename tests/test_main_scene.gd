@@ -505,7 +505,7 @@ func test_every_sound_is_built() -> void:
 
 static func _esc() -> InputEventAction:
 	var event := InputEventAction.new()
-	event.action = "ui_cancel"
+	event.action = "pause"
 	event.pressed = true
 	return event
 

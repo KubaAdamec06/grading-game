@@ -86,7 +86,7 @@ const PAPER_JITTER_OFFSET: float = 0.006
 const PAPER_JITTER_ANGLE_DEG: float = 4.0
 
 # --- Interaction ---
-## How far away (metres) the player can click on things.
+## How far away (metres) the player can use things (E).
 const INTERACT_REACH: float = 1.6
 
 # --- HUD ---
@@ -118,7 +118,7 @@ const COFFEE_DRAIN_MULTIPLIERS: Array[float] = [1.0, 0.75, 0.75, 0.75, 0.75]
 const MUG_CUPS: Array[int] = [2, 2, 3, 5, 5]
 ## From this coffee level on the mug is a thermos (looks the part).
 const COFFEE_THERMOS_LEVEL: int = 3
-## From this coffee level on, the mug on the desk refills itself: click it, no walking.
+## From this coffee level on, the mug on the desk refills itself: use it (E), no walking.
 const COFFEE_DESK_MACHINE_LEVEL: int = 4
 const PEN_UPGRADE_PRICES: Array[int] = [20, 150, 400]
 ## Pen ink by pen level (more ink, faster writing, spare pens in reach).

@@ -250,7 +250,7 @@ func test_the_catalog_in_the_cabinet() -> void:
 	await wait_process_frames(3)
 	assert_eq(desk.coffee.level, level, "time stops while shopping")
 	var esc := InputEventAction.new()
-	esc.action = "ui_cancel"
+	esc.action = "pause"
 	esc.pressed = true
 	main._unhandled_input(esc)
 	assert_eq(main.screen(), MenuFlow.Screen.PLAYING)

@@ -8,37 +8,37 @@ const LABEL_UNGRADED: String = "To grade"
 const LABEL_GRADED: String = "Graded"
 
 # --- Interaction hints ---
-const HINT_PICK_UP: String = "Click: take a test"
-const HINT_PUT_DOWN: String = "Click: put the test on the graded pile"
+const HINT_PICK_UP: String = "E: take a test"
+const HINT_PUT_DOWN: String = "E: put the test on the graded pile"
 const HINT_HANDS_FULL: String = "You're already holding a test"
 const HINT_PILE_EMPTY: String = "No tests left to grade"
 const HINT_NOTHING_IN_HAND: String = "Take a test from the left pile first"
 const HINT_READ_PAPER: String = "Right-click: read and mark the test"
 const HINT_NOT_FINISHED: String = "Mark every answer and write the grade first (right-click)"
-const HINT_OPEN_DRAWER: String = "Click: open the drawer (answer keys)"
-const HINT_TAKE_KEY: String = "Click: take this answer key"
-const HINT_RETURN_KEY: String = "Click: put the key back in the drawer"
-const HINT_PUT_DOWN_KEY: String = "Click: put the key down here"
-const HINT_BURY_KEY: String = "Click: leave the key on the graded pile (tests filed after it will bury it)"
-const HINT_DIG_KEY: String = "Click: dig the answer key out of the graded pile"
+const HINT_OPEN_DRAWER: String = "E: open the drawer (answer keys)"
+const HINT_TAKE_KEY: String = "E: take this answer key"
+const HINT_RETURN_KEY: String = "E: put the key back in the drawer"
+const HINT_PUT_DOWN_KEY: String = "E: put the key down here"
+const HINT_BURY_KEY: String = "E: leave the key on the graded pile (tests filed after it will bury it)"
+const HINT_DIG_KEY: String = "E: dig the answer key out of the graded pile"
 const HINT_DIGGING: String = "Digging the answer key out of the pile..."
 const HINT_LEAFING: String = "Leafing through the keys..."
 ## While the key is in front and more keys lie in the stack on the desk.
-const HINT_LEAF_KEYS: String = "Click or Space: next key in the stack"
-const HINT_CLOSE_DRAWER: String = "Click: close the drawer"
-const HINT_NEW_PEN: String = "Click: take a fresh pen"
+const HINT_LEAF_KEYS: String = "E: next key in the stack"
+const HINT_CLOSE_DRAWER: String = "E: close the drawer"
+const HINT_NEW_PEN: String = "E: take a fresh pen"
 const HINT_PEN_FULL: String = "Your pen is still full of ink"
 const HINT_OUT_OF_INK: String = "Your pen is out of ink! Get a fresh one from the pen stand in the corner"
-const HINT_REFILL_COFFEE: String = "Click: refill your coffee"
+const HINT_REFILL_COFFEE: String = "E: refill your coffee"
 const HINT_COFFEE_FULL: String = "Your mug is already full"
-const HINT_COFFEE_LOW: String = "You need coffee! Click your mug to drink"
+const HINT_COFFEE_LOW: String = "You need coffee! Press E on your mug to drink"
 const HINT_COFFEE_LOW_EMPTY: String = "You need coffee, but your mug is empty: fill it at the coffee machine in your cabinet"
 const HINT_COFFEE_LOW_FILL: String = "You need coffee! Fill your mug at the coffee machine in your cabinet"
-const HINT_COFFEE_LOW_DESK_MACHINE: String = "You need coffee! Click the mug under your desk coffee machine"
-const HINT_TAKE_MUG: String = "Click: take your mug (fill it at the coffee machine in your cabinet)"
-const HINT_PUT_DOWN_MUG: String = "Click: put your mug down"
-const HINT_DRINK: String = "Click: drink a cup of coffee"
-const HINT_FILL_MUG: String = "Click: fill your mug"
+const HINT_COFFEE_LOW_DESK_MACHINE: String = "You need coffee! Press E on the mug under your desk coffee machine"
+const HINT_TAKE_MUG: String = "E: take your mug (fill it at the coffee machine in your cabinet)"
+const HINT_PUT_DOWN_MUG: String = "E: put your mug down"
+const HINT_DRINK: String = "E: drink a cup of coffee"
+const HINT_FILL_MUG: String = "E: fill your mug"
 const HINT_MUG_FULL: String = "Your mug is full: drink it at your desk"
 const HINT_NEED_MUG: String = "Bring your mug from your desk to fill it"
 const HINT_WALK: String = "WASD: walk  ·  Space (next to your chair): sit down"
@@ -90,8 +90,8 @@ const COFFEE_MACHINE_SIGN: String = "COFFEE"
 const GAME_TITLE: String = "Grading Game"
 const MENU_TAGLINE: String = "One school year. One pile of tests. Plenty of coffee."
 const MENU_CONTROLS: PackedStringArray = [
-	"Mouse: look around  ·  Left click: use",
-	"Right click: hold the test up to mark it",
+	"Mouse: look around  ·  E: use things  ·  Left click: draw on the test",
+	"Right click: hold the test up to mark it  ·  Tab: flip to the answer key",
 	"Space: stand up / sit down  ·  WASD: walk",
 	"Esc: pause",
 ]
@@ -124,7 +124,7 @@ const COFFEE_UPGRADE_DESCRIPTIONS: PackedStringArray = [
 	"Coffee lasts longer",
 	"A bigger mug: three cups",
 	"A thermos: five cups per trip to the machine",
-	"Click the mug on your desk to refill. No more walking",
+	"Use the mug on your desk (E) to refill. No more walking",
 ]
 const PEN_UPGRADE_NAMES: PackedStringArray = ["Fat cartridge", "Smooth nib", "Pen holder"]
 const PEN_UPGRADE_DESCRIPTIONS: PackedStringArray = [
@@ -196,11 +196,11 @@ const HUD_CAN_BUY: String = "You can afford an upgrade (the catalog is in your c
 const LESSON_HUD_FORMAT: String = "Lesson %d  ·  %s left"
 const LESSON_HUD_BREAK_FORMAT: String = "Break  ·  next class: %s"
 const LESSON_START_FORMAT: String = "Lesson %d in %s: keep an eye on them!"
-const HINT_PICK_UP_STACKS: String = "Click: pick up all your tests (for the next class)"
-const HINT_PUT_DOWN_STACKS: String = "Click: put your tests down here and start the lesson"
+const HINT_PICK_UP_STACKS: String = "E: pick up all your tests (for the next class)"
+const HINT_PUT_DOWN_STACKS: String = "E: put your tests down here and start the lesson"
 const HINT_CARRYING: String = "Your arms are full of tests"
 const HINT_WRONG_ROOM_FORMAT: String = "Wrong room: your next class is in %s"
-const HINT_OPEN_SHOP: String = "Click: browse the upgrades catalog"
+const HINT_OPEN_SHOP: String = "E: browse the upgrades catalog"
 const HINT_BREAK_FORMAT: String = "Break! Pick up your tests from the desk and take them to %s"
 const HINT_CARRY_FORMAT: String = "Take the tests to %s  ·  Coffee and the catalog are in your cabinet"
 const CATALOG_SIGN: String = "Catalog"
@@ -226,7 +226,7 @@ const COLLEAGUE_ACCEPTED: String = "\"You're a lifesaver!\" The stack is on your
 const COLLEAGUE_DECLINED: String = "\"Oh. No, totally fine. I'll grade them on the bus.\" He shuffles off, sadly."
 const COLLEAGUE_THANKS: String = "Mr. Novak collected his tests and left you a fresh coffee. Thanks!"
 const LABEL_ADVANCED: String = "Mr. Novak"
-const HINT_PICK_UP_ADVANCED: String = "Click: take one of Mr. Novak's advanced tests"
+const HINT_PICK_UP_ADVANCED: String = "E: take one of Mr. Novak's advanced tests"
 const HUD_ADVANCED_LEFT_FORMAT: String = "Mr. Novak's tests left: %d"
 const TITLE_ADVANCED: String = "Advanced math (Mr. Novak's class)"
 const ADV_EQUATION_FORMAT: String = "%dx + %d = %d,  x ="
@@ -238,7 +238,7 @@ const END_STAT_ADVANCED: String = "Advanced tests graded for Mr. Novak: %d"
 # --- The class ---
 const ROOM_NAMES: PackedStringArray = ["Room A", "Room B", "Room C"]
 const CABINET_SIGN: String = "Cabinet"
-const HINT_WATCH_STUDENT: String = "Click: catch them cheating (if they are!)"
+const HINT_WATCH_STUDENT: String = "E: catch them cheating (if they are!)"
 ## How each kind of cheating is described (ClassWatch.Cheat order; NONE is empty).
 const CHEAT_VERBS: PackedStringArray = ["", "peeking at a neighbour", "checking a phone", "passing a note"]
 const CHEAT_CAUGHT_FORMAT: String = "Caught %s %s!  +%d points"
@@ -283,7 +283,7 @@ const ENDING_LINES: PackedStringArray = [
 	"School's out! The class goes wild.",
 	"You lean back and finish your coffee. See you in September!",
 ]
-const ENDING_SKIP: String = "Click: skip"
+const ENDING_SKIP: String = "Click or E: skip"
 const END_TITLE: String = "School's out!"
 const END_SUBTITLE: String = "Here's how your year went."
 const END_STAT_GRADED: String = "Tests graded: %d"

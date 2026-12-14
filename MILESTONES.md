@@ -85,3 +85,34 @@ Each milestone is small, tested, reviewed and committed on its own (see CLAUDE.m
 36. **Knowledge upgrades** — per-subject helpers in a "Knowledge" shop section (flash →
     highlight → right answer) for spelling, geography, matching and true/false. Done: a Knowledge
     shop section; the dictionary and globe stand on the desk; shop prices retuned (last upgrade ~79%).
+37. **E to use things** — an "interact" input action (E by default) uses everything in the
+    world (piles, drawer, keys, mug, machine, pen stand, students, doors, shop, colleague,
+    digging); left click only draws and stamps on the paper and presses menu buttons. Every
+    hint and the controls list say "E: ...".
+38. **Marking view fixes** — real multiple-choice questions with their four options (own data
+    file, enough per subject); readable matching (columns further apart, lines that don't all
+    cross at one point); one fixed answer column on every test; a bigger grade scale the
+    resting pen never covers (the pen rests outside, bottom right); only the red grade circle
+    (no "Grade: _"); spelling shows the dictated word.
+39. **Main menu, settings and saving** — Continue / New game (asks before overwriting) /
+    Settings / Quit; pause menu Resume / Settings / Save and quit to menu / Quit; settings in
+    user:// (mouse sensitivity, invert Y, master/effects/music volume, fullscreen, key bindings,
+    hints on/off); one versioned save slot, written at every bell and on quitting to the menu,
+    restoring the whole game.
+40. **Less on the screen** — no coffee, ink, graded or lesson-timer HUD (the eyelids, the pen's
+    ink window, the shrinking pile and a wall clock in every room show them); points flash up
+    when they change; hints only the first few times; nothing covers the paper but the pen.
+41. **The bell and a living school** — a proper bell; students stand up and walk out into the
+    hallway, wander in groups for the break (config), then walk into their classrooms. Other
+    classrooms have an NPC teacher; the player's next room has students but no teacher, and is
+    marked by its door sign/clock, not the HUD.
+42. **Sound and music** — better sounds (CC0 recordings where possible, licences in assets/)
+    and quiet looping lofi music (lowered during the bell) with its own volume.
+43. **A new coffee mug** — a white mug with a handle and darker rim, visible coffee whose level
+    drops a share per drink (MUG_CUPS), animated; an empty mug looks empty; the thermos shows
+    its level too.
+44. **Bribes you can see and use** — each bribe is a small 3D object (the $5 bill, chocolate
+    bar, cupcake, apple, coupon, drawing, tickets, bracelet) that appears on the desk when the
+    test with it is picked up. E picks it up; food can be eaten (it's gone, with a little
+    sound), anything can be put down somewhere (the desk, a shelf) or put in the drawer as
+    before. Still no gameplay effect. Saved with the game.

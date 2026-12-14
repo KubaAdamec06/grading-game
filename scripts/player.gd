@@ -43,7 +43,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_pitch = look.y
 		_apply_look()
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("ui_cancel") and captured:
+	elif event.is_action_pressed("pause") and captured:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and not captured:
