@@ -46,3 +46,32 @@ Build the game in small milestones (one feature at a time). For each milestone:
 5. Repeat review → fix until it reports no serious issues (max 3 rounds), then summarize what changed
    and tell the user what to try in the editor (press F5).
 6. Commit the milestone to git (one commit per milestone) and push it if a remote is set.
+
+## Current status (handoff, 2026-12-17)
+- Milestones 1–44 are done, committed and pushed (last: "Milestone 44: bribes you can see and
+  use"). All 608 tests passed at that commit. Every milestone in MILESTONES.md is done.
+- M44 in short: BribeItems (`scripts/logic/bribe_items.gd`, Place DESK/HAND/WORLD) and
+  BribeProps (`scripts/bribe_props.gd`, node "LooseBribes" in main). A bribe falls out onto the
+  desk when its test is picked up (`bribe_pocketed` now means "fell out", name kept for old
+  saves). E takes it, puts it down on a surface or stashes it in the open drawer; F (rebindable
+  "eat") eats food (Config.BRIBE_FOOD_KINDS). The save keys "bribes" and "bribes_eaten" are optional.
+- Known, not M44: when the pen is out of ink, the red "Out of ink!" note and the bottom hint line
+  can overlap while marking.
+
+## Next steps
+- POLISH_PLAN.md (untracked, written outside these sessions) has a post-M44 polish plan: ask
+  the user before following it. Never commit NEXT_PROMPT.md or POLISH_PLAN.md.
+
+## Working notes
+- Godot: `/c/Godot_v4.8-stable_win64.exe/Godot_v4.8-stable_win64_console.exe` (call it `$G`).
+  Tests: `"$G" --headless -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit`; one file with
+  `-gtest=res://tests/x.gd`. After adding new class_name scripts run `"$G" --headless --import`.
+- Screenshots: copy a script into the project as `_shot_tmp.gd`, run
+  `"$G" --path . -s res://_shot_tmp.gd --write-movie <dir>/frame.png --fixed-fps 30 --quit-after N`,
+  then delete `_shot_tmp.gd` and its `.uid`. Old shot scripts lived in a temp scratchpad that
+  may be gone: write a new one (instance scenes/main.tscn, call `start_game()`, set state, aim
+  with `Player.look_toward(yaw, pitch)`, not `camera.look_at`).
+- Tests that need the main scene's player files safe: main uses TEST_SAVE_PATH /
+  TEST_SETTINGS_PATH when it isn't the root scene.
+- Sounds and music are CC0 from OpenGameArt (assets/LICENSES.md). Ask before downloading anything.
+- After each milestone: summarize, tell the user what to try with F5, then stop and wait.

@@ -47,8 +47,8 @@ func shown_count() -> int:
 	return _shown_kinds.size()
 
 
-func _make_item(kind: int, slot: int) -> MeshInstance3D:
-	var item := MeshInstance3D.new()
+## The look of a bribe of `kind`: a small coloured primitive, centred on its middle.
+static func make_mesh(kind: int) -> Mesh:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = COLORS[kind % COLORS.size()]
 	match kind:
@@ -57,18 +57,32 @@ func _make_item(kind: int, slot: int) -> MeshInstance3D:
 			sphere.radius = APPLE_RADIUS
 			sphere.height = APPLE_RADIUS * 2.0
 			sphere.material = material
-			item.mesh = sphere
+			return sphere
 		BRACELET_KIND:
 			var torus := TorusMesh.new()
 			torus.inner_radius = BRACELET_RADII.x
 			torus.outer_radius = BRACELET_RADII.y
 			torus.material = material
-			item.mesh = torus
-		_:
-			var box := BoxMesh.new()
-			box.size = SIZES[kind % SIZES.size()]
-			box.material = material
-			item.mesh = box
+			return torus
+	var box := BoxMesh.new()
+	box.size = SIZES[kind % SIZES.size()]
+	box.material = material
+	return box
+
+
+## How far the middle of a bribe of `kind` is above what it lies on.
+static func half_height(kind: int) -> float:
+	match kind:
+		APPLE_KIND:
+			return APPLE_RADIUS
+		BRACELET_KIND:
+			return (BRACELET_RADII.y - BRACELET_RADII.x) * 0.5
+	return SIZES[kind % SIZES.size()].y * 0.5
+
+
+func _make_item(kind: int, slot: int) -> MeshInstance3D:
+	var item := MeshInstance3D.new()
+	item.mesh = make_mesh(kind)
 	var per_layer: int = COLUMNS_X.size() * ROWS
 	var spot: int = slot % per_layer
 	item.position = Vector3(COLUMNS_X[spot % COLUMNS_X.size()],

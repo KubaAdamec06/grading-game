@@ -165,6 +165,10 @@ var _desk_keys: Node3D
 var _stamp_rack: StampRack
 var _knowledge_props: KnowledgeProps
 var _key_bodies: Dictionary = {}
+## The bribes out of their tests (on the desk, in hand, put down somewhere), and the one the
+## crosshair is on (-1 if none).
+var _bribe_props: BribeProps
+var _looked_bribe: int = -1
 ## True while the paper is held up close for marking (mouse free, no looking around).
 var _marking: bool = false
 ## The points shown last (-1 before the first look), and how long they stay on screen.
@@ -224,6 +228,10 @@ func _ready() -> void:
 	_carried_stack = _make_carried_stack()
 	_make_mug_props()
 	_make_key_sheets()
+	_bribe_props = BribeProps.new()
+	_bribe_props.name = "LooseBribes"
+	add_child(_bribe_props)
+	_bribe_props.setup($Desk, _camera)
 	_stamp_rack = StampRack.new()
 	_stamp_rack.name = "StampRack"
 	_stamp_rack.position = STAMP_RACK_AT
@@ -249,7 +257,6 @@ func _ready() -> void:
 	_paper_panel.draw_ink = _draw_ink
 	_paper_panel.can_draw = func(for_grade: bool) -> bool: return _marking and _desk.can_draw(for_grade)
 	_paper_panel.shake = func() -> float: return _desk.pen_shake()
-	_paper_panel.pocket_pressed.connect(_on_pocket_pressed)
 	_result_label.visible = false
 	_menu.button_pressed.connect(_on_menu_button)
 	(_blur.material as ShaderMaterial).set_shader_parameter("max_pixels", Config.COFFEE_BLUR_MAX_PIXELS)
@@ -287,6 +294,7 @@ func _process(delta: float) -> void:
 		if _result_time_left <= 0.0:
 			_result_label.visible = false
 	_animate_mug(delta)
+	_bribe_props.show_items(_desk.bribes, _marking or _screen != MenuFlow.Screen.PLAYING)
 	_update_coffee()
 	# The target and the mouse capture (alt-tab, browser) can change any frame.
 	_update_hud(delta)
@@ -346,6 +354,9 @@ func _world_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("stand_up"):
 		toggle_standing()
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("eat"):
+		eat_bribe()
+		get_viewport().set_input_as_handled()
 
 
 ## Uses `target` (the interact key, E). Returns what happened. Public so tests can drive the scene.
@@ -357,13 +368,16 @@ func interact(target: DeskState.Target) -> DeskState.Action:
 			return DeskState.Action.NONE
 		accuse(_looked_seat)
 		return DeskState.Action.WATCH_STUDENT
-	var done: DeskState.Action = _desk.interact(target, _looked_key, _surface_spot)
+	var done: DeskState.Action = _desk.interact(target, _looked_item(target), _surface_spot)
 	_sounds.play(SoundSynth.sound_for_action(done))
 	if done == DeskState.Action.PUT_DOWN_STACKS:
 		_place_station()
 		_show_note(TextFormat.lesson_start_text(_desk.lesson, _desk.room))
 	elif done == DeskState.Action.OPEN_SHOP:
 		open_shop()
+	var fallen: int = _desk.take_fallen_bribe()
+	if fallen != StudentTest.NO_BRIBE:
+		_show_note(Strings.BRIBE_FELL_OUT_FORMAT % Strings.BRIBE_ITEMS[fallen])
 	if done == DeskState.Action.PUT_DOWN:
 		_show_result(_desk.last_result)
 		if _desk.take_colleague_thanks():
@@ -377,6 +391,20 @@ func interact(target: DeskState.Target) -> DeskState.Action:
 	if done != DeskState.Action.NONE:
 		_refresh()
 	return done
+
+
+## Eats the bribe in hand if it is food (F). Public for tests.
+func eat_bribe() -> bool:
+	if _marking or _screen != MenuFlow.Screen.PLAYING or not _desk.eat_bribe():
+		return false
+	_sounds.play(SoundSynth.sound_for_action(DeskState.Action.EAT_BRIBE))
+	_refresh()
+	return true
+
+
+## Which key sheet or bribe `target` is (they are told apart by number).
+func _looked_item(target: DeskState.Target) -> int:
+	return _looked_bribe if target == DeskState.Target.BRIBE else _looked_key
 
 
 ## Flips between the test being marked and the answer key in hand (see PaperPanel.flip).
@@ -440,18 +468,9 @@ func start_marking() -> bool:
 	_player.set_look_enabled(false)
 	_desk.begin_marking()  # (A key in hand goes on top of the key stack on the desk.)
 	_paper_panel.show_paper(_desk.held_paper, _marking_key_text(), _desk.marking_hint())
-	_paper_panel.show_bribe(TextFormat.bribe_text(_desk.held_paper), _desk.held_paper.bribe_pocketed)
+	_paper_panel.show_bribe(TextFormat.bribe_text(_desk.held_paper))
 	_refresh()
 	return true
-
-
-## "Pocket it": the bribe goes into the desk drawer.
-func _on_pocket_pressed() -> void:
-	if not _desk.pocket_bribe():
-		return
-	_sounds.play(SoundSynth.Sound.POCKET)
-	_paper_panel.show_bribe(TextFormat.bribe_text(_desk.held_paper), true)
-	_refresh()
 
 
 ## Lowers the paper again and goes back to looking around.
@@ -1052,6 +1071,7 @@ func _refresh() -> void:
 		_advanced_pile.set_count(stack_left, _desk.colleague.stack_total)
 	_drawer.set_open(_desk.drawer_open)
 	_stash.set_items(_desk.bribe_stash)
+	_bribe_props.show_items(_desk.bribes, _marking or _screen != MenuFlow.Screen.PLAYING)
 	_update_keys()
 	_stamp_rack.show_owned(_desk.upgrades)
 	_knowledge_props.show_owned(_desk.upgrades)
@@ -1132,15 +1152,17 @@ func _update_coffee() -> void:
 func _update_hud(delta: float = 0.0) -> void:
 	var captured: bool = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	_crosshair.visible = captured and not _marking
-	var text: String = TextFormat.hint_for(_desk.action_for(_looked_at, _looked_key), captured,
+	var text: String = TextFormat.hint_for(_desk.action_for(_looked_at, _looked_item(_looked_at)), captured,
 		_desk.is_holding(), _marking, _desk.is_out_of_ink(), _desk.coffee.is_low(),
-		not _player.is_seated(), _is_near_chair(), _desk.has_unpocketed_bribe(), _desk.carrying,
+		not _player.is_seated(), _is_near_chair(), _desk.bribes.in_hand() >= 0, _desk.carrying,
 		Strings.ROOM_NAMES[_desk.next_room()] if _desk.lesson.ringing else "",
 		_desk.is_holding() and _desk.held_paper.is_finished(),
 		TextFormat.coffee_low_hint(_desk))
 	if _marking and _desk.upgrades.has_mark_stamps():
 		text = Strings.HINT_MARKING_STAMPS
 	var lasting: bool = TextFormat.is_lasting_hint(text)  # (Before any tip is added in front.)
+	if not _marking and captured and BribeItems.is_food(_desk.bribes.kind_in_hand()):
+		text = Strings.HINT_EAT_BRIBE + Strings.HINT_SEPARATOR + text
 	if _marking and _paper_panel.is_key_in_front():
 		text = Strings.HINT_KEY_IN_FRONT
 		if _desk.keys.desk.size() > 1:
@@ -1183,20 +1205,23 @@ static func _is_press(event: InputEvent, button_index: MouseButton) -> bool:
 
 
 ## What the crosshair is on: desk things within arm's reach, students across the room, and,
-## with a key sheet in hand, a flat place in reach to put it down.
+## with a key sheet or a bribe in hand, a flat place in reach to put it down.
 func _target_under_crosshair() -> DeskState.Target:
 	_looked_seat = -1
 	_looked_key = StudentTest.NO_KEY
+	_looked_bribe = -1
 	var from: Vector3 = _camera.global_position
 	var forward: Vector3 = -_camera.global_basis.z
 	var target: DeskState.Target = _clickable_under_crosshair(from, forward)
 	# A surface nearer than anything clickable (a student far behind the desk, the drawer under
-	# its top) is where a key in hand goes down.
-	if _desk.keys.in_hand() == StudentTest.NO_KEY or _desk.carrying or not _find_surface(from, forward) \
+	# its top) is where a key or a bribe in hand goes down.
+	var to_put_down: bool = _desk.keys.in_hand() != StudentTest.NO_KEY or _desk.bribes.in_hand() >= 0
+	if not to_put_down or _desk.carrying or not _find_surface(from, forward) \
 			or from.distance_to(_surface_spot) >= _clickable_distance:
 		return target
 	_looked_seat = -1
 	_looked_key = StudentTest.NO_KEY
+	_looked_bribe = -1
 	return DeskState.Target.SURFACE
 
 
@@ -1221,6 +1246,9 @@ func _clickable_under_crosshair(from: Vector3, forward: Vector3) -> DeskState.Ta
 	var shell_room: int = _school.shell_room(hit["collider"])
 	if shell_room >= 0:
 		return DeskState.Target.NEXT_DESK if shell_room == _desk.next_room() else DeskState.Target.OTHER_DESK
+	_looked_bribe = _bribe_props.item_for(hit["collider"])
+	if _looked_bribe >= 0:
+		return DeskState.Target.BRIBE
 	_looked_key = _key_bodies.get(hit["collider"], StudentTest.NO_KEY)
 	return _targets.get(hit["collider"], DeskState.Target.NONE)
 

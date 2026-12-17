@@ -24,7 +24,7 @@ var written_grade: int = NO_GRADE
 var is_advanced: bool = false
 ## What is taped inside (an index into Strings.BRIBE_ITEMS), or NO_BRIBE. No effect on grading.
 var bribe: int = NO_BRIBE
-## True once the teacher put the bribe in the desk drawer.
+## True once the bribe fell out of the test onto the desk (the name is kept for old saves).
 var bribe_pocketed: bool = false
 ## On a matching test: which question's right-hand word is printed on each row (the right column
 ## is shuffled; each question's student_answer is the word its line runs to).

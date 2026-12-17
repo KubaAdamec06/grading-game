@@ -640,10 +640,11 @@ func test_advanced_pile_is_clickable_only_with_a_stack() -> void:
 	assert_eq(main.get("_looked_at"), DeskState.Target.ADVANCED_PILE)
 
 
-func test_pocketing_a_bribe_fills_the_drawer() -> void:
+func test_a_bribe_lands_on_the_desk_and_goes_in_the_drawer() -> void:
 	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
 	var panel: PaperPanel = main.get_node("HUD/PaperPanel")
 	var stash: BribeStash = main.get_node("Desk/Drawer/Stash")
+	var props: BribeProps = main.get_node("LooseBribes")
 	var desk := DeskState.new(5, 500)
 	main.use_desk_state(desk)
 	main.start_game()
@@ -653,15 +654,28 @@ func test_pocketing_a_bribe_fills_the_drawer() -> void:
 			break
 		TestHelpers.grade_perfectly(desk)
 		main.interact(DeskState.Target.GRADED_PILE)
+	assert_eq(props.shown_on_desk(), 1, "it fell out onto the desk")
 	main.start_marking()
-	assert_true(panel.is_bribe_shown())
-	panel.press_pocket()
+	assert_true(panel.is_bribe_shown(), "the note still shows")
+	main.stop_marking()
+	# Aim at it and pick it up.
+	var camera: Camera3D = main.get_node("Player/Camera")
+	var piece: Node3D = main.get_node("Desk/Bribes").get_child(0)
+	camera.look_at(piece.global_position)
+	await wait_physics_frames(2)
+	assert_eq(main.get("_looked_at"), DeskState.Target.BRIBE)
+	main.start_game()  # (Headless play pauses itself after a wait.)
+	assert_eq(main.interact(DeskState.Target.BRIBE), DeskState.Action.TAKE_BRIBE)
+	assert_eq(props.shown_on_desk(), 0)
+	assert_eq(props.shown_in_hand(), 1, "in view, in hand")
+	assert_eq(main.interact(DeskState.Target.DRAWER), DeskState.Action.OPEN_DRAWER)
+	assert_eq(main.interact(DeskState.Target.DRAWER), DeskState.Action.STASH_BRIBE)
 	assert_eq(desk.bribe_stash.size(), 1)
 	assert_eq(stash.shown_count(), 1)
-	assert_false(stash.visible, "hidden while the drawer is shut")
-	panel.press_pocket()
-	assert_eq(desk.bribe_stash.size(), 1, "the button is spent")
-	main.stop_marking()
+	assert_eq(props.shown_in_hand(), 0)
+	main.interact(DeskState.Target.DRAWER)
+	await wait_seconds(Config.DRAWER_SLIDE_SECONDS + 0.1)
+	assert_false(stash.visible, "hidden once the drawer is shut")
 	TestHelpers.grade_perfectly(desk)
 	main.interact(DeskState.Target.GRADED_PILE)
 	main.interact(DeskState.Target.UNGRADED_PILE)
@@ -765,3 +779,41 @@ func test_no_surface_to_put_a_key_on_while_carrying_the_stacks() -> void:
 	desk.carrying = true
 	await wait_physics_frames(2)
 	assert_ne(main.get("_looked_at"), DeskState.Target.SURFACE)
+
+
+func test_eating_a_bribe() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var desk: DeskState = main.desk_state()
+	var props: BribeProps = main.get_node("LooseBribes")
+	main.start_game()
+	desk.bribes.appear(2)  # (The cupcake.)
+	desk.interact(DeskState.Target.BRIBE, 0)
+	main.call(&"_refresh")
+	assert_eq(props.shown_in_hand(), 1)
+	assert_true(main.eat_bribe())
+	assert_eq(desk.bribes.count(), 0)
+	assert_eq(props.shown_in_hand(), 0, "gone")
+	assert_false(main.eat_bribe(), "nothing left")
+
+
+func test_no_eating_while_marking_or_in_a_menu() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var desk: DeskState = main.desk_state()
+	main.start_game()
+	desk.bribes.appear(1)  # (The chocolate bar.)
+	desk.interact(DeskState.Target.BRIBE, 0)
+	main.interact(DeskState.Target.UNGRADED_PILE)
+	assert_true(main.start_marking())
+	assert_false(main.eat_bribe(), "not while marking")
+	main.stop_marking()
+	main.call(&"_open_menu", MenuFlow.Screen.PAUSED)
+	assert_false(main.eat_bribe(), "not in the pause menu")
+	assert_eq(desk.bribes.count(), 1, "still there")
+	main.start_game()
+	assert_true(main.eat_bribe())
+
+
+func test_an_old_settings_file_gets_the_eat_key() -> void:
+	var settings := GameSettings.from_data({"keys": {"interact": KEY_E, "pause": KEY_ESCAPE}})
+	assert_eq(settings.key_for(&"eat"), GameSettings.DEFAULT_KEYS[&"eat"])
+	assert_eq(GameSettings.DEFAULT_KEYS[&"eat"], KEY_F)

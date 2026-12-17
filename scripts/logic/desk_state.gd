@@ -5,7 +5,7 @@ extends RefCounted
 ## What the player is looking at.
 enum Target {
 	NONE, UNGRADED_PILE, GRADED_PILE, DRAWER, PEN_CUP, COFFEE_MACHINE, MUG, ADVANCED_PILE, STUDENT,
-	CATALOG, NEXT_DESK, OTHER_DESK, KEY_SHEET, SURFACE,
+	CATALOG, NEXT_DESK, OTHER_DESK, KEY_SHEET, SURFACE, BRIBE,
 }
 ## What using it (E) would do (also picks the hint text).
 enum Action {
@@ -15,12 +15,13 @@ enum Action {
 	PICK_UP_STACKS, PUT_DOWN_STACKS, CARRYING, WRONG_ROOM, OPEN_SHOP,
 	TAKE_MUG, PUT_DOWN_MUG, DRINK, FILL_MUG, MUG_FULL, NEED_MUG,
 	RETURN_KEY, PUT_DOWN_KEY, BURY_KEY, DIG_KEY, DIGGING, LEAFING,
+	TAKE_BRIBE, PUT_DOWN_BRIBE, STASH_BRIBE, EAT_BRIBE,
 }
 
 ## The teacher's own things (desk, mug, the pen stand in the corner): out of reach while carrying
 ## the stacks, hands full.
 const DESK_TARGETS: Array[Target] = [Target.UNGRADED_PILE, Target.GRADED_PILE, Target.DRAWER,
-	Target.PEN_CUP, Target.MUG, Target.ADVANCED_PILE, Target.KEY_SHEET, Target.SURFACE]
+	Target.PEN_CUP, Target.MUG, Target.ADVANCED_PILE, Target.KEY_SHEET, Target.SURFACE, Target.BRIBE]
 ## The stacks the teacher picks up at the bell.
 const PILE_TARGETS: Array[Target] = [Target.UNGRADED_PILE, Target.GRADED_PILE, Target.ADVANCED_PILE]
 
@@ -86,6 +87,13 @@ var _colleague_thanks: bool = false
 ## in order: the drawer stash). Bribes change nothing else.
 var bribes_found: int = 0
 var bribe_stash: Array[int] = []
+## Bribes out of their tests: on the desk, in hand or put down somewhere (see BribeItems).
+var bribes := BribeItems.new()
+## How many bribes were eaten.
+var bribes_eaten: int = 0
+## The kind of the bribe that just fell out of a test onto the desk (until taken), or
+## StudentTest.NO_BRIBE.
+var _fallen_bribe: int = StudentTest.NO_BRIBE
 ## The classroom being taught (SchoolLayout room index), and whether the teacher is in it
 ## (main keeps this up to date as the teacher walks around).
 var room: int = SchoolLayout.FIRST_ROOM
@@ -150,6 +158,8 @@ func action_for(target: Target, key: int = StudentTest.NO_KEY) -> Action:
 				return Action.OPEN_DRAWER
 			if keys.in_hand() != StudentTest.NO_KEY:
 				return Action.RETURN_KEY
+			if bribes.in_hand() >= 0:
+				return Action.STASH_BRIBE
 			return Action.CLOSE_DRAWER
 		Target.KEY_SHEET:
 			if is_leafing():
@@ -158,7 +168,11 @@ func action_for(target: Target, key: int = StudentTest.NO_KEY) -> Action:
 				return Action.DIGGING if is_digging() else Action.DIG_KEY
 			return Action.TAKE_KEY if keys.can_take(key, upgrades.has_key_dividers()) else Action.NONE
 		Target.SURFACE:
-			return Action.PUT_DOWN_KEY if keys.in_hand() != StudentTest.NO_KEY else Action.NONE
+			if keys.in_hand() != StudentTest.NO_KEY:
+				return Action.PUT_DOWN_KEY
+			return Action.PUT_DOWN_BRIBE if bribes.in_hand() >= 0 else Action.NONE
+		Target.BRIBE:
+			return Action.TAKE_BRIBE if bribes.can_take(key) else Action.NONE
 		Target.PEN_CUP:
 			return Action.PEN_FULL if pen.is_full() else Action.NEW_PEN
 		Target.COFFEE_MACHINE:
@@ -188,17 +202,28 @@ func is_year_over() -> bool:
 	return pile.is_finished() and not colleague.is_stack_active() and not colleague.pending
 
 
-## True if the paper in hand has something taped inside that is still there.
-func has_unpocketed_bribe() -> bool:
-	return is_holding() and held_paper.bribe != StudentTest.NO_BRIBE and not held_paper.bribe_pocketed
-
-
-## Puts the bribe from the paper in hand into the desk drawer. False if there is none.
-func pocket_bribe() -> bool:
-	if not has_unpocketed_bribe():
-		return false
+## The bribe taped inside the paper in hand falls out onto the desk (once per paper).
+func _release_bribe() -> void:
+	if held_paper == null or held_paper.bribe == StudentTest.NO_BRIBE or held_paper.bribe_pocketed:
+		return
 	held_paper.bribe_pocketed = true
-	bribe_stash.append(held_paper.bribe)
+	bribes.appear(held_paper.bribe)
+	_fallen_bribe = held_paper.bribe
+
+
+## The kind of bribe that just fell out onto the desk, once (StudentTest.NO_BRIBE if none).
+func take_fallen_bribe() -> int:
+	var kind: int = _fallen_bribe
+	_fallen_bribe = StudentTest.NO_BRIBE
+	return kind
+
+
+## Eats the bribe in hand if it is food. Returns whether it was eaten.
+func eat_bribe() -> bool:
+	if not BribeItems.is_food(bribes.kind_in_hand()):
+		return false
+	bribes.let_go()
+	bribes_eaten += 1
 	return true
 
 
@@ -629,6 +654,7 @@ func interact(target: Target, key: int = StudentTest.NO_KEY, spot: Vector3 = Vec
 				picked_up_at = play_seconds
 				if held_paper.bribe != StudentTest.NO_BRIBE:
 					bribes_found += 1
+				_release_bribe()
 				return Action.PICK_UP
 		Action.PICK_UP_ADVANCED:
 			var stack_index: int = colleague.take()
@@ -687,6 +713,19 @@ func interact(target: Target, key: int = StudentTest.NO_KEY, spot: Vector3 = Vec
 			else:
 				keys.put_down(spot)
 			return Action.PUT_DOWN_KEY
+		Action.TAKE_BRIBE:
+			return Action.TAKE_BRIBE if bribes.take(key) else Action.NONE
+		Action.PUT_DOWN_BRIBE:
+			# On the desk it joins the others there (and moves with the desk); anywhere else it
+			# stays exactly where it was put.
+			if desk_area.has_point(spot):
+				bribes.put_on_desk()
+			else:
+				bribes.put_down(spot)
+			return Action.PUT_DOWN_BRIBE
+		Action.STASH_BRIBE:
+			bribe_stash.append(bribes.let_go())
+			return Action.STASH_BRIBE
 		Action.BURY_KEY:
 			keys.bury(pile.graded)
 			return Action.BURY_KEY
@@ -728,7 +767,7 @@ func interact(target: Target, key: int = StudentTest.NO_KEY, spot: Vector3 = Vec
 # --- Saving ---
 
 ## Everything needed to carry on later (see SaveGame). A paper in hand is kept as which paper
-## it is, unmarked: it comes back fresh, with any bribe already pocketed staying pocketed.
+## it is, unmarked: it comes back fresh, and a bribe that fell out of it doesn't fall out again.
 ## Half-done digging and leafing are not kept.
 func save_state() -> Dictionary:
 	var held := {"from": "none"}
@@ -750,6 +789,7 @@ func save_state() -> Dictionary:
 		"play_seconds": play_seconds, "upgrades": upgrades.save_state(),
 		"colleague": colleague.save_state(), "colleague_thanks": _colleague_thanks,
 		"bribes_found": bribes_found, "bribe_stash": bribe_stash.duplicate(),
+		"bribes": bribes.save_state(), "bribes_eaten": bribes_eaten,
 		"room": room, "carrying": carrying, "class": class_watch.save_state(),
 		"lesson": lesson.save_state(),
 	}
@@ -794,6 +834,10 @@ func _load_state(data: Dictionary, reader: SaveReader) -> void:
 	_colleague_thanks = reader.boolean(data, "colleague_thanks")
 	bribes_found = reader.integer(data, "bribes_found", 0, 1 << 30)
 	bribe_stash = reader.integers(data, "bribe_stash", 0, Strings.BRIBE_ITEMS.size() - 1)
+	# (Saves from before the bribes came out of the tests have neither.)
+	if data.has("bribes"):
+		bribes.load_state(reader.dict(data, "bribes"), reader)
+	bribes_eaten = reader.integer(data, "bribes_eaten", 0, 1 << 30) if data.has("bribes_eaten") else 0
 	room = reader.integer(data, "room", 0, SchoolLayout.ROOM_COUNT - 1)
 	carrying = reader.boolean(data, "carrying")
 	class_watch.load_state(reader.dict(data, "class"), reader)
@@ -829,3 +873,5 @@ func _load_held(held: Dictionary, reader: SaveReader) -> void:
 			reader.fail("what is in hand is unknown")
 	if held_paper != null:
 		held_paper.bribe_pocketed = reader.boolean(held, "bribe_pocketed")
+		_release_bribe()  # (An older save: the bribe still taped in falls out now.)
+		_fallen_bribe = StudentTest.NO_BRIBE  # (No news on loading.)

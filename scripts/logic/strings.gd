@@ -88,7 +88,7 @@ const MENU_TAGLINE: String = "One school year. One pile of tests. Plenty of coff
 const MENU_CONTROLS: PackedStringArray = [
 	"Mouse: look around  ·  E: use things  ·  Left click: draw on the test",
 	"Right click: hold the test up to mark it  ·  Tab: flip to the answer key",
-	"Space: stand up / sit down  ·  WASD: walk",
+	"Space: stand up / sit down  ·  WASD: walk  ·  F: eat",
 	"Esc: pause",
 ]
 const MENU_START: String = "New game"
@@ -118,9 +118,9 @@ const SETTINGS_PRESS_KEY: String = "Press a key..."
 const SETTINGS_RESET_KEYS: String = "Default keys"
 const SETTINGS_BACK: String = "Back"
 ## How the hints write each action's default key; swapped for the key bound now (TextFormat.with_keys).
-const KEY_WORDS := {&"interact": "E", &"stand_up": "Space", &"flip_key": "Tab", &"pause": "Esc"}
+const KEY_WORDS := {&"interact": "E", &"stand_up": "Space", &"flip_key": "Tab", &"eat": "F", &"pause": "Esc"}
 ## What each bindable action is called on the settings screen.
-const ACTION_NAMES := {&"interact": "Use things", &"stand_up": "Stand up / sit down", &"flip_key": "Flip to the answer key", &"pause": "Pause"}
+const ACTION_NAMES := {&"interact": "Use things", &"stand_up": "Stand up / sit down", &"flip_key": "Flip to the answer key", &"eat": "Eat", &"pause": "Pause"}
 const MENU_RESUME: String = "Resume"
 const MENU_QUIT: String = "Quit"
 const PAUSE_TITLE: String = "Paused"
@@ -293,10 +293,14 @@ const BRIBE_NOTES: PackedStringArray = [
 ]
 const BRIBE_FOUND_FORMAT: String = "Taped inside: %s"
 const BRIBE_NOTE_FORMAT: String = "\"%s\"  - %s"
-const BRIBE_POCKET: String = "Pocket it"
-const BRIBE_POCKETED: String = "In the drawer"
-const HINT_READ_PAPER_BRIBE: String = "Something is taped inside this test!  ·  Right-click: take a look"
-const END_STAT_BRIBES: String = "Bribes in the drawer: %d (of %d found)"
+const BRIBE_ON_DESK: String = "It fell out onto your desk."
+const BRIBE_FELL_OUT_FORMAT: String = "Something fell out of the test: %s"
+const HINT_TAKE_BRIBE: String = "E: pick it up"
+const HINT_PUT_DOWN_BRIBE: String = "E: put it down here"
+const HINT_STASH_BRIBE: String = "E: put it in the drawer"
+const HINT_HOLDING_BRIBE: String = "E: put it down (on the desk, a shelf, or in the open drawer)"
+const HINT_EAT_BRIBE: String = "F: eat it"
+const END_STAT_BRIBES: String = "Bribes in the drawer: %d, eaten: %d (of %d found)"
 
 # --- End of the year ---
 ## The ending scene, one line after another (then the stats).

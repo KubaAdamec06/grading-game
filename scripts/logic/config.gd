@@ -282,6 +282,9 @@ const WATCH_REACH: float = 9.0
 const BRIBE_CHANCE: float = 0.04
 ## How many pocketed bribes the drawer shows (more still count, they just pile up unseen).
 const BRIBE_STASH_MAX_VISIBLE: int = 32
+## The bribes that can be eaten (Strings.BRIBE_ITEMS indexes): the chocolate bar, the cupcake
+## and the apple.
+const BRIBE_FOOD_KINDS: Array[int] = [1, 2, 3]
 
 # --- Sound ---
 const SOUND_MIX_RATE: int = 22050

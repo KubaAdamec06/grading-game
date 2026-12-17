@@ -6,7 +6,7 @@ extends RefCounted
 
 enum Sound {
 	NONE, PAPER, PEN, DRAWER, PEN_CLICK, COFFEE, UI_CLICK, YEAR_END, PURCHASE, KNOCK, POCKET,
-	WHISPER, CAUGHT, FALSE_ALARM, BELL, PHONE_BEEP, RUSTLE, STAMP, MUG, DRAWER_CLOSE, FOOTSTEP,
+	WHISPER, CAUGHT, FALSE_ALARM, BELL, PHONE_BEEP, RUSTLE, STAMP, MUG, DRAWER_CLOSE, FOOTSTEP, EAT,
 }
 
 const PCM_MAX: float = 32767.0
@@ -40,6 +40,10 @@ const KNOCK_GAP_SECONDS: float = 0.12
 const KNOCK_COUNT: int = 2
 ## Pocketing a bribe: a short high clink.
 const POCKET_TONE: Array[float] = [2093.0, 0.07, 0.3]
+## Eating a bribe: a few crunchy bites [seconds, volume, smoothing], a gap between each.
+const BITE_NOISE: Array[float] = [0.08, 0.45, 0.6]
+const BITE_COUNT: int = 3
+const BITE_GAP_SECONDS: float = 0.1
 ## A mug set down (if its recording is missing): a lower clink.
 const MUG_TONE: Array[float] = [1046.5, 0.07, 0.3]
 ## Passing a note: very quiet whispering, hissy syllables nobody can make out.
@@ -115,6 +119,12 @@ static func sound_for_action(action: DeskState.Action) -> Sound:
 			return Sound.COFFEE  # (Pouring.)
 		DeskState.Action.DRINK:
 			return Sound.MUG
+		DeskState.Action.TAKE_BRIBE, DeskState.Action.PUT_DOWN_BRIBE:
+			return Sound.RUSTLE
+		DeskState.Action.STASH_BRIBE:
+			return Sound.POCKET
+		DeskState.Action.EAT_BRIBE:
+			return Sound.EAT
 	return Sound.NONE
 
 
@@ -157,6 +167,8 @@ static func samples_for(sound: Sound, mix_rate: int) -> PackedFloat32Array:
 			return _notes(PURCHASE_NOTES, PURCHASE_NOTE_SECONDS, PURCHASE_VOLUME, mix_rate)
 		Sound.STAMP:
 			return _noise_recipe(STAMP_NOISE, mix_rate)
+		Sound.EAT:
+			return _bites(mix_rate)
 		Sound.KNOCK:
 			var knock := PackedFloat32Array()
 			var gap := PackedFloat32Array()
@@ -224,6 +236,19 @@ static func _whisper(mix_rate: int) -> PackedFloat32Array:
 			samples[i] *= shape * loudness * WHISPER_VOLUME
 			i += 1
 	return _fade_edges(samples, mix_rate)
+
+
+## A few bites with short gaps.
+static func _bites(mix_rate: int) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	var bite: PackedFloat32Array = _noise_recipe(BITE_NOISE, mix_rate)
+	var gap := PackedFloat32Array()
+	gap.resize(_sample_count(BITE_GAP_SECONDS, mix_rate))
+	for i in BITE_COUNT:
+		if i > 0:
+			out.append_array(gap)
+		out.append_array(bite)
+	return out
 
 
 ## A few short crackles of hiss with gaps: paper being handled.

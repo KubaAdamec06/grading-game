@@ -9,7 +9,6 @@ extends CenterContainer
 
 signal mark_chosen(index: int, mark: Question.Mark)
 signal grade_chosen(grade: int)
-signal pocket_pressed
 ## A click (no drawing) in a box that can be stamped: an answer (0, 1, 2...) or the grade
 ## box (InkStroke.GRADE_REGION). See can_stamp.
 signal stamp_pressed(region: int)
@@ -157,7 +156,6 @@ var _prompt_cells: Array[Control] = []
 var _ink_note: Label
 var _bribe_card: PanelContainer
 var _bribe_label: Label
-var _pocket_button: Button
 ## Per question: whether a hint points it out, and the right answer shown (if any).
 var _hinted: Array[bool] = []
 var _hint_answers: PackedStringArray = []
@@ -340,23 +338,15 @@ func answer_color(index: int) -> Color:
 	return _answer_labels[index].get_theme_color(FONT_COLOR)
 
 
-## Shows what is taped inside the paper (empty `text` hides the note) and whether it was
-## already pocketed.
-func show_bribe(text: String, pocketed: bool) -> void:
+## Shows the note that came with the bribe taped inside the paper (empty `text` hides it).
+func show_bribe(text: String) -> void:
 	_bribe_card.visible = not text.is_empty()
 	_bribe_label.text = text
-	_pocket_button.disabled = pocketed
-	_pocket_button.text = Strings.BRIBE_POCKETED if pocketed else Strings.BRIBE_POCKET
 
 
 func is_bribe_shown() -> bool:
 	return _bribe_card.visible
 
-
-## Presses "Pocket it", as a click would (for tests). Does nothing once pocketed.
-func press_pocket() -> void:
-	if _bribe_card.visible and not _pocket_button.disabled:
-		_pocket_button.pressed.emit()
 
 
 func _make_bribe_card() -> PanelContainer:
@@ -370,12 +360,6 @@ func _make_bribe_card() -> PanelContainer:
 	_bribe_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_bribe_label.custom_minimum_size.x = BRIBE_NOTE_WIDTH
 	row.add_child(_bribe_label)
-	_pocket_button = Button.new()
-	_pocket_button.focus_mode = Control.FOCUS_NONE
-	_pocket_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_pocket_button.add_theme_font_size_override("font_size", BRIBE_FONT_SIZE)
-	_pocket_button.pressed.connect(func() -> void: pocket_pressed.emit())
-	row.add_child(_pocket_button)
 	card.visible = false
 	return card
 

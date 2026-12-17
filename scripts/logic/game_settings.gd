@@ -7,8 +7,9 @@ extends RefCounted
 const VERSION: int = 1
 const PATH: String = "user://settings.json"
 ## The actions that can be bound to another key (see InputSetup).
-const BINDABLE: Array[StringName] = [&"interact", &"stand_up", &"flip_key", &"pause"]
-const DEFAULT_KEYS := {&"interact": KEY_E, &"stand_up": KEY_SPACE, &"flip_key": KEY_TAB, &"pause": KEY_ESCAPE}
+const BINDABLE: Array[StringName] = [&"interact", &"stand_up", &"flip_key", &"eat", &"pause"]
+const DEFAULT_KEYS := {&"interact": KEY_E, &"stand_up": KEY_SPACE, &"flip_key": KEY_TAB, &"eat": KEY_F,
+	&"pause": KEY_ESCAPE}
 ## Keys that can't be bound: walking (WASD) uses them.
 const RESERVED_KEYS: Array[int] = [KEY_W, KEY_A, KEY_S, KEY_D]
 

@@ -109,7 +109,7 @@ static func mark_symbol(mark: Question.Mark) -> String:
 ## The hint at the bottom of the screen.
 static func hint_for(action: DeskState.Action, mouse_captured: bool, holding: bool = false,
 		marking: bool = false, out_of_ink: bool = false, coffee_low: bool = false,
-		standing: bool = false, near_chair: bool = false, bribe_inside: bool = false,
+		standing: bool = false, near_chair: bool = false, bribe_in_hand: bool = false,
 		carrying: bool = false, next_room_name: String = "", paper_finished: bool = false,
 		coffee_hint: String = Strings.HINT_COFFEE_LOW) -> String:
 	if marking:
@@ -181,6 +181,12 @@ static func hint_for(action: DeskState.Action, mouse_captured: bool, holding: bo
 			return Strings.HINT_WRONG_ROOM_FORMAT % next_room_name
 		DeskState.Action.OPEN_SHOP:
 			return Strings.HINT_OPEN_SHOP
+		DeskState.Action.TAKE_BRIBE:
+			return Strings.HINT_TAKE_BRIBE
+		DeskState.Action.PUT_DOWN_BRIBE:
+			return Strings.HINT_PUT_DOWN_BRIBE
+		DeskState.Action.STASH_BRIBE:
+			return Strings.HINT_STASH_BRIBE
 	# At the break (`next_room_name` given), where to take the tests comes first.
 	if not next_room_name.is_empty():
 		return (Strings.HINT_CARRY_FORMAT if carrying else Strings.HINT_BREAK_FORMAT) % next_room_name
@@ -192,8 +198,10 @@ static func hint_for(action: DeskState.Action, mouse_captured: bool, holding: bo
 		return Strings.HINT_OUT_OF_INK
 	if coffee_low:
 		return coffee_hint
+	if bribe_in_hand:
+		return Strings.HINT_HOLDING_BRIBE
 	if holding:
-		return Strings.HINT_READ_PAPER_BRIBE if bribe_inside else Strings.HINT_READ_PAPER
+		return Strings.HINT_READ_PAPER
 	return Strings.HINT_LOOK
 
 
@@ -226,7 +234,7 @@ static func year_stats(desk: DeskState) -> PackedStringArray:
 		Strings.END_STAT_POINTS_EARNED % desk.points_earned,
 		Strings.END_STAT_UPGRADES % desk.upgrades.total_bought(),
 		Strings.END_STAT_ADVANCED % desk.colleague.graded_total,
-		Strings.END_STAT_BRIBES % [desk.bribe_stash.size(), desk.bribes_found],
+		Strings.END_STAT_BRIBES % [desk.bribe_stash.size(), desk.bribes_eaten, desk.bribes_found],
 		Strings.END_STAT_CHEATERS % [desk.class_watch.caught, desk.class_watch.missed,
 			desk.class_watch.false_alarms],
 		Strings.END_STAT_COFFEE % desk.cups_drunk,
@@ -300,8 +308,9 @@ static func colleague_offer() -> PackedStringArray:
 static func bribe_text(paper: StudentTest) -> String:
 	if paper.bribe == StudentTest.NO_BRIBE:
 		return ""
-	return "%s\n%s" % [Strings.BRIBE_FOUND_FORMAT % Strings.BRIBE_ITEMS[paper.bribe],
-		Strings.BRIBE_NOTE_FORMAT % [Strings.BRIBE_NOTES[paper.bribe], paper.student_name]]
+	return "%s\n%s\n%s" % [Strings.BRIBE_FOUND_FORMAT % Strings.BRIBE_ITEMS[paper.bribe],
+		Strings.BRIBE_NOTE_FORMAT % [Strings.BRIBE_NOTES[paper.bribe], paper.student_name],
+		Strings.BRIBE_ON_DESK]
 
 
 ## The HUD note after accusing the student in `seat` (of classroom `room`), who was cheating as `kind` (or not).

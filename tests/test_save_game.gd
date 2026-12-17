@@ -183,9 +183,15 @@ func test_damaged_saves_are_refused() -> void:
 	assert_true(_broken(func(d): d["desk"]["class"]["rng"] = 5), "dice state not text")
 
 
+## Added after saves were already being made: a save without them still loads.
+const OPTIONAL_DESK_KEYS: Array[String] = ["bribes", "bribes_eaten"]
+
+
 func test_every_part_of_the_desk_is_needed() -> void:
 	var keys: Array = _busy_desk().save_state().keys()
 	for key in keys:
+		if key in OPTIONAL_DESK_KEYS:
+			continue
 		assert_true(_broken(func(d): d["desk"].erase(key)), "missing %s is refused" % key)
 
 
