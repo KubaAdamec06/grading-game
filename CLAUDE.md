@@ -48,8 +48,8 @@ Build the game in small milestones (one feature at a time). For each milestone:
 6. Commit the milestone to git (one commit per milestone) and push it if a remote is set.
 
 ## Current status (handoff, 2026-12-17)
-- Milestones 1–45 are done, committed and pushed (last: "Milestone 45: bug fixes"; before it
-  "Milestone 44: bribes you can see and use"). All 612 tests passed at the M45 commit.
+- Milestones 1–46 are done, committed and pushed (last: "Milestone 46: saving in the browser",
+  no code change; M45 "bug fixes" before it). All 612 tests passed at the M45 commit.
 - M44 in short: BribeItems (`scripts/logic/bribe_items.gd`, Place DESK/HAND/WORLD) and
   BribeProps (`scripts/bribe_props.gd`, node "LooseBribes" in main). A bribe falls out onto the
   desk when its test is picked up (`bribe_pocketed` now means "fell out", name kept for old
@@ -60,7 +60,7 @@ Build the game in small milestones (one feature at a time). For each milestone:
 
 ## Next steps
 - Milestones 45–55 ("Polish and release" in MILESTONES.md, from POLISH_PLAN.md) are planned;
-  M45 is done. Next: M46 (saving in the browser). Never commit NEXT_PROMPT.md or POLISH_PLAN.md.
+  M45 and M46 are done. Next: M47 (length of the year). Never commit NEXT_PROMPT.md or POLISH_PLAN.md.
 
 ## Working notes
 - Godot: `/c/Godot_v4.8-stable_win64.exe/Godot_v4.8-stable_win64_console.exe` (call it `$G`).
@@ -74,4 +74,10 @@ Build the game in small milestones (one feature at a time). For each milestone:
 - Tests that need the main scene's player files safe: main uses TEST_SAVE_PATH /
   TEST_SETTINGS_PATH when it isn't the root scene.
 - Sounds and music are CC0 from OpenGameArt (assets/LICENSES.md). Ask before downloading anything.
+- Export templates 4.8.stable (Web no-threads, Windows x86_64) are installed for this app in
+  %APPDATA%/Godot/export_templates/4.8.stable; the verified .tpz is in
+  C:/Users/Kubik/Downloads/godot-4.8-templates/. Web build:
+  `"$G" --headless --export-debug "Web" build/web/index.html` (build/ is gitignored), served by
+  a small static server (Node; no Python on this machine), tested in the built-in browser. Its
+  pane can't capture the mouse, so the game pauses itself: the pause menu still works.
 - After each milestone: summarize, tell the user what to try with F5, then stop and wait.

@@ -148,6 +148,12 @@ strings.gd. The plan is no big refactor: change only what each milestone needs.
     safe way. A GUT test covers the fallback path (a write helper that is told the rename
     failed). Also check that the settings file saves on the web.
     Done when: a save survives a page reload in the Web build, and the desktop save is unchanged.
+    Done: tested in a debug Web export (Godot 4.8, no threads) in Chromium. The first save, a
+    save replacing an older one, and settings.json all reach browser storage (IndexedDB
+    "/userfs") within about half a second, survive a reload, and Continue loads them; no
+    `.tmp` file is left over. The rename works there, so no fallback was added. Inside the
+    Claude app's browser pane the mouse can't be captured (pointer lock refused), so the game
+    pauses itself there; check pointer lock on itch.io in M55.
 
 47. **Length of the year** — 500 tests (`Config.PILE_SIZE`) is about 1.5–2 hours, long for one
     sitting in a browser. New game asks: **Short term (150 tests)** or **Full year (500)**
