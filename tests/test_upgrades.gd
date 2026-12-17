@@ -139,6 +139,45 @@ func test_more_ink_upgrade_gives_a_bigger_full_pen() -> void:
 	assert_eq(desk.pen.capacity, Config.PEN_INK_CAPACITIES[1], "fresh pens are big too")
 
 
+func test_pen_holder_swaps_a_pen_that_runs_dry_mid_stroke() -> void:
+	var desk := _rich_desk()
+	_buy_up_to(desk, PENS, Config.PEN_AUTO_SPARE_LEVEL)
+	desk.interact(DeskState.Target.UNGRADED_PILE)
+	desk.pen.use(desk.pen.ink - 1)
+	var pens: int = desk.pens_used
+	var long: float = Config.STROKE_LENGTH_PER_INK * 3.0 / desk.upgrades.ink_per_mark()
+	assert_eq(desk.draw_ink(long, false), long, "the line goes on without a gap")
+	assert_eq(desk.pens_used, pens + 1, "one fresh pen")
+	assert_eq(desk.pen.ink, desk.pen.capacity - 2, "the rest came from the new pen")
+	desk.pen.use(desk.pen.ink)
+	assert_true(desk.can_draw(false), "a dry pen can still start a stroke")
+	assert_true(desk.can_draw(true))
+
+
+func test_one_long_line_can_use_up_more_than_one_pen() -> void:
+	var desk := _rich_desk()
+	_buy_up_to(desk, PENS, Config.PEN_AUTO_SPARE_LEVEL)
+	desk.interact(DeskState.Target.UNGRADED_PILE)
+	desk.pen.use(desk.pen.ink)
+	var pens: int = desk.pens_used
+	var capacity: int = desk.upgrades.pen_capacity()
+	var units: int = capacity + 3
+	var long: float = Config.STROKE_LENGTH_PER_INK * units / desk.upgrades.ink_per_grade()
+	assert_eq(desk.draw_ink(long, true), long, "the grade's line goes on too")
+	assert_eq(desk.pens_used, pens + 2)
+	assert_eq(desk.pen.ink, capacity - 3)
+
+
+func test_without_the_pen_holder_a_dry_pen_stops_the_line() -> void:
+	var desk := _rich_desk()
+	desk.interact(DeskState.Target.UNGRADED_PILE)
+	desk.pen.use(desk.pen.ink)
+	var pens: int = desk.pens_used
+	assert_false(desk.can_draw(false))
+	assert_eq(desk.draw_ink(100.0, false), 0.0)
+	assert_eq(desk.pens_used, pens, "no pen swapped in")
+
+
 func test_smooth_nib_steadies_a_tired_line() -> void:
 	var desk := _rich_desk()
 	desk.coffee.level = 0.0

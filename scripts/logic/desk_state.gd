@@ -502,7 +502,8 @@ func _write_grade(grade: int, cost: int) -> bool:
 
 ## Uses ink for `length` pixels of line drawn on the paper in hand (for the grade box if
 ## `for_grade`; stamps make that free). Returns how much of it the pen could draw: less
-## than `length` when it ran dry partway.
+## than `length` when it ran dry partway. With the automatic spare pen, a dry pen is swapped
+## mid-stroke and the line goes on.
 func draw_ink(length: float, for_grade: bool) -> float:
 	if not is_holding() or length <= 0.0:
 		return 0.0
@@ -511,9 +512,10 @@ func draw_ink(length: float, for_grade: bool) -> float:
 		return length
 	var wanted: float = length / Config.STROKE_LENGTH_PER_INK * rate
 	if wanted > _ink_credit:
-		var units: int = mini(ceili(wanted - _ink_credit), pen.ink)
-		pen.use(units)
-		_ink_credit += units
+		_take_ink(ceili(wanted - _ink_credit))
+		while _ink_credit < wanted and _has_spare_pen():
+			_swap_pen()
+			_take_ink(ceili(wanted - _ink_credit))
 	if _ink_credit >= wanted:
 		_ink_credit -= wanted
 		return length
@@ -528,7 +530,25 @@ func can_draw(for_grade: bool) -> bool:
 	if not is_holding():
 		return false
 	var rate: int = upgrades.ink_per_grade() if for_grade else upgrades.ink_per_mark()
-	return rate <= 0 or pen.ink > 0 or _ink_credit > 0.0
+	return rate <= 0 or pen.ink > 0 or _ink_credit > 0.0 or _has_spare_pen()
+
+
+## Moves up to `units` ink from the pen into the credit of the line being drawn.
+func _take_ink(units: int) -> void:
+	var taken: int = mini(units, pen.ink)
+	pen.use(taken)
+	_ink_credit += taken
+
+
+## A fresh, full pen in the hand (the old one is put aside, counted in the year's pens).
+func _swap_pen() -> void:
+	pen = InkPen.new(upgrades.pen_capacity())
+	pens_used += 1
+
+
+## True if the automatic spare pen can swap in a fresh pen (one that holds some ink).
+func _has_spare_pen() -> bool:
+	return upgrades.has_auto_spare_pen() and upgrades.pen_capacity() > 0
 
 
 func has_ink_to_mark() -> bool:
@@ -608,15 +628,14 @@ func has_thermos() -> bool:
 
 ## True if `cost` ink can be paid: by this pen, or by a spare from the pen holder.
 func _can_pay(cost: int) -> bool:
-	return pen.can_write(cost) or (upgrades.has_auto_spare_pen() and upgrades.pen_capacity() >= cost)
+	return pen.can_write(cost) or (_has_spare_pen() and upgrades.pen_capacity() >= cost)
 
 
 ## Uses `cost` ink for a write that was accepted, swapping in a spare first if this pen is
 ## too dry (only after acceptance, so a refused write never wastes a pen).
 func _pay(cost: int) -> void:
 	if not pen.can_write(cost):
-		pen = InkPen.new(upgrades.pen_capacity())
-		pens_used += 1
+		_swap_pen()
 	pen.use(cost)
 
 
@@ -739,9 +758,8 @@ func interact(target: Target, key: int = StudentTest.NO_KEY, spot: Vector3 = Vec
 			return Action.CLOSE_DRAWER
 		Action.NEW_PEN:
 			# Swap for a fresh pen; the old one (and any ink left in it) is put aside.
-			pen = InkPen.new(upgrades.pen_capacity())
+			_swap_pen()
 			_ink_credit = 0.0
-			pens_used += 1
 			return Action.NEW_PEN
 		Action.REFILL_COFFEE:
 			coffee.refill()

@@ -116,3 +116,132 @@ Each milestone is small, tested, reviewed and committed on its own (see CLAUDE.m
     test with it is picked up. E picks it up; food can be eaten (it's gone, with a little
     sound), anything can be put down somewhere (the desk, a shelf) or put in the drawer as
     before. Still no gameplay effect. Saved with the game.
+
+## Polish and release (from POLISH_PLAN.md)
+
+Same workflow as before: one milestone at a time, GUT tests for the logic, the code-reviewer
+loop, screenshots of what changed, one commit each. Balance numbers go in config.gd, text in
+strings.gd. The plan is no big refactor: change only what each milestone needs.
+
+45. **Bug fixes** — three bugs found in review, each with a GUT regression test.
+    - *The automatic spare pen while drawing:* `DeskState.can_draw()` and `draw_ink()` don't
+      look at `upgrades.has_auto_spare_pen()` (only the mark/grade ink check near
+      `desk_state.gd:611` does), so a hand-drawn stroke still stops when the pen runs dry. With
+      the upgrade, a fresh pen swaps in mid-stroke, the line goes on without a gap, and
+      `pens_used` goes up by one. Without the upgrade nothing changes.
+    - *Points stuck over the ending:* `_points_label.visible` (`main.gd`, `_update_hud`) doesn't
+      check the screen, so a points flash that was showing freezes over the ending scene and the
+      stats. Hide it (and the "+x" floating up) on the ENDING and YEAR_OVER screens; the shop
+      and pause menu keep showing it, as before.
+    - *Coffee blur over the ending:* `_blur.visible` is only `blur > 0.0`; hide it on the ENDING
+      and YEAR_OVER screens too (like the points), so a tired teacher's blur
+      doesn't smear the ending and the stats.
+    Done when: all three have tests (logic test for the pen; main-scene tests for the HUD on the
+    ENDING and YEAR_OVER screens) and pass.
+
+46. **Saving in the browser** — `SaveGame.write` writes `save.json.tmp` and then renames it over
+    the save; if the rename fails it gives up and returns false. That has never been tried in a
+    Web export (browser storage, IndexedDB). Make a Web export, serve it locally, open it in the
+    built-in browser, play to the first bell (it saves), reload the page and Continue.
+    If the rename fails there: fall back to writing the save straight to `save.json` (copy the
+    temp file's text, then remove the temp), only when the rename failed, so desktop keeps the
+    safe way. A GUT test covers the fallback path (a write helper that is told the rename
+    failed). Also check that the settings file saves on the web.
+    Done when: a save survives a page reload in the Web build, and the desktop save is unchanged.
+
+47. **Length of the year** — 500 tests (`Config.PILE_SIZE`) is about 1.5–2 hours, long for one
+    sitting in a browser. New game asks: **Short term (150 tests)** or **Full year (500)**
+    (sizes in config; the default choice highlighted is Short term). The choice is kept in the
+    save (an optional key; old saves are Full year) and shown on the stats screen.
+    Everything that hangs on the pile size must still fit a short year:
+    - Kind unlocks, difficulty tiers and the colleague's visits already use progress (0–1), so
+      they scale; check `COLLEAGUE_MIN_PILE_SIZE` and anything else counted in tests.
+    - Upgrade prices are absolute points. A short year earns about a third of the points, so
+      scale prices by the year length (one factor in config, applied in Upgrades/Economy), so
+      the last upgrade is still bought around 70–80% through either year.
+    - Lessons and bells: the number of lessons per year follows the pile, so the short year has
+      fewer bells; check the lesson report and the ending still make sense.
+    Tests: both lengths generate the right number of tests, unlocks happen at the same share of
+    the year, scaled prices, old saves load as Full year. Simulated year (perfect grading) can
+    afford the last upgrade at 70–80% in both lengths.
+
+48. **A faster first few minutes** — the first upgrade (15 points) is already two perfect tests
+    away, but the shop only opens at the first bell, after a whole 6-minute lesson
+    (`LESSON_SECONDS`). Make the loop show itself in the first 2–3 minutes:
+    - The first lesson of the year is shorter (e.g. 120–150 s, `FIRST_LESSON_SECONDS` in config);
+      later lessons stay as they are.
+    - Spelling unlocks at ~5% of the year instead of 10% (`KIND_UNLOCK_PROGRESS`), so a second
+      kind of test turns up early.
+    - At the first bell, a one-time hint points the way to the shop in the cabinet if the player
+      can afford something.
+    Tests: the first lesson's length, the new unlock point, the hint shows once and only then.
+
+49. **The year in the room** — with no "Graded x / 500" on screen, show how far the year is in
+    the room itself:
+    - The light through the windows changes with the season as the pile shrinks: autumn
+      (warm, low, orange) → winter (cold, pale blue, dimmer) → spring (fresh, bright) → summer
+      (strong, warm). Change the sun/window light colour and angle smoothly, not in jumps.
+    - A wall calendar or banner in every classroom and the cabinet shows the season / term:
+      "Fall", "Winter", "Spring", "Finals week" (the last ~5% of the year).
+    - Pure logic for which season and how far into it (progress → season + blend) in
+      `scripts/logic/`, with tests; the boundaries in config; the words in strings.gd.
+    Screenshots: the same desk view in each season.
+
+50. **Students with a personality** — a few recurring students the player gets to know:
+    - 2–3 named students (names in strings.gd) who turn up through the year with their own
+      running gag: one draws doodles in the margin, one gives absurd wrong answers
+      ("2 + 2 = fish", "Capital of France: Eiffel Tower", in a data list per test kind), one is
+      the serial briber whose bribes and notes get sillier as the year goes on.
+    - Their gags never change how a test is graded: an absurd answer is simply wrong, a doodle
+      is not an answer. The answer column and marking still work the same.
+    - Every bribe already has a note (`Strings.BRIBE_NOTES`); the serial briber's notes are
+      signed and form a little story across the year.
+    - Generated from the seed like everything else, so a year is repeatable and saves stay valid.
+    Tests: the recurring students appear a set number of times, their wrong answers are marked
+    wrong, generation is repeatable.
+
+51. **Clearer mistake feedback** — when a filed test had a wrong mark or a wrong grade, the
+    result note says which: "Q3 was wrong" / "Q2 and Q5 were wrong" / "the grade should have
+    been B", so the player learns what they missed (most useful on spelling and capitals).
+    Short, one line, the same note that shows the points; nothing extra on a perfect test.
+    The text comes from a pure function (TextFormat) with tests for one, several and grade-only
+    mistakes.
+
+52. **Desk and stamp juice** — make the actions feel good:
+    - Filing a test: the paper flies in a short arc onto the graded pile and lands with a slap
+      (a sound and a tiny bounce of the pile).
+    - Stamps: a small shake of the paper on each stamp, a ring of ink that pops out and fades,
+      and a punchier thud once the perfect streak is high (threshold in config).
+    - All timings and sizes in config; keep it short so it never slows grading down (the next
+      test can be picked up while the paper is still flying).
+    Tests: the logic that picks the stamp sound by streak; the rest is checked in screenshots /
+    a short frame sequence.
+
+53. **Annual review** — the stats screen at the end of the year gives the teacher a playful
+    title from how they played, e.g. *Caffeinated Hawk* (many coffees, many cheaters caught),
+    *Bribe Connoisseur* (most bribes eaten or kept), *Red-Pen Perfectionist* (very high
+    accuracy), *Speed Grader*, *Sleepy Saint*, with a one-line reason. A pure function picks the
+    title from the year stats (rules and thresholds in config, titles in strings.gd), with a
+    fallback title so there is always one. Tests for each title and the fallback.
+
+54. **Art pass and the students' looks** — improve what fills most screenshots, still simple
+    shapes in the pixel-art style:
+    - A desk lamp with a warm light pool on the desk; chalk scribbles and a chalk tray on the
+      blackboard; a recognizable coffee machine (body, spout, cup slot, a light); posters and a
+      plant on the walls.
+    - Students: more variety in hair and shirt colours (from the seed), and simple expressive
+      eyes/eyebrows: sly when peeking, wide-eyed when caught cheating.
+    - Keep it cheap to render; take before/after screenshots from the chair and of the cabinet.
+
+55. **Release packaging** — get the build ready to share:
+    - Smaller Web download: re-encode the three music tracks (~7.6 MB now) to ~96–128 kbps
+      `.ogg` (ask the user before installing an encoder such as ffmpeg); update the imports and
+      assets/LICENSES.md. Check the Web export's size before and after.
+    - The game's name: the user picks it (ideas: *Red Pen*, *Bell to Bell*, *Grade & Sip*,
+      *Passed / Failed*); then put it in the title screen, project.godot, the window title and
+      the export presets.
+    - A 5-second store GIF of the hook: a shaky red-pen mark → stamp slam → catching a cheater
+      → a sip of coffee. Render the frames with `--write-movie`; turn them into a GIF if a tool
+      is available, otherwise hand the user the frames.
+    - Final check: Web and Windows exports build and start, a full Short term year plays to
+      the stats screen.

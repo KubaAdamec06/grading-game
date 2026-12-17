@@ -189,3 +189,28 @@ func test_the_view_turns_to_the_class_and_papers_fly_over_it() -> void:
 	for sheet in confetti.get_children():
 		var from_middle: Vector3 = (sheet as Node3D).global_position - classroom.middle()
 		assert_lt(absf(from_middle.z), reach.y + 1.0, "over the class, not in front of it")
+
+
+func test_no_points_or_coffee_blur_over_the_ending_and_the_stats() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var points: Label = main.get(&"_points_label")
+	var blur: CanvasItem = main.get(&"_blur")
+	var desk := DeskState.new(7, 1)
+	main.use_desk_state(desk)
+	main.start_game()
+	desk.coffee.level = 0.0
+	main.call(&"_update_coffee")
+	assert_true(blur.visible, "a tired teacher's view blurs while playing")
+	main.interact(DeskState.Target.UNGRADED_PILE)
+	TestHelpers.grade_perfectly(desk)
+	main.interact(DeskState.Target.GRADED_PILE)
+	assert_true(main.is_ending())
+	await wait_process_frames(2)
+	assert_false(points.visible, "the last test's points don't show over the scene")
+	assert_false(blur.visible, "no blur over the scene")
+	assert_null(points.get_parent().get_node_or_null(^"PointsFloat"), "no +points floating up")
+	(main.get(&"_ending") as Ending).advance(1000.0)
+	await wait_process_frames(2)
+	assert_eq(main.screen(), MenuFlow.Screen.YEAR_OVER)
+	assert_false(points.visible, "nor over the stats")
+	assert_false(blur.visible)

@@ -48,8 +48,8 @@ Build the game in small milestones (one feature at a time). For each milestone:
 6. Commit the milestone to git (one commit per milestone) and push it if a remote is set.
 
 ## Current status (handoff, 2026-12-17)
-- Milestones 1–44 are done, committed and pushed (last: "Milestone 44: bribes you can see and
-  use"). All 608 tests passed at that commit. Every milestone in MILESTONES.md is done.
+- Milestones 1–45 are done, committed and pushed (last: "Milestone 45: bug fixes"; before it
+  "Milestone 44: bribes you can see and use"). All 612 tests passed at the M45 commit.
 - M44 in short: BribeItems (`scripts/logic/bribe_items.gd`, Place DESK/HAND/WORLD) and
   BribeProps (`scripts/bribe_props.gd`, node "LooseBribes" in main). A bribe falls out onto the
   desk when its test is picked up (`bribe_pocketed` now means "fell out", name kept for old
@@ -59,8 +59,8 @@ Build the game in small milestones (one feature at a time). For each milestone:
   can overlap while marking.
 
 ## Next steps
-- POLISH_PLAN.md (untracked, written outside these sessions) has a post-M44 polish plan: ask
-  the user before following it. Never commit NEXT_PROMPT.md or POLISH_PLAN.md.
+- Milestones 45–55 ("Polish and release" in MILESTONES.md, from POLISH_PLAN.md) are planned;
+  M45 is done. Next: M46 (saving in the browser). Never commit NEXT_PROMPT.md or POLISH_PLAN.md.
 
 ## Working notes
 - Godot: `/c/Godot_v4.8-stable_win64.exe/Godot_v4.8-stable_win64_console.exe` (call it `$G`).

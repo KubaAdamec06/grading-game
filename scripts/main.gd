@@ -877,6 +877,11 @@ func is_ending() -> bool:
 	return _screen == MenuFlow.Screen.ENDING
 
 
+## The ending scene or the year's stats: no points or blur over them.
+func _showing_year_end() -> bool:
+	return _screen == MenuFlow.Screen.ENDING or _screen == MenuFlow.Screen.YEAR_OVER
+
+
 ## Eyelids over the view and the paper being marked; the HUD text and the menus stay on top.
 func _make_eyelids() -> ColorRect:
 	var lids := ColorRect.new()
@@ -1093,7 +1098,8 @@ func _update_points(delta: float) -> void:
 	if _points_seen < 0:
 		_points_seen = _desk.points  # (The points a game starts with aren't news.)
 	elif _desk.points != _points_seen:
-		_float_points(_desk.points - _points_seen)
+		if not _showing_year_end():  # (The last test's points don't float over the ending.)
+			_float_points(_desk.points - _points_seen)
 		_points_seen = _desk.points
 		_points_show_left = Config.POINTS_SHOW_SECONDS
 	_points_show_left = maxf(_points_show_left - delta, 0.0)
@@ -1103,7 +1109,7 @@ func _update_points(delta: float) -> void:
 			_desk.upgrades.streak_multiplier(_desk.perfect_streak)]
 	if _desk.can_afford_any_upgrade():
 		points_text += "\n" + Strings.HUD_CAN_BUY
-	_points_label.visible = _points_show_left > 0.0 and not _marking
+	_points_label.visible = _points_show_left > 0.0 and not _marking and not _showing_year_end()
 	_points_label.modulate.a = clampf(_points_show_left / Config.POINTS_FADE_SECONDS, 0.0, 1.0)
 	if _points_label.text == points_text:
 		return
@@ -1142,7 +1148,7 @@ func _update_ink_display() -> void:
 
 func _update_coffee() -> void:
 	var blur: float = _desk.coffee.tiredness()
-	_blur.visible = blur > 0.0
+	_blur.visible = blur > 0.0 and not _showing_year_end()
 	(_blur.material as ShaderMaterial).set_shader_parameter("amount", blur)
 	# Only over play (not over menus or the ending scene).
 	_eyelids.visible = _screen == MenuFlow.Screen.PLAYING and _drowsiness.closure > 0.0
