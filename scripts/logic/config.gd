@@ -290,6 +290,22 @@ const CHEAT_FALSE_ACCUSATION_PENALTY: int = 5
 ## How far the teacher can point at a student (desk things use INTERACT_REACH).
 const WATCH_REACH: float = 9.0
 
+# --- Annual review (AnnualReview) ---
+## Below this many graded tests the year was too short to judge: the fallback title.
+const REVIEW_MIN_GRADED: int = 10
+## Red-Pen Perfectionist: at least this share of marks and grades right (percent).
+const REVIEW_PERFECTIONIST_ACCURACY: int = 97
+## Caffeinated Hawk: at least this many cups and cheaters caught per 100 tests graded.
+const REVIEW_HAWK_CUPS_PER_100: float = 8.0
+const REVIEW_HAWK_CAUGHT_PER_100: float = 2.0
+## Bribe Connoisseur: at least this many bribes found, and this share of them eaten or kept.
+const REVIEW_BRIBES_MIN_FOUND: int = 3
+const REVIEW_BRIBES_TAKEN_SHARE: float = 0.75
+## Speed Grader: at most this many seconds a test on average.
+const REVIEW_SPEED_SECONDS_PER_TEST: float = 30.0
+## Sleepy Saint: at most this many cups per 100 tests (graded half asleep).
+const REVIEW_SLEEPY_CUPS_PER_100: float = 2.0
+
 # --- Desk and stamp juice (DeskJuice) ---
 ## From this perfect streak on, a stamp lands with a deeper, louder thud.
 const STAMP_BIG_STREAK: int = 5

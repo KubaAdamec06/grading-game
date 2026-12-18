@@ -324,7 +324,20 @@ const ENDING_LINES: PackedStringArray = [
 ]
 const ENDING_SKIP: String = "Click or E: skip"
 const END_TITLE: String = "School's out!"
-const END_SUBTITLE: String = "Here's how your year went."
+## The annual review on the stats screen (AnnualReview.Title order): a title and why.
+const REVIEW_FORMAT: String = "Your annual review: %s\n%s"
+const REVIEW_TITLES: PackedStringArray = [
+	"Red-Pen Perfectionist", "Caffeinated Hawk", "Bribe Connoisseur", "Speed Grader", "Sleepy Saint",
+	"Dedicated Educator",
+]
+const REVIEW_REASONS: PackedStringArray = [
+	"%d%% of your marks and grades were spot on.",
+	"%d cups of coffee and %d cheaters caught. Nothing gets past you.",
+	"You enjoyed %d of the %d bribes you found. Purely for science.",
+	"Only %d seconds a test, on average. Blink and it's graded.",
+	"Just %d cups of coffee all year, and you still made it.",
+	"You graded every test they gave you. The school thanks you.",
+]
 const END_STAT_YEAR: String = "Year: %s (%d tests)"
 const END_STAT_GRADED: String = "Tests graded: %d"
 const END_STAT_PERFECT: String = "Perfect tests: %d"

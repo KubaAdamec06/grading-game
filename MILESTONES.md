@@ -2,7 +2,7 @@
 
 Each milestone is small, tested, reviewed and committed on its own (see CLAUDE.md workflow).
 
-**Next milestone: 53 (Annual review).** Done: 1–52. Update this line whenever a
+**Next milestone: 54 (Art pass and the students' looks).** Done: 1–53. Update this line whenever a
 milestone is committed. Each milestone starts in a fresh conversation, so this line and
 CLAUDE.md are what carry over.
 
@@ -264,14 +264,16 @@ strings.gd. The plan is no big refactor: change only what each milestone needs.
     `PaperPanel.show_stamp()` with `InkRing`; sounds STAMP_BIG (the thump louder, at
     `SoundBank.PITCHES` 0.8) and SLAP (synth).
 
-53. **Annual review** (NEXT) — the stats screen at the end of the year gives the teacher a playful
+53. **Annual review** — the stats screen at the end of the year gives the teacher a playful
     title from how they played, e.g. *Caffeinated Hawk* (many coffees, many cheaters caught),
     *Bribe Connoisseur* (most bribes eaten or kept), *Red-Pen Perfectionist* (very high
     accuracy), *Speed Grader*, *Sleepy Saint*, with a one-line reason. A pure function picks the
     title from the year stats (rules and thresholds in config, titles in strings.gd), with a
     fallback title so there is always one. Tests for each title and the fallback.
+    Done: `AnnualReview` (Stats from the desk, `RULE_ORDER`: habits before accuracy, Config
+    REVIEW_*), shown in the YEAR_OVER menu's subtitle; Dedicated Educator is the fallback.
 
-54. **Art pass and the students' looks** — improve what fills most screenshots, still simple
+54. **Art pass and the students' looks** (NEXT) — improve what fills most screenshots, still simple
     shapes in the pixel-art style:
     - A desk lamp with a warm light pool on the desk; chalk scribbles and a chalk tray on the
       blackboard; a recognizable coffee machine (body, spout, cup slot, a light); posters and a

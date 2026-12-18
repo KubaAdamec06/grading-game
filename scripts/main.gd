@@ -1022,7 +1022,8 @@ func _open_menu(screen_to_show: MenuFlow.Screen) -> void:
 		MenuFlow.Screen.CHOOSE_YEAR:
 			_menu.open(Strings.CHOOSE_YEAR_TITLE, Strings.CHOOSE_YEAR_SUBTITLE, TextFormat.year_length_lines(), labels)
 		MenuFlow.Screen.YEAR_OVER:
-			_menu.open(Strings.END_TITLE, Strings.END_SUBTITLE, TextFormat.year_stats(_desk), labels)
+			_menu.open(Strings.END_TITLE, AnnualReview.text(AnnualReview.stats_of(_desk)),
+				TextFormat.year_stats(_desk), labels)
 		MenuFlow.Screen.VISIT:
 			_menu.open(Strings.COLLEAGUE_TITLE, _desk.colleague.visit_line(),
 				TextFormat.colleague_offer(_desk.colleague.stack_size), labels)

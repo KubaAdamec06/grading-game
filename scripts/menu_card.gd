@@ -92,6 +92,10 @@ func close() -> void:
 	visible = false
 
 
+func subtitle_text() -> String:
+	return _subtitle.text
+
+
 func title_text() -> String:
 	return _title.text
 

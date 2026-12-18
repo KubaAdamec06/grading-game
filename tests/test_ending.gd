@@ -111,6 +111,7 @@ func test_the_scene_plays_then_shows_the_stats() -> void:
 	assert_true(menu.visible)
 	assert_false(caption.visible)
 	assert_eq(menu.lines_text(), TextFormat.year_stats(desk))
+	assert_eq(menu.subtitle_text(), AnnualReview.text(AnnualReview.stats_of(desk)), "the annual review")
 	await wait_process_frames(2)
 	var height: int = ProjectSettings.get_setting("display/window/size/viewport_height")  # (Not headless's.)
 	gut.p("Stats card %s, window height %d" % [menu.card_size(), height])
