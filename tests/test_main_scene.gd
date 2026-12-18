@@ -44,7 +44,10 @@ func test_picking_up_and_putting_down_updates_piles_and_hand() -> void:
 
 	assert_eq(main.interact(DeskState.Target.UNGRADED_PILE), DeskState.Action.PICK_UP)
 	assert_true(hand.visible)
-	assert_eq(text.text, TextFormat.paper_body(main.desk_state().held_paper))
+	var held_lines: PackedStringArray = text.text.split("\n")
+	assert_eq(held_lines[0], main.desk_state().held_paper.title)
+	assert_eq(held_lines.size(), TextFormat.held_paper_header(main.desk_state().held_paper).size()
+		+ main.desk_state().held_paper.questions.size(), "a line per question")
 	assert_eq(right.visible_sheet_count(), 0)
 
 	assert_eq(main.interact(DeskState.Target.UNGRADED_PILE), DeskState.Action.NONE, "one paper at a time")
@@ -106,7 +109,10 @@ func test_marking_shows_the_panel_and_marks_the_paper() -> void:
 	assert_false(panel.visible)
 	assert_true(hand.visible)
 	assert_true(player.is_look_enabled())
-	assert_eq(text.text, TextFormat.paper_body(paper), "marks show on the paper in hand")
+	var marked: PackedStringArray = text.text.split("\n")
+	var first: int = TextFormat.held_paper_header(paper).size()
+	assert_string_ends_with(marked[first], TextFormat.mark_symbol(Question.Mark.CHECK), "marks show on the paper in hand")
+	assert_string_ends_with(marked[first + 1], TextFormat.mark_symbol(Question.Mark.CROSS))
 
 
 func test_new_paper_gets_fresh_panel_rows() -> void:
@@ -827,3 +833,28 @@ func test_an_old_settings_file_gets_the_eat_key() -> void:
 	var settings := GameSettings.from_data({"keys": {"interact": KEY_E, "pause": KEY_ESCAPE}})
 	assert_eq(settings.key_for(&"eat"), GameSettings.DEFAULT_KEYS[&"eat"])
 	assert_eq(GameSettings.DEFAULT_KEYS[&"eat"], KEY_F)
+
+
+func test_every_kind_of_test_fits_the_paper_in_hand() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var held: HeldPaper = main.get_node("Player/Camera/HeldPaper")
+	var generator := TestGenerator.new(4321, Config.PILE_SIZE)
+	for kind in StudentTest.Kind.values():
+		var widest: float = 0.0
+		var found: int = 0
+		for index in range(Config.PILE_SIZE / 2, Config.PILE_SIZE):  # (Later tests are longer.)
+			if TestGenerator.kind_for_index(index, Config.PILE_SIZE) != kind:
+				continue
+			var paper: StudentTest = generator.generate(index)
+			for question in paper.questions:
+				question.mark = Question.Mark.CROSS  # (Marked lines are the widest.)
+			held.show_paper(paper)
+			widest = maxf(widest, held.widest_line())
+			assert_eq(held.line_count(), TextFormat.held_paper_header(paper).size() + paper.questions.size(),
+				"kind %d: a line per question" % kind)
+			found += 1
+			if found >= 20:
+				break
+		gut.p("Kind %d: widest line %.0f px" % [kind, widest])
+		assert_gt(found, 0, "kind %d turns up" % kind)
+		assert_lte(widest, HeldPaper.LINE_WIDTH, "kind %d: no line runs off the sheet" % kind)

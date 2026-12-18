@@ -2,6 +2,10 @@
 
 Each milestone is small, tested, reviewed and committed on its own (see CLAUDE.md workflow).
 
+**Next milestone: 48 (A faster first few minutes).** Done: 1–47. Update this line whenever a
+milestone is committed. Each milestone starts in a fresh conversation, so this line and
+CLAUDE.md are what carry over.
+
 1. **Desk scene + look-around camera** — room, desk, ungraded pile (left) and graded pile
    (right) sized from the pile count in config, seated first-person camera with mouse look,
    Esc frees the mouse, click captures it again.
@@ -178,7 +182,7 @@ strings.gd. The plan is no big refactor: change only what each milestone needs.
     start with "Year: Short term (150 tests)"; long menu cards use smaller lines so the stats
     and their buttons fit a 720 px window.
 
-48. **A faster first few minutes** — the first upgrade (15 points) is already two perfect tests
+48. **A faster first few minutes** (NEXT) — the first upgrade (15 points) is already two perfect tests
     away, but the shop only opens at the first bell, after a whole 6-minute lesson
     (`LESSON_SECONDS`). Make the loop show itself in the first 2–3 minutes:
     - The first lesson of the year is shorter (e.g. 120–150 s, `FIRST_LESSON_SECONDS` in config);

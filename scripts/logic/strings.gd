@@ -357,6 +357,8 @@ const KEY_SHEET_HEADER: String = "ANSWER KEY"
 const PAPER_LINE_FORMAT: String = "%d.   %s   %s"
 ## Between an answer and the teacher's mark.
 const PAPER_MARK_SEPARATOR: String = "      "
+## Ends a question cut short on the paper in hand.
+const PAPER_SHORTENED: String = "…"
 
 # --- Test papers ---
 const TITLE_MATH: String = "Math test"

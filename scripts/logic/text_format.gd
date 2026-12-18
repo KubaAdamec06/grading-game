@@ -13,6 +13,25 @@ static func paper_body(paper: StudentTest) -> String:
 	return "\n".join(lines)
 
 
+## The top of the paper in hand: title, student name, grade, then a blank line.
+static func held_paper_header(paper: StudentTest) -> PackedStringArray:
+	return PackedStringArray([paper.title, Strings.PAPER_NAME_FORMAT % paper.student_name,
+		grade_line(paper), ""])
+
+
+## One line of the paper in hand (a preview: right-click holds it up to read in full): only the
+## question's first line (a quiz's A-D options are left out), cut to `max_chars` characters
+## with "…" if it is longer (-1: whole), then the student's answer and the mark.
+static func held_question_line(question: Question, index: int, max_chars: int = -1) -> String:
+	var prompt: String = question.prompt.get_slice("\n", 0)
+	if max_chars >= 0 and prompt.length() > max_chars:
+		prompt = prompt.left(max_chars).strip_edges() + Strings.PAPER_SHORTENED
+	var line: String = Strings.PAPER_LINE_FORMAT % [index + 1, prompt, question.student_answer]
+	if question.is_marked():
+		line += Strings.PAPER_MARK_SEPARATOR + mark_symbol(question.mark)
+	return line
+
+
 ## One answer line without the mark: "1.   2 + 2 =   4".
 static func answer_line(question: Question, index: int) -> String:
 	return Strings.PAPER_LINE_FORMAT % [index + 1, question.prompt, question.student_answer]

@@ -124,3 +124,17 @@ func test_drawer_hints() -> void:
 	assert_eq(TextFormat.hint_for(DeskState.Action.RETURN_KEY, true), Strings.HINT_RETURN_KEY)
 	assert_eq(TextFormat.hint_for(DeskState.Action.PUT_DOWN_KEY, true), Strings.HINT_PUT_DOWN_KEY)
 	assert_eq(TextFormat.hint_for(DeskState.Action.CLOSE_DRAWER, true), Strings.HINT_CLOSE_DRAWER)
+
+
+func test_the_paper_in_hand_shows_one_line_per_question() -> void:
+	var question := Question.new("Who was first in space?\nA Glenn   B Gagarin   C Armstrong   D Laika", "B", "C")
+	assert_eq(TextFormat.held_question_line(question, 0),
+		Strings.PAPER_LINE_FORMAT % [1, "Who was first in space?", "C"], "no options line")
+	assert_eq(TextFormat.held_question_line(question, 2, 8),
+		Strings.PAPER_LINE_FORMAT % [3, "Who was" + Strings.PAPER_SHORTENED, "C"], "cut short, the answer kept")
+	question.mark = Question.Mark.CROSS
+	assert_string_ends_with(TextFormat.held_question_line(question, 0),
+		Strings.PAPER_MARK_SEPARATOR + TextFormat.mark_symbol(Question.Mark.CROSS))
+	var header: PackedStringArray = TextFormat.held_paper_header(_paper())
+	assert_eq(header[0], _paper().title)
+	assert_eq(header.size(), 4)

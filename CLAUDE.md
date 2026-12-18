@@ -46,6 +46,9 @@ Build the game in small milestones (one feature at a time). For each milestone:
 5. Repeat review → fix until it reports no serious issues (max 3 rounds), then summarize what changed
    and tell the user what to try in the editor (press F5).
 6. Commit the milestone to git (one commit per milestone) and push it if a remote is set.
+   In the same commit, move the "Next milestone" line at the top of MILESTONES.md (and the
+   "(NEXT)" tag) to the following milestone, and update "Current status" below: the user
+   clears the conversation before every milestone, so those are what the next session reads.
 
 ## Current status (handoff, 2026-12-17)
 - Milestones 1–47 are done, committed and pushed (last: "Milestone 47: length of the year").
