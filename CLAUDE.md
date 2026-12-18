@@ -51,11 +51,14 @@ Build the game in small milestones (one feature at a time). For each milestone:
    clears the conversation before every milestone, so those are what the next session reads.
 
 ## Current status (handoff, 2026-12-18)
-- Milestones 1–48 are done, committed and pushed (last: "Milestone 48: a faster first few minutes").
-  All 637 tests passed at the M48 commit. (M46 was test-only: saving works in the browser.)
+- Milestones 1–49 are done, committed and pushed (last: "Milestone 49: the year in the room").
+  All 649 tests passed at the M49 commit. (M46 was test-only: saving works in the browser.)
 - M48 in short: first lesson 135 s (`LessonClock.length_of()`), spelling at 5%, a one-time
   "you can afford an upgrade, the catalog is in your cabinet" note at a bell
   (`DeskState.take_shop_note()`, optional save key "shop_note_done").
+- M49 in short: `Seasons` (logic) maps graded/total to the term (wall calendars, `WallCalendar`)
+  and a smoothly blended seasonal light; main's `_show_season()` (from `_refresh()`) sets the
+  Sun, the ambient colour and `School.show_season()` (windows, calendars). Nothing saved.
 - M44 in short: BribeItems (`scripts/logic/bribe_items.gd`, Place DESK/HAND/WORLD) and
   BribeProps (`scripts/bribe_props.gd`, node "LooseBribes" in main). A bribe falls out onto the
   desk when its test is picked up (`bribe_pocketed` now means "fell out", name kept for old
@@ -66,7 +69,7 @@ Build the game in small milestones (one feature at a time). For each milestone:
 
 ## Next steps
 - Milestones 45–55 ("Polish and release" in MILESTONES.md, from POLISH_PLAN.md) are planned;
-  M45–M48 are done. Next: M49 (the year in the room). Never commit NEXT_PROMPT.md or POLISH_PLAN.md.
+  M45–M49 are done. Next: M50 (students with a personality). Never commit NEXT_PROMPT.md or POLISH_PLAN.md.
 
 ## Working notes
 - Godot: `/c/Godot_v4.8-stable_win64.exe/Godot_v4.8-stable_win64_console.exe` (call it `$G`).

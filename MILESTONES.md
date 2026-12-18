@@ -2,7 +2,7 @@
 
 Each milestone is small, tested, reviewed and committed on its own (see CLAUDE.md workflow).
 
-**Next milestone: 49 (The year in the room).** Done: 1–48. Update this line whenever a
+**Next milestone: 50 (Students with a personality).** Done: 1–49. Update this line whenever a
 milestone is committed. Each milestone starts in a fresh conversation, so this line and
 CLAUDE.md are what carry over.
 
@@ -198,7 +198,7 @@ strings.gd. The plan is no big refactor: change only what each milestone needs.
     (`Strings.BELL_SHOP_NOTE`) stays 8 s, the note line holds 3 lines. Saved as the optional
     key "shop_note_done" (old saves: already done).
 
-49. **The year in the room** (NEXT) — with no "Graded x / 500" on screen, show how far the year is in
+49. **The year in the room** — with no "Graded x / 500" on screen, show how far the year is in
     the room itself:
     - The light through the windows changes with the season as the pile shrinks: autumn
       (warm, low, orange) → winter (cold, pale blue, dimmer) → spring (fresh, bright) → summer
@@ -208,8 +208,14 @@ strings.gd. The plan is no big refactor: change only what each milestone needs.
     - Pure logic for which season and how far into it (progress → season + blend) in
       `scripts/logic/`, with tests; the boundaries in config; the words in strings.gd.
     Screenshots: the same desk view in each season.
+    Done: `Seasons` (scripts/logic/seasons.gd): terms at `Config.TERM_STARTS` (Fall 0, Winter
+    30%, Spring 60%, Finals week 95%), the light blends (smoothstep) between autumn, winter,
+    spring and summer peaks (`SEASON_LIGHT_PEAKS`): the Sun's colour, energy and height, the
+    ambient colour, and the sky colour in every window (one shared unshaded material). A
+    `WallCalendar` under every classroom clock and beside the cabinet's shows the term and
+    "Week n of 36" (`SCHOOL_WEEKS`); "Finals week" wraps onto two lines.
 
-50. **Students with a personality** — a few recurring students the player gets to know:
+50. **Students with a personality** (NEXT) — a few recurring students the player gets to know:
     - 2–3 named students (names in strings.gd) who turn up through the year with their own
       running gag: one draws doodles in the margin, one gives absurd wrong answers
       ("2 + 2 = fish", "Capital of France: Eiffel Tower", in a data list per test kind), one is

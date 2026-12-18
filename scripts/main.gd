@@ -95,6 +95,8 @@ const POINTS_SPEND_COLOR := Color(1.0, 0.75, 0.4)
 @onready var _drawer: DeskDrawer = $Desk/Drawer
 @onready var _stash: BribeStash = $Desk/Drawer/Stash
 @onready var _school: School = $Room
+@onready var _sun: DirectionalLight3D = $Sun
+@onready var _world: WorldEnvironment = $WorldEnvironment
 ## The class in the school (the one being taught, or at the break the next one).
 var _classroom: Classroom
 ## The teacher's desk, chair and the spots by them: they move to the room being taught.
@@ -201,6 +203,8 @@ var _hint_counting: bool = false
 var _hint_seen_for: float = 0.0
 ## The hint counts changed since the settings were last written.
 var _settings_dirty: bool = false
+## The year's progress the room last showed (see _show_season; -1: not yet).
+var _season_shown: float = -1.0
 
 
 func _ready() -> void:
@@ -1073,6 +1077,7 @@ func _show_note(text: String, seconds: float = Config.RESULT_SHOW_SECONDS) -> vo
 
 func _refresh() -> void:
 	_relabel_key_sheets()
+	_show_season()
 	_ungraded_pile.set_count(_desk.pile.ungraded, _desk.pile.total)
 	_graded_pile.set_count(_desk.pile.graded, _desk.pile.total)
 	var stack_left: int = _desk.colleague.stack_remaining
@@ -1154,6 +1159,20 @@ func _float_points(change: int) -> void:
 
 func _update_panel_buttons() -> void:
 	_paper_panel.set_ink(_desk.has_ink_to_mark(), _desk.has_ink_to_grade())
+
+
+## How far the year is, in the room: the season's sun and light and the wall calendars.
+func _show_season() -> void:
+	var progress: float = Seasons.progress_of(_desk.pile.graded, _desk.pile.total)
+	if progress == _season_shown:
+		return
+	_season_shown = progress
+	var light: Seasons.Light = Seasons.light_at(progress)
+	_sun.light_color = light.sun_color
+	_sun.light_energy = light.sun_energy
+	_sun.rotation = Vector3(-deg_to_rad(light.sun_elevation), _sun.rotation.y, 0.0)
+	_world.environment.ambient_light_color = light.ambient_color
+	_school.show_season(progress)
 
 
 ## The ink window in the pen on the paper (no ink bar: the pen shows it).

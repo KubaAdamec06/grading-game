@@ -405,3 +405,14 @@ const DROWSY_OPEN_SPEED: float = 3.5
 const PEN_FOLLOW_RATE: float = 18.0
 ## How quickly the pen is pressed down or lifted (0 down .. 1 up, per second).
 const PEN_PRESS_SPEED: float = 12.0
+
+# --- Seasons (how far the year is, shown in the room) ---
+## Where each school term starts, as a share of the year graded (Seasons.Term order: fall,
+## winter, spring, finals week). Keep values ascending; the first is 0.
+const TERM_STARTS: Array[float] = [0.0, 0.3, 0.6, 0.95]
+## Where the light through the windows is pure autumn, winter, spring and summer (shares of the
+## year graded, ascending). Between two of them it blends smoothly; before the first and after
+## the last it stays put.
+const SEASON_LIGHT_PEAKS: Array[float] = [0.05, 0.4, 0.72, 0.97]
+## The wall calendars count the school year in this many weeks.
+const SCHOOL_WEEKS: int = 36

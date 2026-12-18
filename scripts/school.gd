@@ -41,7 +41,6 @@ const HALL_LIGHT_ENERGY: float = 0.6
 const HALL_LIGHT_RANGE: float = 3.2
 ## Corridor lights hang near its far side, so they don't shine through the classroom walls.
 const HALL_LIGHT_Z: float = 4.2
-const WINDOW_GLOW: float = 0.8
 ## The teacher's desk in a classroom where no lesson is (the real desk is moved to the
 ## room being taught). Same size as the scene's desk.
 const DESK_TOP_SIZE := Vector3(1.4, 0.04, 0.7)
@@ -71,6 +70,11 @@ const CLOCK_HEIGHT: float = 2.3
 const CABINET_CLOCK_X: float = 0.6
 ## The clocks are big, so they can be read from the teacher's desk across the room.
 const CLOCK_SCALE: float = 2.2
+## The wall calendars (the term and week): under each classroom's clock, and beside the
+## cabinet's.
+const CALENDAR_HEIGHT: float = 1.3
+const CABINET_CALENDAR_X: float = -0.5
+const CABINET_CALENDAR_HEIGHT: float = 1.9
 ## The player's class's door sign glows, with "Your class" over it.
 const LIT_SIGN_COLOR := Color(1.0, 0.78, 0.25)
 const LIT_SIGN_GLOW: float = 0.6
@@ -83,6 +87,9 @@ const TEACHER_AT := Vector2(-1.1, 2.2)
 
 var _classrooms: Array[Classroom] = []
 var _clocks: Array[WallClock] = []
+var _calendars: Array[WallCalendar] = []
+## The window panes' material (one for every window: the season sets the sky's colour).
+var _window_glow: StandardMaterial3D
 ## Each classroom's ceiling light (only the room being taught casts shadows).
 var _room_lights: Array[OmniLight3D] = []
 ## Each classroom's spare desk and its clickable box (hidden where the real desk stands).
@@ -103,6 +110,10 @@ var _chatter_level: float = 0.0
 
 
 func _ready() -> void:
+	# The sky in the windows: its own colour, not lit by the room (the season sets it).
+	_window_glow = StandardMaterial3D.new()
+	_window_glow.albedo_color = WINDOW_COLOR
+	_window_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_lit_plate = StandardMaterial3D.new()
 	_lit_plate.albedo_color = LIT_SIGN_COLOR
 	_lit_plate.emission_enabled = true
@@ -194,12 +205,10 @@ func _build_classroom(room: int) -> void:
 	for side: float in [-1.0, 1.0]:
 		var window := _box(Vector3(cx + side * WINDOW_SPREAD, WINDOW_HEIGHT, front + SchoolLayout.WALL_THICKNESS),
 			WINDOW_SIZE, WINDOW_COLOR)
-		var glow := window.mesh.surface_get_material(0) as StandardMaterial3D
-		glow.emission_enabled = true
-		glow.emission = WINDOW_COLOR
-		glow.emission_energy_multiplier = WINDOW_GLOW
+		window.mesh.surface_set_material(0, _window_glow)
 	_room_lights.append(_light(Vector3(cx, LIGHT_HEIGHT, ROOM_LIGHT_Z), ROOM_LIGHT_ENERGY, ROOM_LIGHT_RANGE, false))
 	_clock(Vector3(cx, CLOCK_HEIGHT, front + SchoolLayout.WALL_THICKNESS * 0.5), 0.0)
+	_calendar(Vector3(cx, CALENDAR_HEIGHT, front + SchoolLayout.WALL_THICKNESS * 0.5), 0.0)
 	var sign_at := Vector3(cx + SchoolLayout.ROOM_DOOR_OFFSET, SIGN_HEIGHT, back + SchoolLayout.WALL_THICKNESS)
 	_sign_plates.append(_sign(Strings.ROOM_NAMES[room], sign_at, 0.0))
 	var yours := _label(Strings.YOUR_CLASS_SIGN, sign_at + Vector3(0.0, SIGN_PLATE_SIZE.y * YOUR_CLASS_RAISE, SIGN_PLATE_SIZE.z), 0.0)
@@ -252,6 +261,7 @@ func _build_cabinet() -> void:
 	_wall_along_z(half, near, far, WALL_COLOR)
 	_light(Vector3(0.0, LIGHT_HEIGHT, (near + far) * 0.5), ROOM_LIGHT_ENERGY, HALL_LIGHT_RANGE, false)
 	_clock(Vector3(CABINET_CLOCK_X, CLOCK_HEIGHT, far - SchoolLayout.WALL_THICKNESS * 0.5), PI)
+	_calendar(Vector3(CABINET_CALENDAR_X, CABINET_CALENDAR_HEIGHT, far - SchoolLayout.WALL_THICKNESS * 0.5), PI)
 	# The sign faces the corridor, above the cabinet door.
 	_sign(Strings.CABINET_SIGN, Vector3(0.0, SIGN_HEIGHT, near - SchoolLayout.WALL_THICKNESS), PI)
 
@@ -297,6 +307,32 @@ func show_time(minutes: float, bell_minutes: float) -> void:
 
 func clocks() -> Array[WallClock]:
 	return _clocks
+
+
+## Shows how far the year is (0 to 1): the term on every wall calendar and the season's
+## colour in every window.
+func show_season(progress: float) -> void:
+	var lines: PackedStringArray = Seasons.calendar_lines(progress)
+	for calendar in _calendars:
+		calendar.show_lines(lines)
+	var light: Seasons.Light = Seasons.light_at(progress)
+	_window_glow.albedo_color = light.window_color
+
+
+func calendars() -> Array[WallCalendar]:
+	return _calendars
+
+
+func window_glow() -> StandardMaterial3D:
+	return _window_glow
+
+
+func _calendar(at: Vector3, turn: float) -> void:
+	var calendar := WallCalendar.new()
+	calendar.position = at
+	calendar.rotation.y = turn
+	add_child(calendar)
+	_calendars.append(calendar)
 
 
 func _clock(at: Vector3, turn: float) -> void:
