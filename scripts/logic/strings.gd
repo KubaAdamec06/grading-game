@@ -349,6 +349,14 @@ const RESULT_STREAK_FORMAT: String = "streak %d"
 const RESULT_ONE_WRONG_MARK: String = "1 wrong mark"
 const RESULT_WRONG_MARKS_FORMAT: String = "%d wrong marks"
 const RESULT_WRONG_GRADE: String = "wrong grade"
+## Which marks were wrong ("wrong mark on Q3", "wrong marks on Q2 and Q5": the teacher's mark,
+## not the student's answer) and the grade that was right.
+const QUESTION_SHORT_FORMAT: String = "Q%d"
+const RESULT_ONE_WRONG_QUESTION_FORMAT: String = "wrong mark on %s"
+const RESULT_WRONG_QUESTIONS_FORMAT: String = "wrong marks on %s"
+const LIST_SEPARATOR: String = ", "
+const LIST_LAST_SEPARATOR: String = " and "
+const RESULT_RIGHT_GRADE_FORMAT: String = "the grade should have been %s"
 const RESULT_SEPARATOR: String = "  ·  "
 
 # --- Paper layout ---

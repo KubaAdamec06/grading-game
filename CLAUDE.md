@@ -51,8 +51,8 @@ Build the game in small milestones (one feature at a time). For each milestone:
    clears the conversation before every milestone, so those are what the next session reads.
 
 ## Current status (handoff, 2026-12-18)
-- Milestones 1–50 are done, committed and pushed (last: "Milestone 50: students with a
-  personality"). All 666 tests passed at the M50 commit. (M46 was test-only: saving works in the browser.)
+- Milestones 1–51 are done, committed and pushed (last: "Milestone 51: clearer mistake
+  feedback"). All 672 tests passed at the M51 commit. (M46 was test-only: saving works in the browser.)
 - M48 in short: first lesson 135 s (`LessonClock.length_of()`), spelling at 5%, a one-time
   "you can afford an upgrade, the catalog is in your cabinet" note at a bell
   (`DeskState.take_shop_note()`, optional save key "shop_note_done").
@@ -64,6 +64,8 @@ Build the game in small milestones (one feature at a time). For each milestone:
 - M50 in short: recurring students Vincent (doodles), Gus (absurd answers), Archie (a bribe and
   a story note every time): `TestGenerator.Recurring`, `recurring_for_index`, `_add_running_gag`;
   `StudentTest.recurring`, `doodles`, `bribe_note`. Tests that check ordinary papers skip Gus's.
+- M51 in short: the result note names the wrong marks and the right grade
+  (`Scoring.Result.wrong_questions`, `right_grade`; `TextFormat.wrong_questions_text`).
 - M44 in short: BribeItems (`scripts/logic/bribe_items.gd`, Place DESK/HAND/WORLD) and
   BribeProps (`scripts/bribe_props.gd`, node "LooseBribes" in main). A bribe falls out onto the
   desk when its test is picked up (`bribe_pocketed` now means "fell out", name kept for old
@@ -74,7 +76,7 @@ Build the game in small milestones (one feature at a time). For each milestone:
 
 ## Next steps
 - Milestones 45–55 ("Polish and release" in MILESTONES.md, from POLISH_PLAN.md) are planned;
-  M45–M50 are done. Next: M51 (clearer mistake feedback). Never commit NEXT_PROMPT.md or POLISH_PLAN.md.
+  M45–M51 are done. Next: M52 (desk and stamp juice). Never commit NEXT_PROMPT.md or POLISH_PLAN.md.
 
 ## Working notes
 - Godot: `/c/Godot_v4.8-stable_win64.exe/Godot_v4.8-stable_win64_console.exe` (call it `$G`).

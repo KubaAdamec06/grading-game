@@ -86,13 +86,33 @@ static func result_text(result: Scoring.Result) -> String:
 			parts.append(Strings.RESULT_BONUS_FORMAT % result.bonus)
 		if result.streak > 1:
 			parts.append(Strings.RESULT_STREAK_FORMAT % result.streak)
-	if result.wrong_marks == 1:
+	if not result.wrong_questions.is_empty():
+		parts.append(wrong_questions_text(result.wrong_questions))
+	elif result.wrong_marks == 1:
 		parts.append(Strings.RESULT_ONE_WRONG_MARK)
 	elif result.wrong_marks > 1:
 		parts.append(Strings.RESULT_WRONG_MARKS_FORMAT % result.wrong_marks)
 	if not result.grade_right:
-		parts.append(Strings.RESULT_WRONG_GRADE)
+		var grade_note: String = Strings.RESULT_WRONG_GRADE
+		if LetterGrade.is_valid(result.right_grade):
+			grade_note = Strings.RESULT_RIGHT_GRADE_FORMAT % LetterGrade.text(result.right_grade)
+		parts.append(grade_note)
 	return Strings.RESULT_SEPARATOR.join(parts)
+
+
+## Which questions were marked wrong (0-based in, numbered from 1 out): "wrong mark on Q3",
+## "wrong marks on Q2 and Q5", "wrong marks on Q1, Q2 and Q5". Empty for none.
+static func wrong_questions_text(wrong: PackedInt32Array) -> String:
+	if wrong.is_empty():
+		return ""
+	var names := PackedStringArray()
+	for i in wrong:
+		names.append(Strings.QUESTION_SHORT_FORMAT % (i + 1))
+	if names.size() == 1:
+		return Strings.RESULT_ONE_WRONG_QUESTION_FORMAT % names[0]
+	var listed: String = Strings.LIST_SEPARATOR.join(names.slice(0, names.size() - 1)) \
+		+ Strings.LIST_LAST_SEPARATOR + names[-1]
+	return Strings.RESULT_WRONG_QUESTIONS_FORMAT % listed
 
 
 ## The text on an answer key sheet: "Answer key: Geography quiz", then "1.   A" per question.

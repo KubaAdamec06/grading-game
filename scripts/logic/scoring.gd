@@ -3,6 +3,9 @@ extends RefCounted
 ## Points for a graded paper: full points for a perfect job, minus a penalty for each wrong
 ## mark and a bigger one for a wrong final grade. Never below zero.
 
+## `Result.right_grade` when the written grade was right (or isn't known).
+const NO_GRADE: int = -1
+
 ## The outcome of grading one paper.
 class Result:
 	var points: int
@@ -12,6 +15,10 @@ class Result:
 	## paper made (0 if it broke it).
 	var bonus: int = 0
 	var streak: int = 0
+	## Which questions were marked wrong (0-based), and the grade that was right if the written
+	## one wasn't (LetterGrade.Letter, or NO_GRADE): what the result note tells the player.
+	var wrong_questions: PackedInt32Array = PackedInt32Array()
+	var right_grade: int = NO_GRADE
 
 	func _init(earned: int, mistakes: int, grade_ok: bool) -> void:
 		points = earned
@@ -34,4 +41,11 @@ static func score(paper: StudentTest) -> Result:
 	var points: int = perfect - wrong_marks * per_mark
 	if not grade_right:
 		points -= for_grade
-	return Result.new(maxi(points, 0), wrong_marks, grade_right)
+	var result := Result.new(maxi(points, 0), wrong_marks, grade_right)
+	for i in paper.questions.size():
+		var question: Question = paper.questions[i]
+		if question.is_marked() and not question.is_mark_right():
+			result.wrong_questions.append(i)
+	if not grade_right:
+		result.right_grade = paper.right_grade()
+	return result
