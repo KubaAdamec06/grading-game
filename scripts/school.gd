@@ -16,17 +16,25 @@ const CEILING_COLOR := Color(0.82, 0.8, 0.76)
 const WALL_COLOR := Color(0.88, 0.84, 0.72)
 const CORRIDOR_WALL_COLOR := Color(0.75, 0.82, 0.8)
 const BOARD_COLOR := Color(0.13, 0.27, 0.2)
-const WINDOW_COLOR := Color(0.7, 0.85, 1.0)
 const SIGN_COLOR := Color(0.95, 0.93, 0.85)
 const SIGN_PLATE_COLOR := Color(0.15, 0.3, 0.25)
 const SIGN_PLATE_SIZE := Vector3(1.0, 0.3, 0.03)
 
 const BOARD_SIZE := Vector3(2.4, 1.1, 0.04)
 const BOARD_HEIGHT: float = 1.6
-const WINDOW_SIZE := Vector3(1.6, 1.2, 0.04)
+## The glass of a window (the view shows through it), its painted frame, the cross bars that
+## split it into four panes, and the sill under it. The frame stands this far out of the wall.
+const WINDOW_SIZE := Vector2(1.5, 1.1)
 const WINDOW_HEIGHT: float = 1.6
+const WINDOW_FRAME: float = 0.07
+const WINDOW_BAR: float = 0.035
+const WINDOW_DEPTH: float = 0.06
+const WINDOW_FRAME_COLOR := Color(0.94, 0.93, 0.9)
+const SILL_SIZE := Vector3(1.8, 0.05, 0.16)
+## A faint sheen on the glass, so it reads as glass and not a picture.
+const GLASS_SHEEN := Color(1.0, 1.0, 1.0, 0.08)
 ## Windows on each classroom's far wall, this far left and right of the middle.
-const WINDOW_SPREAD: float = 1.4
+const WINDOW_SPREAD: float = 1.6
 const SIGN_HEIGHT: float = 2.45
 const SIGN_PIXEL_SIZE: float = 0.0035
 const SIGN_FONT_SIZE: int = 48
@@ -88,8 +96,11 @@ const TEACHER_AT := Vector2(-1.1, 2.2)
 var _classrooms: Array[Classroom] = []
 var _clocks: Array[WallClock] = []
 var _calendars: Array[WallCalendar] = []
-## The window panes' material (one for every window: the season sets the sky's colour).
-var _window_glow: StandardMaterial3D
+## The view out of every window (WindowView: the season repaints it), and each half's
+## material: left windows show the left half, right windows the right.
+var _window_view: ImageTexture
+var _view_image: Image
+var _view_halves: Array[StandardMaterial3D] = []
 ## Each classroom's ceiling light (only the room being taught casts shadows).
 var _room_lights: Array[OmniLight3D] = []
 ## Each classroom's spare desk and its clickable box (hidden where the real desk stands).
@@ -110,10 +121,17 @@ var _chatter_level: float = 0.0
 
 
 func _ready() -> void:
-	# The sky in the windows: its own colour, not lit by the room (the season sets it).
-	_window_glow = StandardMaterial3D.new()
-	_window_glow.albedo_color = WINDOW_COLOR
-	_window_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	# The view outside: its own colours, not lit by the room; big crisp pixels.
+	_view_image = WindowView.paint(Seasons.light_at(0.0))
+	_window_view = ImageTexture.create_from_image(_view_image)
+	for half in 2:
+		var view := StandardMaterial3D.new()
+		view.albedo_texture = _window_view
+		view.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		view.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		view.uv1_scale = Vector3(0.5, 1.0, 1.0)
+		view.uv1_offset = Vector3(0.5 * half, 0.0, 0.0)
+		_view_halves.append(view)
 	_lit_plate = StandardMaterial3D.new()
 	_lit_plate.albedo_color = LIT_SIGN_COLOR
 	_lit_plate.emission_enabled = true
@@ -202,10 +220,9 @@ func _build_classroom(room: int) -> void:
 	_wall_along_z(cx - half, front, back, WALL_COLOR)
 	_wall_along_z(cx + half, front, back, WALL_COLOR)
 	_box(Vector3(cx, BOARD_HEIGHT, back - SchoolLayout.WALL_THICKNESS), BOARD_SIZE, BOARD_COLOR)
-	for side: float in [-1.0, 1.0]:
-		var window := _box(Vector3(cx + side * WINDOW_SPREAD, WINDOW_HEIGHT, front + SchoolLayout.WALL_THICKNESS),
-			WINDOW_SIZE, WINDOW_COLOR)
-		window.mesh.surface_set_material(0, _window_glow)
+	for which in 2:  # (Left window, then right.)
+		_window(Vector3(cx + (which * 2 - 1) * WINDOW_SPREAD, WINDOW_HEIGHT,
+			front + SchoolLayout.WALL_THICKNESS * 0.5), _view_halves[which])
 	_room_lights.append(_light(Vector3(cx, LIGHT_HEIGHT, ROOM_LIGHT_Z), ROOM_LIGHT_ENERGY, ROOM_LIGHT_RANGE, false))
 	_clock(Vector3(cx, CLOCK_HEIGHT, front + SchoolLayout.WALL_THICKNESS * 0.5), 0.0)
 	_calendar(Vector3(cx, CALENDAR_HEIGHT, front + SchoolLayout.WALL_THICKNESS * 0.5), 0.0)
@@ -309,22 +326,58 @@ func clocks() -> Array[WallClock]:
 	return _clocks
 
 
-## Shows how far the year is (0 to 1): the term on every wall calendar and the season's
-## colour in every window.
+## Shows how far the year is (0 to 1): the term on every wall calendar and the season's view
+## out of every window.
 func show_season(progress: float) -> void:
 	var lines: PackedStringArray = Seasons.calendar_lines(progress)
 	for calendar in _calendars:
 		calendar.show_lines(lines)
-	var light: Seasons.Light = Seasons.light_at(progress)
-	_window_glow.albedo_color = light.window_color
+	_view_image = WindowView.paint(Seasons.light_at(progress))
+	_window_view.update(_view_image)
 
 
 func calendars() -> Array[WallCalendar]:
 	return _calendars
 
 
-func window_glow() -> StandardMaterial3D:
-	return _window_glow
+## The picture the windows show now.
+func window_view() -> Image:
+	return _view_image
+
+
+## A window on a wall facing +z, its glass centred at `at` (on the wall's face), showing `view`.
+func _window(at: Vector3, view: StandardMaterial3D) -> void:
+	var glass := QuadMesh.new()
+	glass.size = WINDOW_SIZE
+	glass.material = view
+	var pane := MeshInstance3D.new()
+	pane.mesh = glass
+	pane.position = at + Vector3(0.0, 0.0, 0.01)
+	add_child(pane)
+	var sheen_mesh := QuadMesh.new()
+	sheen_mesh.size = WINDOW_SIZE
+	var sheen := StandardMaterial3D.new()
+	sheen.albedo_color = GLASS_SHEEN
+	sheen.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sheen.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sheen_mesh.material = sheen
+	var shine := MeshInstance3D.new()
+	shine.mesh = sheen_mesh
+	shine.position = at + Vector3(0.0, 0.0, 0.02)
+	add_child(shine)
+	var half := WINDOW_SIZE * 0.5
+	var z: float = at.z + WINDOW_DEPTH * 0.5
+	var outer_width: float = WINDOW_SIZE.x + WINDOW_FRAME * 2.0
+	for side: float in [-1.0, 1.0]:
+		# Top and bottom, then left and right.
+		_box(Vector3(at.x, at.y + side * (half.y + WINDOW_FRAME * 0.5), z),
+			Vector3(outer_width, WINDOW_FRAME, WINDOW_DEPTH), WINDOW_FRAME_COLOR)
+		_box(Vector3(at.x + side * (half.x + WINDOW_FRAME * 0.5), at.y, z),
+			Vector3(WINDOW_FRAME, WINDOW_SIZE.y, WINDOW_DEPTH), WINDOW_FRAME_COLOR)
+	_box(Vector3(at.x, at.y, z), Vector3(WINDOW_BAR, WINDOW_SIZE.y, WINDOW_DEPTH * 0.6), WINDOW_FRAME_COLOR)
+	_box(Vector3(at.x, at.y, z), Vector3(WINDOW_SIZE.x, WINDOW_BAR, WINDOW_DEPTH * 0.6), WINDOW_FRAME_COLOR)
+	_box(Vector3(at.x, at.y - half.y - WINDOW_FRAME - SILL_SIZE.y * 0.5, at.z + SILL_SIZE.z * 0.5),
+		SILL_SIZE, WINDOW_FRAME_COLOR)
 
 
 func _calendar(at: Vector3, turn: float) -> void:

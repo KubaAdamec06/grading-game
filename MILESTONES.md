@@ -210,8 +210,10 @@ strings.gd. The plan is no big refactor: change only what each milestone needs.
     Screenshots: the same desk view in each season.
     Done: `Seasons` (scripts/logic/seasons.gd): terms at `Config.TERM_STARTS` (Fall 0, Winter
     30%, Spring 60%, Finals week 95%), the light blends (smoothstep) between autumn, winter,
-    spring and summer peaks (`SEASON_LIGHT_PEAKS`): the Sun's colour, energy and height, the
-    ambient colour, and the sky colour in every window (one shared unshaded material). A
+    spring and summer peaks (`SEASON_LIGHT_PEAKS`): a light tint of the Sun's colour, energy and
+    height and the ambient colour. Every window has a frame, cross bars and a sill, and shows a
+    pixel-art view painted by `WindowView` (sky, hills, ground, trees: orange leaves in autumn,
+    bare trees and snow in winter, green in spring and summer; each window shows half). A
     `WallCalendar` under every classroom clock and beside the cabinet's shows the term and
     "Week n of 36" (`SCHOOL_WEEKS`); "Finals week" wraps onto two lines.
 

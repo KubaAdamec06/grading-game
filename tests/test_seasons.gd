@@ -8,7 +8,8 @@ func test_config_tables_fit_the_enums() -> void:
 	assert_eq(Config.TERM_STARTS[0], 0.0)
 	assert_eq(Config.SEASON_LIGHT_PEAKS.size(), Seasons.Season.size())
 	for table: Array in [Seasons.SUN_COLORS, Seasons.SUN_ENERGIES, Seasons.SUN_ELEVATIONS,
-			Seasons.WINDOW_COLORS, Seasons.AMBIENT_COLORS]:
+			Seasons.AMBIENT_COLORS, Seasons.SKY_TOPS, Seasons.SKY_HORIZONS, Seasons.HILL_COLORS,
+			Seasons.GROUND_COLORS, Seasons.LEAF_COLORS, Seasons.LEAF_AMOUNTS]:
 		assert_eq(table.size(), Seasons.Season.size())
 	for list: Array in [Config.TERM_STARTS, Config.SEASON_LIGHT_PEAKS]:
 		for index in range(1, list.size()):
@@ -68,7 +69,8 @@ func test_the_peaks_show_each_seasons_own_light() -> void:
 		assert_eq(light.sun_color, Seasons.SUN_COLORS[season])
 		assert_almost_eq(light.sun_energy, Seasons.SUN_ENERGIES[season], 0.0001)
 		assert_almost_eq(light.sun_elevation, Seasons.SUN_ELEVATIONS[season], 0.0001)
-		assert_eq(light.window_color, Seasons.WINDOW_COLORS[season])
+		assert_eq(light.ground, Seasons.GROUND_COLORS[season])
+		assert_almost_eq(light.leaf_amount, Seasons.LEAF_AMOUNTS[season], 0.0001)
 
 
 func test_winter_is_colder_and_dimmer_and_autumn_warm_and_low() -> void:
@@ -89,7 +91,8 @@ func test_the_light_changes_smoothly_not_in_jumps() -> void:
 	for graded in range(1, total + 1):
 		var now: Seasons.Light = Seasons.light_at(Seasons.progress_of(graded, total))
 		assert_lt(_color_step(before.sun_color, now.sun_color), 0.05, "sun colour at %d" % graded)
-		assert_lt(_color_step(before.window_color, now.window_color), 0.05, "window at %d" % graded)
+		assert_lt(_color_step(before.ground, now.ground), 0.05, "the ground at %d" % graded)
+		assert_lt(absf(now.leaf_amount - before.leaf_amount), 0.05, "the leaves at %d" % graded)
 		assert_lt(absf(now.sun_energy - before.sun_energy), 0.02, "brightness at %d" % graded)
 		assert_lt(absf(now.sun_elevation - before.sun_elevation), 2.0, "sun height at %d" % graded)
 		before = now
@@ -129,7 +132,8 @@ func test_the_room_follows_the_year() -> void:
 	var sun: DirectionalLight3D = main.get_node("Sun")
 	var school: School = main.get_node("Room")
 	assert_eq(sun.light_color, Seasons.SUN_COLORS[Seasons.Season.AUTUMN])
-	assert_eq(school.window_glow().albedo_color, Seasons.WINDOW_COLORS[Seasons.Season.AUTUMN])
+	assert_true(school.window_view().get_data() == WindowView.paint(Seasons.light_at(0.0)).get_data(),
+		"an autumn view")
 	# Half the year graded: winter on the calendars, the light on its way to spring.
 	desk.pile.ungraded -= 50
 	desk.pile.graded += 50
@@ -138,7 +142,8 @@ func test_the_room_follows_the_year() -> void:
 	assert_eq(sun.light_color, light.sun_color)
 	assert_almost_eq(sun.light_energy, light.sun_energy, 0.0001)
 	assert_almost_eq(rad_to_deg(-sun.rotation.x), light.sun_elevation, 0.001)
-	assert_eq(school.window_glow().albedo_color, light.window_color)
+	assert_true(school.window_view().get_data() == WindowView.paint(light).get_data(),
+		"the view out of the windows follows")
 	var environment: Environment = main.get_node("WorldEnvironment").environment
 	assert_eq(environment.ambient_light_color, light.ambient_color)
 	for calendar in school.calendars():
@@ -156,3 +161,59 @@ func test_every_word_of_a_term_fits_a_line() -> void:
 		for word in name.split(" "):
 			assert_lte(word.length(), WallCalendar.TERM_MAX_LETTERS, word)
 	assert_lte(WallCalendar.TERM_WIDTH, WallCalendar.PAPER_SIZE.x)
+
+
+# --- The view out of the windows ---
+
+func test_the_view_is_a_small_picture_of_sky_and_ground() -> void:
+	var light: Seasons.Light = Seasons.light_at(0.0)
+	var view: Image = WindowView.paint(light)
+	assert_eq(view.get_size(), Vector2i(WindowView.WIDTH, WindowView.HEIGHT))
+	assert_true(_near(view.get_pixel(2, 0), light.sky_top), "sky at the top")
+	var corner: Color = view.get_pixel(WindowView.WIDTH / 2, WindowView.GROUND_ROW)
+	assert_true(_near(corner, light.ground), "ground under the hills")
+	for x in WindowView.WIDTH:
+		assert_lt(WindowView.hill_top(x), WindowView.GROUND_ROW, "hills over the ground")
+		assert_gt(WindowView.hill_top(x), 0, "and under the top")
+
+
+func test_the_same_season_paints_the_same_view() -> void:
+	var light: Seasons.Light = Seasons.light_at(0.3)
+	assert_true(WindowView.paint(light).get_data() == WindowView.paint(light).get_data())
+
+
+func _leaf_pixels(progress: float) -> int:
+	var light: Seasons.Light = Seasons.light_at(progress)
+	var view: Image = WindowView.paint(light)
+	var count: int = 0
+	for tree in WindowView.TREES:
+		for dy in range(-tree.z, tree.z + 1):
+			for dx in range(-tree.z, tree.z + 2):
+				var x: int = tree.x + dx
+				var y: int = WindowView.crown_row(tree) + dy
+				if x < 0 or x >= WindowView.WIDTH:
+					continue
+				var pixel: Color = view.get_pixel(x, y)
+				if _near(pixel, light.leaves) or _near(pixel, light.leaves.darkened(WindowView.LEAF_SHADE)):
+					count += 1
+	return count
+
+
+func test_bare_trees_in_winter_full_in_summer() -> void:
+	assert_eq(_leaf_pixels(Config.SEASON_LIGHT_PEAKS[Seasons.Season.WINTER]), 0, "bare in winter")
+	var autumn: int = _leaf_pixels(0.0)
+	var summer: int = _leaf_pixels(1.0)
+	assert_gt(autumn, 0, "leaves in autumn")
+	assert_gt(summer, autumn, "fullest in summer")
+
+
+func test_winter_has_snow() -> void:
+	var winter: Seasons.Light = Seasons.light_at(Config.SEASON_LIGHT_PEAKS[Seasons.Season.WINTER])
+	assert_gt(winter.ground.v, 0.9, "white ground")
+	var summer: Seasons.Light = Seasons.light_at(1.0)
+	assert_gt(summer.ground.g, summer.ground.r, "green grass in summer")
+
+
+## The same colour, as near as an 8-bit pixel keeps it.
+static func _near(a: Color, b: Color) -> bool:
+	return _color_step(a, b) < 0.01

@@ -52,13 +52,14 @@ Build the game in small milestones (one feature at a time). For each milestone:
 
 ## Current status (handoff, 2026-12-18)
 - Milestones 1–49 are done, committed and pushed (last: "Milestone 49: the year in the room").
-  All 649 tests passed at the M49 commit. (M46 was test-only: saving works in the browser.)
+  All 653 tests passed at the M49 fix commit. (M46 was test-only: saving works in the browser.)
 - M48 in short: first lesson 135 s (`LessonClock.length_of()`), spelling at 5%, a one-time
   "you can afford an upgrade, the catalog is in your cabinet" note at a bell
   (`DeskState.take_shop_note()`, optional save key "shop_note_done").
 - M49 in short: `Seasons` (logic) maps graded/total to the term (wall calendars, `WallCalendar`)
   and a smoothly blended seasonal light; main's `_show_season()` (from `_refresh()`) sets the
-  Sun, the ambient colour and `School.show_season()` (windows, calendars). Nothing saved.
+  Sun, the ambient colour (only a light tint) and `School.show_season()` (calendars, and the
+  window view: `WindowView` paints a 96x36 pixel-art Image into one shared texture). Nothing saved.
 - M44 in short: BribeItems (`scripts/logic/bribe_items.gd`, Place DESK/HAND/WORLD) and
   BribeProps (`scripts/bribe_props.gd`, node "LooseBribes" in main). A bribe falls out onto the
   desk when its test is picked up (`bribe_pocketed` now means "fell out", name kept for old
