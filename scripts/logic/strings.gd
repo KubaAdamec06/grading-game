@@ -100,6 +100,13 @@ const MENU_CANCEL: String = "Cancel"
 const CONFIRM_NEW_TITLE: String = "Start a new year?"
 const CONFIRM_NEW_SUBTITLE: String = "Your saved year will be lost."
 const CONFIRM_NEW_LINES: PackedStringArray = ["The saved game is overwritten. This can't be undone."]
+## Picking the length of a new year (by DeskState.YearLength; sizes from Config.YEAR_SIZES).
+const CHOOSE_YEAR_TITLE: String = "How long a school year?"
+const CHOOSE_YEAR_SUBTITLE: String = "Every test still has to be graded."
+const YEAR_LENGTH_NAMES: PackedStringArray = ["Short term", "Full year"]
+const YEAR_LENGTH_LINE_FORMAT: String = "%s: %d tests, about %s"
+## Rough play times, from play-testing: update them if the pacing changes a lot.
+const YEAR_LENGTH_DURATIONS: PackedStringArray = ["half an hour", "two hours"]
 ## Shown on the title screen when the save could not be loaded.
 const SAVE_DAMAGED_NOTE: String = "The saved game could not be loaded (damaged or from an older version)."
 const SAVE_FAILED_NOTE: String = "The game could not be saved."
@@ -313,6 +320,7 @@ const ENDING_LINES: PackedStringArray = [
 const ENDING_SKIP: String = "Click or E: skip"
 const END_TITLE: String = "School's out!"
 const END_SUBTITLE: String = "Here's how your year went."
+const END_STAT_YEAR: String = "Year: %s (%d tests)"
 const END_STAT_GRADED: String = "Tests graded: %d"
 const END_STAT_PERFECT: String = "Perfect tests: %d"
 const END_STAT_ACCURACY: String = "Accuracy: %d%%"

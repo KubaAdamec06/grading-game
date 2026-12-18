@@ -1,28 +1,34 @@
 extends GutTest
-## Upgrade prices against the pile: cheap first tiers, the last upgrade late in the year.
+## Upgrade prices against the pile: cheap first tiers, the last upgrade late in the year, in a
+## short term and a full year alike.
 ## (Stamps are bought one by one, not in tiers: they don't follow the first-tier rule.)
 
 ## A good year: a mistake every 8th test, every other test filed fast.
 const MISTAKE_EVERY: int = 8
 const FAST_EVERY: int = 2
+const LENGTHS: Array[DeskState.YearLength] = [DeskState.YearLength.SHORT, DeskState.YearLength.FULL]
 
 
-func _year() -> Array[int]:
-	return Economy.purchase_points(Config.PILE_SIZE, MISTAKE_EVERY, FAST_EVERY)
+func _year(length: DeskState.YearLength = DeskState.YearLength.FULL) -> Array[int]:
+	return Economy.purchase_points(Config.YEAR_SIZES[length], MISTAKE_EVERY, FAST_EVERY,
+		Config.YEAR_PRICE_SCALES[length])
 
 
 func test_every_upgrade_gets_bought() -> void:
 	var total: int = Upgrades.Stamp.size()
 	for category in Upgrades.Category.values():
 		total += Upgrades.prices(category).size()
-	assert_eq(_year().size(), total)
+	for length in LENGTHS:
+		assert_eq(_year(length).size(), total, "year length %d" % length)
 
 
 func test_the_last_upgrade_comes_late_in_the_year() -> void:
-	var bought: Array[int] = _year()
-	var last: float = float(bought[bought.size() - 1] + 1) / Config.PILE_SIZE
-	gut.p("Purchases at: %s (last at %.0f%%)" % [bought, last * 100.0])
-	assert_between(last, Config.LAST_UPGRADE_EARLIEST, Config.LAST_UPGRADE_LATEST)
+	for length in LENGTHS:
+		var bought: Array[int] = _year(length)
+		var last: float = float(bought[bought.size() - 1] + 1) / Config.YEAR_SIZES[length]
+		gut.p("Year length %d: purchases at %s (last at %.0f%%)" % [length, bought, last * 100.0])
+		assert_between(last, Config.LAST_UPGRADE_EARLIEST, Config.LAST_UPGRADE_LATEST,
+			"year length %d" % length)
 
 
 func test_first_tiers_are_cheap_then_steeper() -> void:

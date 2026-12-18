@@ -15,6 +15,11 @@ const LINE_SPACING: int = 10
 const TITLE_FONT_SIZE: int = 44
 const SUBTITLE_FONT_SIZE: int = 22
 const LINE_FONT_SIZE: int = 24
+## A card with this many lines or more (the year's stats) uses smaller, tighter lines, so it
+## still fits the screen with its buttons.
+const COMPACT_FROM_LINES: int = 9
+const COMPACT_LINE_FONT_SIZE: int = 19
+const COMPACT_LINE_SPACING: int = 2
 const BUTTON_FONT_SIZE: int = 22
 const BUTTON_SPACING: int = 16
 ## Long lines (the colleague's speech) wrap at this width.
@@ -24,6 +29,7 @@ var _title: Label
 var _subtitle: Label
 var _lines_box: VBoxContainer
 var _buttons_box: HBoxContainer
+var _card: PanelContainer
 
 
 func _ready() -> void:
@@ -35,17 +41,17 @@ func _ready() -> void:
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
 
-	var card := PanelContainer.new()
+	_card = PanelContainer.new()
 	var style := StyleBoxFlat.new()
 	style.bg_color = CARD_COLOR
 	style.set_content_margin_all(CARD_MARGIN)
 	style.set_corner_radius_all(CARD_CORNER_RADIUS)
-	card.add_theme_stylebox_override("panel", style)
-	center.add_child(card)
+	_card.add_theme_stylebox_override("panel", style)
+	center.add_child(_card)
 
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", LINE_SPACING)
-	card.add_child(column)
+	_card.add_child(column)
 	_title = _label("", TITLE_FONT_SIZE)
 	column.add_child(_title)
 	_subtitle = _label("", SUBTITLE_FONT_SIZE)
@@ -67,8 +73,10 @@ func open(title: String, subtitle: String, lines: PackedStringArray,
 	_title.text = title
 	_subtitle.text = subtitle
 	_clear(_lines_box)
+	var compact: bool = lines.size() >= COMPACT_FROM_LINES
+	_lines_box.add_theme_constant_override("separation", COMPACT_LINE_SPACING if compact else LINE_SPACING)
 	for line in lines:
-		_lines_box.add_child(_label(line, LINE_FONT_SIZE))
+		_lines_box.add_child(_label(line, COMPACT_LINE_FONT_SIZE if compact else LINE_FONT_SIZE))
 	_clear(_buttons_box)
 	for index in buttons.size():
 		var button := Button.new()
@@ -91,6 +99,11 @@ func title_text() -> String:
 ## The text lines on the card (for tests).
 func lines_text() -> PackedStringArray:
 	return _texts(_lines_box)
+
+
+## The paper card's size on screen (for tests: it must fit the window).
+func card_size() -> Vector2:
+	return _card.size
 
 
 ## The button labels, in order (for tests).

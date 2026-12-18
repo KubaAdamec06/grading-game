@@ -3,9 +3,11 @@ extends RefCounted
 ## Which screen the game is on (title, playing, paused, year over), what each menu offers,
 ## and when time runs.
 
-enum Screen { PLAYING, TITLE, PAUSED, YEAR_OVER, SHOP, VISIT, ENDING, SETTINGS, CONFIRM_NEW }
-## START is "New game". CONFIRM_NEW and CANCEL answer "start over and lose the save?".
-enum Choice { START, RESUME, NEW_YEAR, QUIT, ACCEPT, DECLINE, CONTINUE, SETTINGS, SAVE_AND_QUIT, CONFIRM_NEW, CANCEL }
+enum Screen { PLAYING, TITLE, PAUSED, YEAR_OVER, SHOP, VISIT, ENDING, SETTINGS, CONFIRM_NEW, CHOOSE_YEAR }
+## START is "New game". CONFIRM_NEW and CANCEL answer "start over and lose the save?";
+## SHORT_YEAR and FULL_YEAR pick the new year's length (CANCEL goes back to the title).
+enum Choice { START, RESUME, NEW_YEAR, QUIT, ACCEPT, DECLINE, CONTINUE, SETTINGS, SAVE_AND_QUIT, CONFIRM_NEW, CANCEL,
+	SHORT_YEAR, FULL_YEAR }
 
 
 ## The buttons a menu screen offers, in order. The shop and the settings have their own panels,
@@ -22,6 +24,9 @@ static func choices_for(screen: Screen, can_quit: bool, has_save: bool = false) 
 			choices.append_array([Choice.RESUME, Choice.SETTINGS, Choice.SAVE_AND_QUIT])
 		Screen.CONFIRM_NEW:
 			choices.append_array([Choice.CONFIRM_NEW, Choice.CANCEL])
+			return choices
+		Screen.CHOOSE_YEAR:
+			choices.append_array([Choice.SHORT_YEAR, Choice.FULL_YEAR, Choice.CANCEL])
 			return choices
 		Screen.YEAR_OVER:
 			choices.append(Choice.NEW_YEAR)
@@ -60,6 +65,10 @@ static func choice_label(choice: Choice) -> String:
 			return Strings.MENU_CONFIRM_NEW
 		Choice.CANCEL:
 			return Strings.MENU_CANCEL
+		Choice.SHORT_YEAR:
+			return Strings.YEAR_LENGTH_NAMES[DeskState.YearLength.SHORT]
+		Choice.FULL_YEAR:
+			return Strings.YEAR_LENGTH_NAMES[DeskState.YearLength.FULL]
 	return ""
 
 

@@ -25,8 +25,13 @@ const DESK_TARGETS: Array[Target] = [Target.UNGRADED_PILE, Target.GRADED_PILE, T
 ## The stacks the teacher picks up at the bell.
 const PILE_TARGETS: Array[Target] = [Target.UNGRADED_PILE, Target.GRADED_PILE, Target.ADVANCED_PILE]
 
+## How long a school year was picked at New game (Config.YEAR_SIZES, YEAR_PRICE_SCALES).
+enum YearLength { SHORT, FULL }
+
 ## The seed this year was made from (the papers, keys and class all come from it).
 var game_seed: int = 0
+## This year's length (a desk made with a pile size of its own counts as a full year).
+var year_length: YearLength = YearLength.FULL
 var pile: PileState
 var generator: TestGenerator
 ## The paper in hand, or null.
@@ -115,6 +120,19 @@ func _init(seed_of_year: int, total_tests: int = Config.PILE_SIZE) -> void:
 	pile = PileState.new(total_tests)
 	generator = TestGenerator.new(seed_of_year, pile.total)
 	class_watch = ClassWatch.new(seed_of_year)
+
+
+## A new year of `length`: its pile size and its upgrade prices.
+static func for_year(seed_of_year: int, length: YearLength) -> DeskState:
+	var desk := DeskState.new(seed_of_year, Config.YEAR_SIZES[length])
+	desk._set_year_length(length)
+	return desk
+
+
+func _set_year_length(length: YearLength) -> void:
+	year_length = length
+	upgrades.price_scale = Config.YEAR_PRICE_SCALES[length]
+	colleague.stack_size = Config.YEAR_ADVANCED_STACK_SIZES[length]
 
 
 func is_holding() -> bool:
@@ -797,7 +815,7 @@ func save_state() -> Dictionary:
 			held = {"from": "pile", "index": pile.taken_count() - 1}
 		held["bribe_pocketed"] = held_paper.bribe_pocketed
 	return {
-		"seed": str(game_seed), "pile": pile.save_state(), "held": held,
+		"seed": str(game_seed), "year_length": year_length, "pile": pile.save_state(), "held": held,
 		"points": points, "points_earned": points_earned, "perfect_count": perfect_count,
 		"perfect_streak": perfect_streak, "picked_up_at": picked_up_at, "drawer_open": drawer_open,
 		"keys": keys.save_state(), "pen": pen.save_state(), "pens_used": pens_used,
@@ -824,6 +842,9 @@ static func from_save(data: Dictionary, reader: SaveReader) -> DeskState:
 	if not reader.ok:
 		return null
 	var desk := DeskState.new((seed_text as String).to_int(), total)
+	# (Saves from before the year lengths were all full years.)
+	if data.has("year_length"):
+		desk._set_year_length(reader.integer(data, "year_length", 0, YearLength.size() - 1) as YearLength)
 	desk._load_state(data, reader)
 	return desk if reader.ok else null
 

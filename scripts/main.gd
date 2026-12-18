@@ -506,6 +506,13 @@ func use_desk_state(desk: DeskState) -> void:
 	_refresh()
 
 
+## Starts a new year of `length` (Short term or Full year), replacing any saved year.
+func new_game(length: DeskState.YearLength) -> void:
+	SaveGame.erase(save_path)
+	use_desk_state(DeskState.for_year(randi(), length))
+	start_game()
+
+
 ## Puts the desk and chair in the room being taught and seats the class.
 func _place_station() -> void:
 	for index in _station.size():
@@ -991,11 +998,13 @@ func _open_menu(screen_to_show: MenuFlow.Screen) -> void:
 			_menu.open(Strings.PAUSE_TITLE, Strings.PAUSE_SUBTITLE, _controls_text(), labels)
 		MenuFlow.Screen.CONFIRM_NEW:
 			_menu.open(Strings.CONFIRM_NEW_TITLE, Strings.CONFIRM_NEW_SUBTITLE, Strings.CONFIRM_NEW_LINES, labels)
+		MenuFlow.Screen.CHOOSE_YEAR:
+			_menu.open(Strings.CHOOSE_YEAR_TITLE, Strings.CHOOSE_YEAR_SUBTITLE, TextFormat.year_length_lines(), labels)
 		MenuFlow.Screen.YEAR_OVER:
 			_menu.open(Strings.END_TITLE, Strings.END_SUBTITLE, TextFormat.year_stats(_desk), labels)
 		MenuFlow.Screen.VISIT:
 			_menu.open(Strings.COLLEAGUE_TITLE, _desk.colleague.visit_line(),
-				TextFormat.colleague_offer(), labels)
+				TextFormat.colleague_offer(_desk.colleague.stack_size), labels)
 
 
 func _on_menu_button(index: int) -> void:
@@ -1007,10 +1016,13 @@ func _on_menu_button(index: int) -> void:
 			if SaveGame.can_continue(save_path):
 				_open_menu(MenuFlow.Screen.CONFIRM_NEW)  # (Starting over would overwrite it.)
 			else:
-				start_game()
+				_open_menu(MenuFlow.Screen.CHOOSE_YEAR)
 		MenuFlow.Choice.CONFIRM_NEW:
-			SaveGame.erase(save_path)
-			start_game()
+			_open_menu(MenuFlow.Screen.CHOOSE_YEAR)  # (The save goes once a length is picked.)
+		MenuFlow.Choice.SHORT_YEAR:
+			new_game(DeskState.YearLength.SHORT)
+		MenuFlow.Choice.FULL_YEAR:
+			new_game(DeskState.YearLength.FULL)
 		MenuFlow.Choice.CANCEL:
 			_open_menu(MenuFlow.Screen.TITLE)
 		MenuFlow.Choice.CONTINUE:

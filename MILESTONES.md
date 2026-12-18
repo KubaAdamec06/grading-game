@@ -170,6 +170,13 @@ strings.gd. The plan is no big refactor: change only what each milestone needs.
     Tests: both lengths generate the right number of tests, unlocks happen at the same share of
     the year, scaled prices, old saves load as Full year. Simulated year (perfect grading) can
     afford the last upgrade at 70–80% in both lengths.
+    Done: New game → (with a save: "Start over?") → "How long a school year?" (Short term
+    first, then Full year, Cancel keeps the save). `DeskState.for_year()`, `year_length` saved
+    as an optional key. Prices x0.28 in a short term (`Config.YEAR_PRICE_SCALES`; the simulated
+    last upgrade comes at 74%, full year 79%). The colleague's stack is 3 tests in a short term
+    (`YEAR_ADVANCED_STACK_SIZES`), the same share of the year as 10 in a full one. The stats
+    start with "Year: Short term (150 tests)"; long menu cards use smaller lines so the stats
+    and their buttons fit a 720 px window.
 
 48. **A faster first few minutes** — the first upgrade (15 points) is already two perfect tests
     away, but the shop only opens at the first bell, after a whole 6-minute lesson

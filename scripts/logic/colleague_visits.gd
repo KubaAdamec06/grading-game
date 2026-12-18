@@ -16,6 +16,8 @@ var stack_remaining: int = 0
 var stack_in_hand: bool = false
 var accepted_count: int = 0
 var declined_count: int = 0
+## How many tests his stack has (Config.YEAR_ADVANCED_STACK_SIZES: set by the desk from its year).
+var stack_size: int = Config.ADVANCED_STACK_SIZE
 ## Advanced tests graded over the whole year (for the end-of-year stats).
 var graded_total: int = 0
 
@@ -40,7 +42,7 @@ func accept() -> bool:
 	current_visit = visits_done
 	visits_done += 1
 	accepted_count += 1
-	stack_total = Config.ADVANCED_STACK_SIZE
+	stack_total = stack_size
 	stack_remaining = stack_total
 	return true
 

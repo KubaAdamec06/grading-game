@@ -3,8 +3,13 @@ extends RefCounted
 ## All balance and tuning numbers live here. No magic numbers elsewhere.
 
 # --- Pile ---
-## Tests in the school year (placeholder, see DESIGN.md open questions).
+## Tests in a full school year (the default pile; see YEAR_SIZES for the choice at New game).
 const PILE_SIZE: int = 500
+## The year lengths picked at New game (by DeskState.YearLength: short term, full year), in tests.
+const YEAR_SIZES: Array[int] = [150, PILE_SIZE]
+## Upgrade prices for each year length, as a share of the full-year prices: a shorter year
+## earns fewer points, so the last upgrade still comes LAST_UPGRADE_EARLIEST–LATEST through it.
+const YEAR_PRICE_SCALES: Array[float] = [0.28, 1.0]
 ## Most paper sheets drawn for a pile; a full pile shows this many.
 const PILE_MAX_VISIBLE_SHEETS: int = 60
 
@@ -199,6 +204,9 @@ const COLLEAGUE_VISIT_PROGRESS: Array[float] = [0.15, 0.4, 0.65, 0.9]
 ## Smaller piles (quick test runs) get no visits.
 const COLLEAGUE_MIN_PILE_SIZE: int = 20
 const ADVANCED_STACK_SIZE: int = 10
+## His stack for each year length (DeskState.YearLength): the same share of either year
+## (a short term's 4 visits x 3 = 12 of 150 tests, a full year's 4 x 10 = 40 of 500).
+const YEAR_ADVANCED_STACK_SIZES: Array[int] = [3, ADVANCED_STACK_SIZE]
 const ADVANCED_POINTS_PERFECT: int = 40
 const ADVANCED_PENALTY_WRONG_MARK: int = 10
 const ADVANCED_PENALTY_WRONG_GRADE: int = 25

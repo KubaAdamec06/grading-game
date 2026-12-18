@@ -7,9 +7,11 @@ extends RefCounted
 
 ## The pile index (0-based) of each test after which an upgrade was bought, in buying order.
 ## Every `mistake_every`-th test has one wrong mark (it breaks the streak); every
-## `fast_every`-th is filed fast enough for the speed bonus.
-static func purchase_points(pile_size: int, mistake_every: int, fast_every: int) -> Array[int]:
+## `fast_every`-th is filed fast enough for the speed bonus. `price_scale`: the year length's prices.
+static func purchase_points(pile_size: int, mistake_every: int, fast_every: int,
+		price_scale: float = 1.0) -> Array[int]:
 	var upgrades := Upgrades.new()
+	upgrades.price_scale = price_scale
 	var bought: Array[int] = []
 	var points: int = 0
 	var streak: int = 0

@@ -151,8 +151,16 @@ func test_a_new_game_over_a_save_asks_first() -> void:
 	assert_true(SaveGame.can_continue(again.save_path), "kept")
 	_press(again, Strings.MENU_START)
 	_press(again, Strings.MENU_CONFIRM_NEW)
+	assert_eq(again.screen(), MenuFlow.Screen.CHOOSE_YEAR)
+	_press(again, Strings.MENU_CANCEL)
+	assert_eq(again.screen(), MenuFlow.Screen.TITLE)
+	assert_true(SaveGame.can_continue(again.save_path), "still kept: no length was picked")
+	_press(again, Strings.MENU_START)
+	_press(again, Strings.MENU_CONFIRM_NEW)
+	_press(again, Strings.YEAR_LENGTH_NAMES[DeskState.YearLength.FULL])
 	assert_eq(again.screen(), MenuFlow.Screen.PLAYING)
 	assert_false(SaveGame.can_continue(again.save_path), "the old year is gone")
+	assert_eq(again.desk_state().pile.total, Config.YEAR_SIZES[DeskState.YearLength.FULL])
 
 
 func test_a_damaged_save_says_so_on_the_title() -> void:

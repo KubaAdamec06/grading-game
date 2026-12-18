@@ -466,9 +466,18 @@ func test_game_opens_on_the_title_screen() -> void:
 	assert_eq(main.desk_state().coffee.level, level, "no coffee drains on the title screen")
 
 	menu.press(0)
+	assert_eq(main.screen(), MenuFlow.Screen.CHOOSE_YEAR, "New game asks how long a year")
+	assert_eq(menu.title_text(), Strings.CHOOSE_YEAR_TITLE)
+	assert_eq(menu.button_texts()[0], Strings.YEAR_LENGTH_NAMES[DeskState.YearLength.SHORT], "short first")
+	menu.press(0)
 	assert_eq(main.screen(), MenuFlow.Screen.PLAYING)
 	assert_false(menu.visible)
 	assert_true(main.get_node("Player").is_look_enabled())
+	var desk: DeskState = main.desk_state()
+	assert_eq(desk.year_length, DeskState.YearLength.SHORT)
+	assert_eq(desk.pile.total, Config.YEAR_SIZES[DeskState.YearLength.SHORT])
+	assert_eq(main.get_node("Desk/UngradedPile").visible_sheet_count(), Config.PILE_MAX_VISIBLE_SHEETS,
+		"a full pile however long the year")
 
 
 func test_losing_the_mouse_while_playing_pauses() -> void:
@@ -806,9 +815,10 @@ func test_no_eating_while_marking_or_in_a_menu() -> void:
 	assert_true(main.start_marking())
 	assert_false(main.eat_bribe(), "not while marking")
 	main.stop_marking()
+	var count: int = desk.bribes.count()  # (The test picked up may have had a bribe of its own.)
 	main.call(&"_open_menu", MenuFlow.Screen.PAUSED)
 	assert_false(main.eat_bribe(), "not in the pause menu")
-	assert_eq(desk.bribes.count(), 1, "still there")
+	assert_eq(desk.bribes.count(), count, "still there")
 	main.start_game()
 	assert_true(main.eat_bribe())
 

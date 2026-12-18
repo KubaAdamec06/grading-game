@@ -224,9 +224,19 @@ static func play_time(seconds: float) -> String:
 	return Strings.TIME_MINUTES_FORMAT % [minutes, total % 60]
 
 
+## The lines of the "how long a year?" menu: each length, its tests and about how long it takes.
+static func year_length_lines() -> PackedStringArray:
+	var lines := PackedStringArray()
+	for length in DeskState.YearLength.values():
+		lines.append(Strings.YEAR_LENGTH_LINE_FORMAT % [Strings.YEAR_LENGTH_NAMES[length],
+			Config.YEAR_SIZES[length], Strings.YEAR_LENGTH_DURATIONS[length]])
+	return lines
+
+
 ## The end-of-year stats, one per line.
 static func year_stats(desk: DeskState) -> PackedStringArray:
 	return PackedStringArray([
+		Strings.END_STAT_YEAR % [Strings.YEAR_LENGTH_NAMES[desk.year_length], desk.pile.total],
 		Strings.END_STAT_GRADED % desk.pile.graded,
 		Strings.END_STAT_LESSONS % desk.lesson.number,
 		Strings.END_STAT_PERFECT % desk.perfect_count,
@@ -281,7 +291,7 @@ static func shop_stamp_label(stamp: Upgrades.Stamp, upgrades: Upgrades) -> Strin
 		return Strings.SHOP_STAMP_OWNED_FORMAT % stamp_name
 	if not upgrades.can_buy_stamp(stamp):
 		return Strings.SHOP_STAMP_LOCKED_FORMAT % stamp_name
-	return Strings.SHOP_STAMP_BUY_FORMAT % [stamp_name, Upgrades.stamp_price(stamp)]
+	return Strings.SHOP_STAMP_BUY_FORMAT % [stamp_name, upgrades.stamp_cost(stamp)]
 
 
 ## True if `hint` points out this answer (only wrong answers are pointed out).
@@ -297,9 +307,9 @@ static func hint_answer_text(question: Question, hint: Upgrades.Hint) -> String:
 
 
 ## What the colleague's stack is worth, for the knock dialog.
-static func colleague_offer() -> PackedStringArray:
+static func colleague_offer(stack_size: int) -> PackedStringArray:
 	return PackedStringArray([
-		Strings.COLLEAGUE_OFFER_FORMAT % [Config.ADVANCED_STACK_SIZE, Config.ADVANCED_POINTS_PERFECT],
+		Strings.COLLEAGUE_OFFER_FORMAT % [stack_size, Config.ADVANCED_POINTS_PERFECT],
 		Strings.COLLEAGUE_HELP_NOTE,
 	])
 

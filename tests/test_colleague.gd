@@ -223,7 +223,7 @@ func test_advanced_tests_are_repeatable() -> void:
 
 func test_colleague_text() -> void:
 	assert_eq(TextFormat.hint_for(DeskState.Action.PICK_UP_ADVANCED, true), Strings.HINT_PICK_UP_ADVANCED)
-	assert_eq(TextFormat.colleague_offer()[0], Strings.COLLEAGUE_OFFER_FORMAT % [
+	assert_eq(TextFormat.colleague_offer(Config.ADVANCED_STACK_SIZE)[0], Strings.COLLEAGUE_OFFER_FORMAT % [
 		Config.ADVANCED_STACK_SIZE, Config.ADVANCED_POINTS_PERFECT])
 	assert_eq(MenuFlow.choices_for(MenuFlow.Screen.VISIT, true),
 		[MenuFlow.Choice.ACCEPT, MenuFlow.Choice.DECLINE] as Array[MenuFlow.Choice])

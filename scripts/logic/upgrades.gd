@@ -31,6 +31,9 @@ const PUNCH_CARD_HINT: Hint = Hint.HIGHLIGHT
 var _levels: Array[int] = []
 ## The stamps owned, by Stamp.
 var _stamps: Array[bool] = []
+## What every price is multiplied by (Config.YEAR_PRICE_SCALES: a short year sells cheaper).
+## Set by the desk from its year length; not saved here.
+var price_scale: float = 1.0
 
 
 func _init() -> void:
@@ -56,7 +59,7 @@ func is_maxed(category: Category) -> bool:
 func next_price(category: Category) -> int:
 	if is_maxed(category):
 		return -1
-	return prices(category)[level(category)]
+	return _scaled(prices(category)[level(category)])
 
 
 ## Takes the next tier (paying is the caller's job). False if the category is maxed.
@@ -110,6 +113,16 @@ static func stamp_price(stamp: Stamp) -> int:
 	return Config.STAMP_LETTER_PRICE
 
 
+## What `stamp` costs in this year (stamp_price scaled).
+func stamp_cost(stamp: Stamp) -> int:
+	return _scaled(stamp_price(stamp))
+
+
+## A full-year price `base` in this year: scaled and rounded, never below 1 point.
+func _scaled(base: int) -> int:
+	return maxi(roundi(base * price_scale), 1)
+
+
 # --- Shop items (a category's next tier, or a stamp) ---
 
 ## Every item the shop sells: the categories, then the stamps.
@@ -134,7 +147,7 @@ static func stamp_item(stamp: Stamp) -> int:
 func item_price(item: int) -> int:
 	if is_stamp_item(item):
 		var stamp: Stamp = (item - STAMP_ITEMS) as Stamp
-		return stamp_price(stamp) if can_buy_stamp(stamp) else -1
+		return stamp_cost(stamp) if can_buy_stamp(stamp) else -1
 	if item < 0 or item >= Category.size():
 		return -1
 	return next_price(item as Category)
