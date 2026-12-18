@@ -72,6 +72,8 @@ const FONT_COLOR: StringName = &"font_color"
 const HINT_ANSWER_MIN_WIDTH: float = 130.0
 ## The sticky note with a bribe taped to it.
 const BRIBE_NOTE_COLOR := Color(1.0, 0.78, 0.85)
+## The smallest room kept for a doodler's doodles in the header.
+const DOODLE_SPOT_SIZE := Vector2(70.0, 60.0)
 const BRIBE_INK_COLOR := Color(0.35, 0.1, 0.2)
 const BRIBE_SPACING: int = 14
 ## The sticky note is narrow so it fits beside the paper; its text wraps.
@@ -538,6 +540,13 @@ func _make_header(paper: StudentTest) -> HBoxContainer:
 	name_line.add_child(_handwritten(paper.student_name))
 	titles.add_child(name_line)
 	header.add_child(titles)
+	if not paper.doodles.is_empty():  # (A doodler's paper: pencil doodles between name and grade.)
+		var doodles := DoodleSpot.new()
+		doodles.name = "Doodles"
+		doodles.kinds = paper.doodles
+		doodles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		doodles.custom_minimum_size = DOODLE_SPOT_SIZE
+		header.add_child(doodles)
 	_grade_column = _make_grade_column()
 	header.add_child(_grade_column)
 	_grade_row = header

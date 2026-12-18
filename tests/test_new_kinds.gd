@@ -120,6 +120,8 @@ func test_capitals_start_with_well_known_countries() -> void:
 func test_a_wrong_capital_is_a_real_city_and_never_right() -> void:
 	var wrong: int = 0
 	for paper in _papers(StudentTest.Kind.CAPITALS):
+		if paper.recurring == TestGenerator.Recurring.ABSURD:
+			continue  # (Gus's wrong answers are absurd on purpose: see test_recurring_students.)
 		for question in paper.questions:
 			if question.is_student_correct():
 				continue

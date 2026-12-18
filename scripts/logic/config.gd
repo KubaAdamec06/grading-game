@@ -290,6 +290,16 @@ const CHEAT_FALSE_ACCUSATION_PENALTY: int = 5
 ## How far the teacher can point at a student (desk things use INTERACT_REACH).
 const WATCH_REACH: float = 9.0
 
+# --- Recurring students (TestGenerator.Recurring) ---
+## Each recurring student hands in this share of the pile (0.024: 12 papers in a full year,
+## 4 in a short term; none in a tiny test pile). Their papers are spread through the year.
+const RECURRING_SHARE: float = 0.024
+## They first turn up after this share of the year.
+const RECURRING_FIRST_PROGRESS: float = 0.02
+## How many doodles the doodler draws on a paper.
+const DOODLES_MIN: int = 1
+const DOODLES_MAX: int = 2
+
 # --- Bribes ---
 ## Chance that a test in the pile has something taped inside (about 20 a year).
 const BRIBE_CHANCE: float = 0.04

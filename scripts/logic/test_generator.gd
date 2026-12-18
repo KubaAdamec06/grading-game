@@ -5,6 +5,9 @@ extends RefCounted
 enum MathTier { TINY_SUM, SMALL_ADD_SUBTRACT, TIMES_TABLES, TWO_DIGIT, FRACTION_OF }
 ## Problems on the colleague's advanced tests, in the order they are introduced.
 enum AdvancedKind { EQUATION, PERCENT, POWER, DERIVATIVE }
+## The students who turn up through the year with their own running gag (names in
+## Strings.RECURRING_NAMES): doodles in the margin, absurd wrong answers, a bribe every time.
+enum Recurring { DOODLER, ABSURD, BRIBER }
 
 ## Seeds are mixed with plain integer math (not hash()), so a saved game rebuilds the same
 ## pile even after an engine upgrade.
@@ -16,6 +19,11 @@ const ADVANCED_SEED_SALT: int = 104729
 const PERCENT_DIVISOR: int = 100
 ## Keeps bribes apart from the papers' own random numbers (so adding them changed no paper).
 const BRIBE_SEED_SALT: int = 15485863
+## Keeps the recurring students' choices (which papers, their gags) apart from the rest.
+const RECURRING_SEED_SALT: int = 32452843
+## Tries at a random paper in a recurring student's stretch of the pile before taking the first
+## free one.
+const RECURRING_TRIES: int = 20
 ## How many tiers below the hardest unlocked one can still show up on a paper.
 const TIER_MIX_WIDTH: int = 1
 const FIRST_LETTER_CODE: int = 65  # "A"
@@ -37,6 +45,8 @@ var _keys: Array = []  # [subject][version] -> PackedStringArray of letters
 ## What is printed for each question of each key's quiz (the question and its options, or
 ## the true/false statement): [subject][version] -> PackedStringArray.
 var _key_prompts: Array = []
+## The recurring students' papers: pile index -> Vector2i(Recurring, which of theirs it is).
+var _recurring: Dictionary = {}
 
 
 func _init(game_seed: int, total_tests: int = Config.PILE_SIZE) -> void:
@@ -67,6 +77,7 @@ func _init(game_seed: int, total_tests: int = Config.PILE_SIZE) -> void:
 			version_prompts.append(prompts)
 		_keys.append(versions)
 		_key_prompts.append(version_prompts)
+	_place_recurring()
 
 
 ## Combines the game seed with a paper index into one RNG seed. Stable across engine versions.
@@ -115,17 +126,119 @@ func generate(index: int) -> StudentTest:
 		_:
 			test = _generate_matching(rng, student_name)
 	test.bribe = bribe_for_index(index)
+	_add_running_gag(test, index)
 	return test
 
 
+## How many papers each recurring student hands in this year.
+func recurring_count() -> int:
+	return roundi(_total * Config.RECURRING_SHARE)
+
+
+## Which recurring student wrote paper `index` (Recurring), or StudentTest.NO_RECURRING.
+func recurring_for_index(index: int) -> int:
+	return (_recurring[index] as Vector2i).x if _recurring.has(index) else StudentTest.NO_RECURRING
+
+
+## Where in the serial briber's story his `visit`-th paper is (0-based, of `visits`): a short
+## year skips through it, but always starts at the start and ends at the end.
+static func briber_note_index(visit: int, visits: int) -> int:
+	var notes: int = Strings.BRIBER_NOTES.size()
+	if visits <= 1:
+		return 0
+	return clampi(roundi(float(visit) * (notes - 1) / float(visits - 1)), 0, notes - 1)
+
+
 ## What is taped inside paper `index` of the pile (Strings.BRIBE_ITEMS index), or
-## StudentTest.NO_BRIBE. Uses its own random numbers, so the paper itself is unchanged.
+## StudentTest.NO_BRIBE: always something from the serial briber, by chance from anyone else.
+## Uses its own random numbers, so the paper itself is unchanged.
 func bribe_for_index(index: int) -> int:
+	if recurring_for_index(index) == Recurring.BRIBER:
+		var visit: int = (_recurring[index] as Vector2i).y
+		return Strings.BRIBER_ITEMS[briber_note_index(visit, recurring_count())]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = mix_seed(_seed + BRIBE_SEED_SALT, index)
 	if rng.randf() >= Config.BRIBE_CHANCE:
 		return StudentTest.NO_BRIBE
 	return rng.randi_range(0, Strings.BRIBE_ITEMS.size() - 1)
+
+
+## Picks the recurring students' papers: each gets recurring_count() of them, one in each equal
+## stretch of the pile after Config.RECURRING_FIRST_PROGRESS, never the same paper twice. Gus
+## never gets a matching test (his gag is in written answers).
+func _place_recurring() -> void:
+	var count: int = recurring_count()
+	if count <= 0:
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = mix_seed(_seed + RECURRING_SEED_SALT, -1)
+	var start: int = maxi(1, ceili(_total * Config.RECURRING_FIRST_PROGRESS))
+	var span: int = _total - start
+	for who in Recurring.values():
+		for visit in count:
+			var from: int = start + span * visit / count
+			var to: int = maxi(start + span * (visit + 1) / count - 1, from)
+			var index: int = -1
+			for attempt in RECURRING_TRIES:
+				var pick: int = rng.randi_range(from, to)
+				if _can_be_recurring(pick, who):
+					index = pick
+					break
+			if index < 0:
+				for pick in range(from, to + 1):
+					if _can_be_recurring(pick, who):
+						index = pick
+						break
+			if index >= 0:
+				_recurring[index] = Vector2i(who, visit)
+
+
+func _can_be_recurring(index: int, who: int) -> bool:
+	if _recurring.has(index):
+		return false
+	return who != Recurring.ABSURD or kind_for_index(index, _total) != StudentTest.Kind.MATCHING
+
+
+## Signs a recurring student's paper with their name and adds their gag (from their own random
+## numbers, so the questions are the ones an ordinary student would have had). The gag never
+## makes a wrong answer right or a right one wrong.
+func _add_running_gag(test: StudentTest, index: int) -> void:
+	var who: int = recurring_for_index(index)
+	if who == StudentTest.NO_RECURRING:
+		return
+	test.recurring = who
+	test.student_name = Strings.RECURRING_NAMES[who]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = mix_seed(_seed + RECURRING_SEED_SALT, index)
+	match who:
+		Recurring.DOODLER:
+			var count: int = rng.randi_range(Config.DOODLES_MIN, Config.DOODLES_MAX)
+			for pick in _pick_distinct(rng, Doodles.Kind.size(), count):
+				test.doodles.append(pick)
+		Recurring.ABSURD:
+			_make_answers_absurd(rng, test)
+		Recurring.BRIBER:
+			var visit: int = (_recurring[index] as Vector2i).y
+			test.bribe_note = Strings.BRIBER_NOTES[briber_note_index(visit, recurring_count())]
+
+
+## Gus's wrong answers become absurd ones (at least one: he always has one).
+static func _make_answers_absurd(rng: RandomNumberGenerator, test: StudentTest) -> void:
+	var answers: Array = Strings.ABSURD_ANSWERS[test.kind]
+	if answers.is_empty() or test.questions.is_empty():
+		return
+	var wrong: Array[int] = []
+	for i in test.questions.size():
+		if not test.questions[i].is_student_correct():
+			wrong.append(i)
+	if wrong.is_empty():
+		wrong.append(rng.randi_range(0, test.questions.size() - 1))
+	for i in wrong:
+		var question: Question = test.questions[i]
+		var answer: String = answers[rng.randi_range(0, answers.size() - 1)]
+		if answer == question.correct_answer:  # (Never right by accident.)
+			answer = answers[(answers.find(answer) + 1) % answers.size()]
+		question.student_answer = answer
 
 
 ## Test `index` of the advanced stack the colleague brings on visit `visit` (0-based).

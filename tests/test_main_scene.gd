@@ -156,7 +156,8 @@ func test_grading_and_filing_shows_points() -> void:
 	if float_label != null:
 		assert_eq(float_label.text, Strings.POINTS_GAIN_FORMAT % Config.POINTS_PERFECT_TEST)
 	assert_true(result.visible)
-	assert_eq(result.text, TextFormat.result_text(main.desk_state().last_result))
+	# (The newest note: a random year's first paper may have had a bribe fall out, noted above it.)
+	assert_eq(result.text.split("\n")[-1], TextFormat.result_text(main.desk_state().last_result))
 
 
 ## A spot on the desk top, clear of the piles (from the desk's origin).

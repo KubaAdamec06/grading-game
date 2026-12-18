@@ -30,7 +30,8 @@ func test_about_the_right_number_of_bribes_a_year() -> void:
 			found += 1
 			assert_between(kind, 0, Strings.BRIBE_ITEMS.size() - 1)
 	var expected: float = Config.BRIBE_CHANCE * PILE
-	assert_between(found, int(expected * 0.5), int(expected * 1.5))
+	var briber: int = generator.recurring_count()  # (The serial briber's, on top of the rest.)
+	assert_between(found, int(expected * 0.5), int(expected * 1.5) + briber)
 
 
 func test_bribes_are_repeatable_and_on_the_paper() -> void:

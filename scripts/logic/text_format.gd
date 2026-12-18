@@ -338,7 +338,8 @@ static func bribe_text(paper: StudentTest) -> String:
 	if paper.bribe == StudentTest.NO_BRIBE:
 		return ""
 	return "%s\n%s\n%s" % [Strings.BRIBE_FOUND_FORMAT % Strings.BRIBE_ITEMS[paper.bribe],
-		Strings.BRIBE_NOTE_FORMAT % [Strings.BRIBE_NOTES[paper.bribe], paper.student_name],
+		Strings.BRIBE_NOTE_FORMAT % [paper.bribe_note if not paper.bribe_note.is_empty()
+			else Strings.BRIBE_NOTES[paper.bribe], paper.student_name],
 		Strings.BRIBE_ON_DESK]
 
 

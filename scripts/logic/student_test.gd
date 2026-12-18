@@ -11,6 +11,8 @@ const NO_KEY: int = -1
 const NO_GRADE: int = -1
 ## `bribe` when nothing is taped inside.
 const NO_BRIBE: int = -1
+## `recurring` on a paper by an ordinary student.
+const NO_RECURRING: int = -1
 
 var kind: Kind
 var title: String
@@ -26,6 +28,12 @@ var is_advanced: bool = false
 var bribe: int = NO_BRIBE
 ## True once the bribe fell out of the test onto the desk (the name is kept for old saves).
 var bribe_pocketed: bool = false
+## The note that comes with the bribe, if not the usual one for its kind (the serial briber's).
+var bribe_note: String = ""
+## Which recurring student wrote it (TestGenerator.Recurring), or NO_RECURRING.
+var recurring: int = NO_RECURRING
+## Doodles in the margin (Doodles.Kind values), drawn in pencil. Not answers: they change nothing.
+var doodles: PackedInt32Array = PackedInt32Array()
 ## On a matching test: which question's right-hand word is printed on each row (the right column
 ## is shuffled; each question's student_answer is the word its line runs to).
 var match_order: PackedInt32Array = PackedInt32Array()

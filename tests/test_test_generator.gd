@@ -138,7 +138,8 @@ func test_every_paper_has_a_student_name_and_title() -> void:
 	var gen := TestGenerator.new(SEED, TOTAL)
 	for index in 20:
 		var paper := gen.generate(index)
-		assert_true(Strings.STUDENT_NAMES.has(paper.student_name))
+		assert_true(Strings.STUDENT_NAMES.has(paper.student_name)
+			or Strings.RECURRING_NAMES.has(paper.student_name))
 		assert_ne(paper.title, "")
 
 
@@ -238,7 +239,8 @@ func test_quiz_correct_answers_match_its_key() -> void:
 			assert_eq(paper.questions[i].correct_answer, key[i])
 			var choices: Array = [Strings.TRUE_LETTER, Strings.FALSE_LETTER] \
 				if paper.kind == StudentTest.Kind.TRUE_FALSE else Array(_letters())
-			assert_true(choices.has(paper.questions[i].student_answer))
+			if paper.recurring != TestGenerator.Recurring.ABSURD:  # (Gus writes what he likes.)
+				assert_true(choices.has(paper.questions[i].student_answer))
 
 
 func test_math_tests_have_no_key() -> void:

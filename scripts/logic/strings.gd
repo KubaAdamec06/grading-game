@@ -383,6 +383,38 @@ const MATH_SUBTRACT_FORMAT: String = "%d - %d ="
 const MATH_MULTIPLY_FORMAT: String = "%d × %d ="
 const MATH_FRACTION_FORMAT: String = "1/%d of %d ="
 
+## The recurring students (TestGenerator.Recurring order: the doodler, the one with absurd
+## answers, the serial briber). Not in STUDENT_NAMES, so nobody else has their names.
+const RECURRING_NAMES: PackedStringArray = ["Vincent", "Gus", "Archie"]
+## Gus's wrong answers, by StudentTest.Kind (none on matching tests: those are lines). Short, to
+## fit the answer column, and never a right answer.
+const ABSURD_ANSWERS: Array = [
+	["fish", "a lot", "purple", "yes", "eleventy", "2 (maybe)", "banana"],
+	["E", "Z", "all", "?"],
+	["dunno", "(skipped)", "the word", "pass", "bananana"],
+	["maybe", "T-ish", "yes", "who knows"],
+	["Eiffel Tower", "Big Ben", "pizza", "far away", "the capital"],
+	[],
+]
+## The serial briber's notes, one a visit, a little story across the year (signed with his
+## name like every note), and what he tapes inside each time (Strings.BRIBE_ITEMS indexes,
+## same order). A short year skips through the story, from its start to its end.
+const BRIBER_NOTES: PackedStringArray = [
+	"Hi! Here's an apple. Teachers like apples, right?",
+	"Did you like the apple? This one is chocolate. Just saying.",
+	"My mum says bribery is wrong. This is a gift. A GIFT.",
+	"I saved my pocket money for three weeks for this.",
+	"I drew you. You're the one with the cape.",
+	"If I get an A, I'll name my hamster after you.",
+	"The hamster is called Mr Grades now. Please don't let him down.",
+	"I started a fan club for you. I'm the president. And the only member.",
+	"Movie tickets! I already saw it, but you'll love the ending.",
+	"Mr Grades and I wrote you a song. It's mostly squeaking.",
+	"Last weeks of school! Remember me when you're famous.",
+	"Have a great summer! P.S. Mr Grades says hi. P.P.S. Was it an A?",
+]
+const BRIBER_ITEMS: Array[int] = [3, 1, 2, 0, 5, 7, 4, 7, 6, 1, 5, 3]
+
 const STUDENT_NAMES: Array[String] = [
 	"Anna", "Ben", "Chloe", "Daniel", "Ella", "Felix", "Grace", "Hugo", "Isla", "Jack",
 	"Kate", "Leo", "Mia", "Noah", "Olivia", "Peter", "Quinn", "Ruby", "Sam", "Tom",
