@@ -25,6 +25,7 @@ const BOARD_HEIGHT: float = 1.6
 ## The glass of a window (the view shows through it), its painted frame, the cross bars that
 ## split it into four panes, and the sill under it. The frame stands this far out of the wall.
 const WINDOW_SIZE := Vector2(1.5, 1.1)
+const WINDOW_SHADER: Shader = preload("res://shaders/window_view.gdshader")
 const WINDOW_HEIGHT: float = 1.6
 const WINDOW_FRAME: float = 0.07
 const WINDOW_BAR: float = 0.035
@@ -96,11 +97,11 @@ const TEACHER_AT := Vector2(-1.1, 2.2)
 var _classrooms: Array[Classroom] = []
 var _clocks: Array[WallClock] = []
 var _calendars: Array[WallCalendar] = []
-## The view out of every window (WindowView: the season repaints it), and each half's
-## material: left windows show the left half, right windows the right.
-var _window_view: ImageTexture
-var _view_image: Image
-var _view_halves: Array[StandardMaterial3D] = []
+## The view out of every window in layers (WindowView: the season repaints them), and each
+## half's material: left windows look at the left half of the view, right windows the right.
+var _view_textures: Array[ImageTexture] = []
+var _view_layers: Array[Image] = []
+var _view_halves: Array[ShaderMaterial] = []
 ## Each classroom's ceiling light (only the room being taught casts shadows).
 var _room_lights: Array[OmniLight3D] = []
 ## Each classroom's spare desk and its clickable box (hidden where the real desk stands).
@@ -121,16 +122,18 @@ var _chatter_level: float = 0.0
 
 
 func _ready() -> void:
-	# The view outside: its own colours, not lit by the room; big crisp pixels.
-	_view_image = WindowView.paint(Seasons.light_at(0.0))
-	_window_view = ImageTexture.create_from_image(_view_image)
+	# The view outside, in layers at different depths (see shaders/window_view.gdshader).
+	_view_layers = WindowView.paint_layers(Seasons.light_at(0.0))
+	for image in _view_layers:
+		_view_textures.append(ImageTexture.create_from_image(image))
 	for half in 2:
-		var view := StandardMaterial3D.new()
-		view.albedo_texture = _window_view
-		view.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		view.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		view.uv1_scale = Vector3(0.5, 1.0, 1.0)
-		view.uv1_offset = Vector3(0.5 * half, 0.0, 0.0)
+		var view := ShaderMaterial.new()
+		view.shader = WINDOW_SHADER
+		view.set_shader_parameter("sky_layer", _view_textures[WindowView.Layer.SKY])
+		view.set_shader_parameter("land_layer", _view_textures[WindowView.Layer.LAND])
+		view.set_shader_parameter("tree_layer", _view_textures[WindowView.Layer.TREES])
+		view.set_shader_parameter("glass_size", WINDOW_SIZE)
+		view.set_shader_parameter("half_offset", 0.5 * half)
 		_view_halves.append(view)
 	_lit_plate = StandardMaterial3D.new()
 	_lit_plate.albedo_color = LIT_SIGN_COLOR
@@ -332,21 +335,22 @@ func show_season(progress: float) -> void:
 	var lines: PackedStringArray = Seasons.calendar_lines(progress)
 	for calendar in _calendars:
 		calendar.show_lines(lines)
-	_view_image = WindowView.paint(Seasons.light_at(progress))
-	_window_view.update(_view_image)
+	_view_layers = WindowView.paint_layers(Seasons.light_at(progress))
+	for index in _view_layers.size():
+		_view_textures[index].update(_view_layers[index])
 
 
 func calendars() -> Array[WallCalendar]:
 	return _calendars
 
 
-## The picture the windows show now.
-func window_view() -> Image:
-	return _view_image
+## The layers of the view the windows show now (WindowView.Layer order).
+func window_layers() -> Array[Image]:
+	return _view_layers
 
 
 ## A window on a wall facing +z, its glass centred at `at` (on the wall's face), showing `view`.
-func _window(at: Vector3, view: StandardMaterial3D) -> void:
+func _window(at: Vector3, view: ShaderMaterial) -> void:
 	var glass := QuadMesh.new()
 	glass.size = WINDOW_SIZE
 	glass.material = view

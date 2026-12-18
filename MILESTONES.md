@@ -212,8 +212,10 @@ strings.gd. The plan is no big refactor: change only what each milestone needs.
     30%, Spring 60%, Finals week 95%), the light blends (smoothstep) between autumn, winter,
     spring and summer peaks (`SEASON_LIGHT_PEAKS`): a light tint of the Sun's colour, energy and
     height and the ambient colour. Every window has a frame, cross bars and a sill, and shows a
-    pixel-art view painted by `WindowView` (sky, hills, ground, trees: orange leaves in autumn,
-    bare trees and snow in winter, green in spring and summer; each window shows half). A
+    pixel-art view painted by `WindowView` in three layers (sky and clouds, hills and ground,
+    trees: orange leaves in autumn, bare trees and snow in winter, green in spring and summer)
+    that shaders/window_view.gdshader sets at different depths behind the glass, so the view
+    shifts as the teacher moves (parallax); clouds drift. Each window shows half the view. A
     `WallCalendar` under every classroom clock and beside the cabinet's shows the term and
     "Week n of 36" (`SCHOOL_WEEKS`); "Finals week" wraps onto two lines.
 

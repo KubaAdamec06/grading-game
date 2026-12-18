@@ -1,20 +1,21 @@
 class_name WindowView
 extends RefCounted
-## Paints the view out of a classroom's windows for a season's light (Seasons.Light): a small
-## pixel-art picture of sky, clouds, far hills, ground and trees. One wide picture serves both
-## windows of a room: the left window shows its left half, the right window its right half.
-## The same light always gives the same picture.
+## Paints the view out of a classroom's windows for a season's light (Seasons.Light): small
+## pixel-art layers of sky and clouds, far hills and ground, and trees (see paint_layers). One
+## wide view serves both windows of a room: the left window looks at its left half, the right
+## window at its right half. The same light always gives the same picture.
 
 const WIDTH: int = 96
 const HEIGHT: int = 36
 ## Where the hills rise from (rows from the top; they wave above it) and where the ground starts.
-const HILL_BASE: int = 21
-const GROUND_ROW: int = 25
+## (The horizon sits a little above the middle: the windows are at eye level.)
+const HILL_BASE: int = 17
+const GROUND_ROW: int = 20
 ## The ground gets this much darker toward the bottom of the window.
 const GROUND_DARKEN: float = 0.18
 ## Trees: x, the row their trunk stands on, and the crown's radius (pixels).
-const TREES: Array[Vector3i] = [Vector3i(9, 31, 5), Vector3i(27, 29, 4), Vector3i(40, 33, 6),
-	Vector3i(60, 30, 5), Vector3i(77, 32, 6), Vector3i(90, 29, 4)]
+const TREES: Array[Vector3i] = [Vector3i(9, 29, 6), Vector3i(27, 26, 5), Vector3i(42, 31, 7),
+	Vector3i(61, 27, 6), Vector3i(77, 30, 7), Vector3i(91, 26, 5)]
 const TRUNK_COLOR := Color(0.33, 0.24, 0.17)
 ## The shaded side of a crown is this much darker.
 const LEAF_SHADE: float = 0.22
@@ -24,28 +25,48 @@ const CLOUD_COLOR := Color(1.0, 1.0, 1.0)
 const CLOUD_MIX: float = 0.7
 
 
-## The view for `light`.
-static func paint(light: Seasons.Light) -> Image:
-	var image := Image.create(WIDTH, HEIGHT, false, Image.FORMAT_RGB8)
+## Which layer is which in paint_layers(), from the farthest to the nearest.
+enum Layer { SKY, LAND, TREES }
+## The nearest layer's own strip of grass along its bottom (rows), so the trees stand on ground
+## when the window is seen from above.
+const NEAR_GRASS_ROW: int = 32
+const NEAR_GRASS_DARKEN: float = 0.25
+
+
+## The view for `light` in three layers (by Layer): the sky with clouds (opaque), the hills
+## and the ground (clear above the hills), and the trees (clear around them). The window shader
+## puts each at its own depth behind the glass, so they slide against each other as the
+## teacher moves. Every layer wraps around side to side.
+static func paint_layers(light: Seasons.Light) -> Array[Image]:
+	var sky := Image.create(WIDTH, HEIGHT, false, Image.FORMAT_RGBA8)
 	for y in HEIGHT:
-		var row_color: Color
-		if y < GROUND_ROW:
-			row_color = light.sky_top.lerp(light.sky_horizon, float(y) / float(GROUND_ROW - 1))
-		else:
-			var down: float = float(y - GROUND_ROW) / float(HEIGHT - GROUND_ROW)
-			row_color = light.ground.darkened(GROUND_DARKEN * down)
+		var down: float = minf(float(y) / float(GROUND_ROW - 1), 1.0)
+		var row_color: Color = light.sky_top.lerp(light.sky_horizon, down)
 		for x in WIDTH:
-			image.set_pixel(x, y, row_color)
-	_paint_clouds(image)
-	_paint_hills(image, light)
+			sky.set_pixel(x, y, row_color)
+	_paint_clouds(sky)
+	var land := Image.create(WIDTH, HEIGHT, false, Image.FORMAT_RGBA8)  # (Clear to start with.)
+	_paint_hills(land, light)
+	for y in range(GROUND_ROW, HEIGHT):
+		var down: float = float(y - GROUND_ROW) / float(HEIGHT - GROUND_ROW)
+		var ground_color: Color = light.ground.darkened(GROUND_DARKEN * down)
+		for x in WIDTH:
+			land.set_pixel(x, y, ground_color)
+	var trees := Image.create(WIDTH, HEIGHT, false, Image.FORMAT_RGBA8)
+	var grass: Color = light.ground.darkened(NEAR_GRASS_DARKEN)
+	for y in range(NEAR_GRASS_ROW, HEIGHT):
+		for x in WIDTH:
+			trees.set_pixel(x, y, grass)
 	for tree in TREES:
-		_paint_tree(image, tree, light)
-	return image
+		_paint_tree(trees, tree, light)
+	var layers: Array[Image] = [sky, land, trees]
+	return layers
 
 
 ## How high the far hills reach at column `x` (the row of their top).
 static func hill_top(x: int) -> int:
-	return HILL_BASE - roundi(2.5 + 2.0 * sin(x * 0.13) + 1.5 * sin(x * 0.31 + 1.0))
+	# (Whole waves across the width, so the hills join up where the layer wraps around.)
+	return HILL_BASE - roundi(2.5 + 2.0 * sin(x * TAU * 2.0 / WIDTH) + 1.5 * sin(x * TAU * 5.0 / WIDTH + 1.0))
 
 
 ## The row of the middle of `tree`'s crown.
@@ -66,8 +87,9 @@ static func _paint_clouds(image: Image) -> void:
 			var thick: int = 2 if dx > 1 and dx < cloud.z - 2 else 1
 			for dy in thick:
 				var y: int = cloud.y - dy
-				if x < WIDTH and y >= 0:
-					image.set_pixel(x, y, image.get_pixel(x, y).lerp(CLOUD_COLOR, CLOUD_MIX))
+				var wrapped: int = posmod(x, WIDTH)  # (The sky wraps around: clouds drift across.)
+				if y >= 0:
+					image.set_pixel(wrapped, y, image.get_pixel(wrapped, y).lerp(CLOUD_COLOR, CLOUD_MIX))
 
 
 static func _paint_hills(image: Image, light: Seasons.Light) -> void:
@@ -107,6 +129,7 @@ static func _paint_tree(image: Image, tree: Vector3i, light: Seasons.Light) -> v
 			_put(image, x, y, light.leaves.darkened(LEAF_SHADE) if shaded else light.leaves)
 
 
+## Sets a pixel; x wraps around (the layers repeat side to side).
 static func _put(image: Image, x: int, y: int, color: Color) -> void:
-	if x >= 0 and x < WIDTH and y >= 0 and y < HEIGHT:
-		image.set_pixel(x, y, color)
+	if y >= 0 and y < HEIGHT:
+		image.set_pixel(posmod(x, WIDTH), y, color)

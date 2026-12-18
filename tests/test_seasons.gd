@@ -132,7 +132,7 @@ func test_the_room_follows_the_year() -> void:
 	var sun: DirectionalLight3D = main.get_node("Sun")
 	var school: School = main.get_node("Room")
 	assert_eq(sun.light_color, Seasons.SUN_COLORS[Seasons.Season.AUTUMN])
-	assert_true(school.window_view().get_data() == WindowView.paint(Seasons.light_at(0.0)).get_data(),
+	assert_true(_same_layers(school.window_layers(), WindowView.paint_layers(Seasons.light_at(0.0))),
 		"an autumn view")
 	# Half the year graded: winter on the calendars, the light on its way to spring.
 	desk.pile.ungraded -= 50
@@ -142,7 +142,7 @@ func test_the_room_follows_the_year() -> void:
 	assert_eq(sun.light_color, light.sun_color)
 	assert_almost_eq(sun.light_energy, light.sun_energy, 0.0001)
 	assert_almost_eq(rad_to_deg(-sun.rotation.x), light.sun_elevation, 0.001)
-	assert_true(school.window_view().get_data() == WindowView.paint(light).get_data(),
+	assert_true(_same_layers(school.window_layers(), WindowView.paint_layers(light)),
 		"the view out of the windows follows")
 	var environment: Environment = main.get_node("WorldEnvironment").environment
 	assert_eq(environment.ambient_light_color, light.ambient_color)
@@ -165,34 +165,48 @@ func test_every_word_of_a_term_fits_a_line() -> void:
 
 # --- The view out of the windows ---
 
-func test_the_view_is_a_small_picture_of_sky_and_ground() -> void:
+func test_the_view_is_three_layers_of_sky_land_and_trees() -> void:
 	var light: Seasons.Light = Seasons.light_at(0.0)
-	var view: Image = WindowView.paint(light)
-	assert_eq(view.get_size(), Vector2i(WindowView.WIDTH, WindowView.HEIGHT))
-	assert_true(_near(view.get_pixel(2, 0), light.sky_top), "sky at the top")
-	var corner: Color = view.get_pixel(WindowView.WIDTH / 2, WindowView.GROUND_ROW)
-	assert_true(_near(corner, light.ground), "ground under the hills")
+	var layers: Array[Image] = WindowView.paint_layers(light)
+	assert_eq(layers.size(), WindowView.Layer.size())
+	for layer in layers:
+		assert_eq(layer.get_size(), Vector2i(WindowView.WIDTH, WindowView.HEIGHT))
+	var sky: Image = layers[WindowView.Layer.SKY]
+	var land: Image = layers[WindowView.Layer.LAND]
+	var trees: Image = layers[WindowView.Layer.TREES]
+	assert_true(_near(sky.get_pixel(2, 0), light.sky_top), "sky at the top")
+	assert_eq(sky.get_pixel(2, WindowView.HEIGHT - 1).a, 1.0, "the sky is opaque all the way down")
+	assert_eq(land.get_pixel(2, 0).a, 0.0, "the sky shows above the hills")
+	assert_true(_near(land.get_pixel(WindowView.WIDTH / 2, WindowView.GROUND_ROW), light.ground), "ground")
+	assert_eq(trees.get_pixel(2, 0).a, 0.0, "clear around the trees")
+	assert_eq(trees.get_pixel(2, WindowView.HEIGHT - 1).a, 1.0, "the trees stand on grass")
 	for x in WindowView.WIDTH:
 		assert_lt(WindowView.hill_top(x), WindowView.GROUND_ROW, "hills over the ground")
 		assert_gt(WindowView.hill_top(x), 0, "and under the top")
 
 
+func test_the_hills_join_up_where_the_view_wraps_around() -> void:
+	assert_eq(WindowView.hill_top(0), WindowView.hill_top(WindowView.WIDTH))
+	assert_lte(absi(WindowView.hill_top(WindowView.WIDTH - 1) - WindowView.hill_top(0)), 1)
+
+
 func test_the_same_season_paints_the_same_view() -> void:
 	var light: Seasons.Light = Seasons.light_at(0.3)
-	assert_true(WindowView.paint(light).get_data() == WindowView.paint(light).get_data())
+	var a: Array[Image] = WindowView.paint_layers(light)
+	var b: Array[Image] = WindowView.paint_layers(light)
+	for index in a.size():
+		assert_true(a[index].get_data() == b[index].get_data())
 
 
 func _leaf_pixels(progress: float) -> int:
 	var light: Seasons.Light = Seasons.light_at(progress)
-	var view: Image = WindowView.paint(light)
+	var view: Image = WindowView.paint_layers(light)[WindowView.Layer.TREES]
 	var count: int = 0
 	for tree in WindowView.TREES:
 		for dy in range(-tree.z, tree.z + 1):
 			for dx in range(-tree.z, tree.z + 2):
-				var x: int = tree.x + dx
+				var x: int = posmod(tree.x + dx, WindowView.WIDTH)
 				var y: int = WindowView.crown_row(tree) + dy
-				if x < 0 or x >= WindowView.WIDTH:
-					continue
 				var pixel: Color = view.get_pixel(x, y)
 				if _near(pixel, light.leaves) or _near(pixel, light.leaves.darkened(WindowView.LEAF_SHADE)):
 					count += 1
@@ -217,3 +231,28 @@ func test_winter_has_snow() -> void:
 ## The same colour, as near as an 8-bit pixel keeps it.
 static func _near(a: Color, b: Color) -> bool:
 	return _color_step(a, b) < 0.01
+
+
+static func _same_layers(a: Array[Image], b: Array[Image]) -> bool:
+	if a.size() != b.size():
+		return false
+	for index in a.size():
+		if a[index].get_data() != b[index].get_data():
+			return false
+	return true
+
+
+func test_every_window_looks_out_through_the_depth_shader() -> void:
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var school: School = main.get_node("Room")
+	var halves: Array = []
+	for child in school.get_children():
+		if child is MeshInstance3D and child.mesh is QuadMesh and child.mesh.material is ShaderMaterial:
+			var view: ShaderMaterial = child.mesh.material
+			assert_eq(view.shader, School.WINDOW_SHADER)
+			assert_not_null(view.get_shader_parameter("sky_layer"))
+			assert_not_null(view.get_shader_parameter("tree_layer"))
+			halves.append(view.get_shader_parameter("half_offset"))
+	assert_eq(halves.size(), SchoolLayout.ROOM_COUNT * 2, "two windows in every classroom")
+	assert_has(halves, 0.0, "a left half")
+	assert_has(halves, 0.5, "and a right half")
