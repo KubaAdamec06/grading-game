@@ -61,6 +61,12 @@ const WOOD_COLOR := Color(0.62, 0.4, 0.22)
 const DESK_TARGET_HEIGHT: float = 0.3
 ## The upgrades catalog on a small table in the cabinet.
 const CATALOG_AT := Vector3(-1.7, 0.0, 7.6)
+## Posters on the classroom side walls (how high, and where along each wall), the plants'
+## distance from the front corners, and the cabinet's plant.
+const POSTER_HEIGHT: float = 1.65
+const POSTER_SPOTS_Z: Array[float] = [-4.2, -0.6]
+const PLANT_INSET: float = 0.45
+const CABINET_PLANT_AT := Vector3(2.05, 0.0, 8.55)
 const CATALOG_TABLE_SIZE := Vector3(0.9, 0.04, 0.6)
 const CATALOG_TABLE_HEIGHT: float = 0.75
 const CATALOG_LEG_SPREAD := Vector2(0.4, 0.25)
@@ -150,6 +156,12 @@ func _ready() -> void:
 	_build_catalog()
 
 
+## Dresses every class for the year of `game_seed` (a new year, a new-looking school).
+func dress_students(game_seed: int) -> void:
+	for students in _classrooms:
+		students.dress(game_seed)
+
+
 func classroom(room: int) -> Classroom:
 	return _classrooms[room]
 
@@ -223,6 +235,9 @@ func _build_classroom(room: int) -> void:
 	_wall_along_z(cx - half, front, back, WALL_COLOR)
 	_wall_along_z(cx + half, front, back, WALL_COLOR)
 	_box(Vector3(cx, BOARD_HEIGHT, back - SchoolLayout.WALL_THICKNESS), BOARD_SIZE, BOARD_COLOR)
+	SchoolProps.blackboard(self, Vector3(cx, BOARD_HEIGHT, back - SchoolLayout.WALL_THICKNESS), BOARD_SIZE,
+		PI, Strings.BLACKBOARD_NOTES[room % Strings.BLACKBOARD_NOTES.size()])
+	_build_decor(room, cx, half, front)
 	for which in 2:  # (Left window, then right.)
 		_window(Vector3(cx + (which * 2 - 1) * WINDOW_SPREAD, WINDOW_HEIGHT,
 			front + SchoolLayout.WALL_THICKNESS * 0.5), _view_halves[which])
@@ -249,6 +264,19 @@ func _build_classroom(room: int) -> void:
 	students.position = Vector3(cx, 0.0, CLASS_Z)
 	add_child(students)
 	_classrooms.append(students)
+
+
+## Posters on the side walls (each room its own two) and a plant in each front corner.
+func _build_decor(room: int, cx: float, half: float, front: float) -> void:
+	var inside: float = half - SchoolLayout.WALL_THICKNESS * 0.5 - 0.01
+	var kinds: int = SchoolProps.Poster.CALM  # (The classroom posters; CALM is the cabinet's.)
+	for which in 2:  # (Left wall, then right.)
+		var way: float = which * 2 - 1
+		for spot in POSTER_SPOTS_Z.size():
+			var kind: int = (room + which * 2 + spot) % kinds  # (Four different ones in every room.)
+			SchoolProps.poster(self, Vector3(cx + way * inside, POSTER_HEIGHT, POSTER_SPOTS_Z[spot]),
+				-way * PI * 0.5, kind as SchoolProps.Poster)
+		SchoolProps.plant(self, Vector3(cx + way * (half - PLANT_INSET), 0.0, front + PLANT_INSET))
 
 
 func _build_corridor() -> void:
@@ -282,6 +310,9 @@ func _build_cabinet() -> void:
 	_light(Vector3(0.0, LIGHT_HEIGHT, (near + far) * 0.5), ROOM_LIGHT_ENERGY, HALL_LIGHT_RANGE, false)
 	_clock(Vector3(CABINET_CLOCK_X, CLOCK_HEIGHT, far - SchoolLayout.WALL_THICKNESS * 0.5), PI)
 	_calendar(Vector3(CABINET_CALENDAR_X, CABINET_CALENDAR_HEIGHT, far - SchoolLayout.WALL_THICKNESS * 0.5), PI)
+	SchoolProps.poster(self, Vector3(-half + SchoolLayout.WALL_THICKNESS * 0.5 + 0.01, POSTER_HEIGHT,
+		CATALOG_AT.z), PI * 0.5, SchoolProps.Poster.CALM)
+	SchoolProps.plant(self, CABINET_PLANT_AT)
 	# The sign faces the corridor, above the cabinet door.
 	_sign(Strings.CABINET_SIGN, Vector3(0.0, SIGN_HEIGHT, near - SchoolLayout.WALL_THICKNESS), PI)
 

@@ -153,7 +153,7 @@ func test_hops_stay_in_bounds() -> void:
 		for seat in 12:
 			assert_between(ending.cheer_lift(seat), 0.0, Config.ENDING_CHEER_HEIGHT)
 	var student: Student = add_child_autofree(Student.new())
-	student.build(0, 1.0)
+	student.build(StudentLooks.look_for(0, 0, 0), 1.0)
 	student.cheer(0.1)
 	student.cheer(0.0)
 	assert_almost_eq((student.get(&"_upper") as Node3D).position.y, Student.HIP_HEIGHT, 0.001)

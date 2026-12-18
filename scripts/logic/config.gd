@@ -290,6 +290,9 @@ const CHEAT_FALSE_ACCUSATION_PENALTY: int = 5
 ## How far the teacher can point at a student (desk things use INTERACT_REACH).
 const WATCH_REACH: float = 9.0
 
+## How long a student caught cheating stays wide-eyed (seconds).
+const CAUGHT_FACE_SECONDS: float = 2.0
+
 # --- Annual review (AnnualReview) ---
 ## Below this many graded tests the year was too short to judge: the fallback title.
 const REVIEW_MIN_GRADED: int = 10

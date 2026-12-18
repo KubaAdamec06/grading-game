@@ -323,6 +323,18 @@ const ENDING_LINES: PackedStringArray = [
 	"You lean back and finish your coffee. See you in September!",
 ]
 const ENDING_SKIP: String = "Click or E: skip"
+## Chalk on each classroom's blackboard (one per room), and the posters (SchoolProps.Poster
+## order): a title and the small print under it.
+const BLACKBOARD_NOTES: PackedStringArray = [
+	"Today: Fractions\n1/2 + 1/4 = 3/4\nHomework: p. 42",
+	"Test today!\n2 + 2 = 4\nNo phones, please :)",
+	"Capitals of Europe\nParis, Rome, Berlin...\nQuiz on Friday",
+]
+const POSTER_TITLES: PackedStringArray = ["READ!", "Times tables", "Our World", "Science!", "KEEP CALM"]
+const POSTER_BODIES: PackedStringArray = [
+	"", "2 x 2 = 4\n3 x 3 = 9\n4 x 5 = 20\n6 x 7 = 42", "", "", "AND\nGRADE ON",
+]
+
 const END_TITLE: String = "School's out!"
 ## The annual review on the stats screen (AnnualReview.Title order): a title and why.
 const REVIEW_FORMAT: String = "Your annual review: %s\n%s"

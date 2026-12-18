@@ -2,19 +2,9 @@ class_name Student
 extends Node3D
 ## One student at their desk, built from primitives. Faces +z (toward the teacher). Shows how
 ## they are cheating: leaning over to peek, looking down at a glowing phone, or holding a note
-## out to a neighbour. `side` (+1 or -1, world x) is where their neighbour sits.
+## out to a neighbour. `side` (+1 or -1, world x) is where their neighbour sits. Their look
+## (StudentLooks) can change with each new year; their face shows what they are up to.
 
-const SHIRT_COLORS: Array[Color] = [
-	Color(0.85, 0.25, 0.25), Color(0.25, 0.45, 0.85), Color(0.3, 0.7, 0.35), Color(0.95, 0.75, 0.2),
-	Color(0.6, 0.35, 0.75), Color(0.95, 0.55, 0.25), Color(0.2, 0.65, 0.7), Color(0.9, 0.9, 0.88),
-]
-const SKIN_COLORS: Array[Color] = [
-	Color(0.98, 0.82, 0.68), Color(0.85, 0.65, 0.48), Color(0.62, 0.42, 0.28), Color(0.42, 0.28, 0.18),
-]
-const HAIR_COLORS: Array[Color] = [
-	Color(0.15, 0.1, 0.07), Color(0.45, 0.28, 0.12), Color(0.85, 0.7, 0.35), Color(0.6, 0.2, 0.1),
-	Color(0.1, 0.1, 0.1),
-]
 const WOOD_COLOR := Color(0.62, 0.45, 0.28)
 const METAL_COLOR := Color(0.35, 0.35, 0.38)
 const PAPER_COLOR := Color(0.97, 0.97, 0.95)
@@ -40,6 +30,19 @@ const PHONE_GLOW_ENERGY: float = 2.0
 const EYE_SIZE := Vector3(0.03, 0.035, 0.02)
 const EYE_GAP: float = 0.045
 const EYE_COLOR := Color(0.08, 0.06, 0.05)
+const EYE_HEIGHT: float = HEAD_RADIUS * 1.1
+const BROW_SIZE := Vector3(0.04, 0.008, 0.01)
+const BROW_RAISE: float = 0.032
+## The faces (StudentLooks.Face order): how big the eyes are, how far the brows move up and how
+## much their inner ends tip down (negative: up).
+const FACE_EYE_SCALES: Array[Vector3] = [Vector3.ONE, Vector3(1.15, 0.4, 1.0), Vector3(1.35, 1.55, 1.0)]
+const FACE_BROW_LIFTS: Array[float] = [0.0, -0.008, 0.016]
+const FACE_BROW_TIPS: Array[float] = [0.0, 0.4, -0.25]
+## Hair beyond the cap: long hair down the back, a bun, spikes.
+const LONG_HAIR_SIZE := Vector3(HEAD_RADIUS * 2.05, HEAD_RADIUS * 1.7, HEAD_RADIUS * 0.7)
+const BUN_RADIUS: float = HEAD_RADIUS * 0.5
+const SPIKE_COUNT: int = 4
+const SPIKE_HEIGHT: float = HEAD_RADIUS * 0.7
 const NOTE_SIZE := Vector3(0.11, 0.015, 0.09)
 ## The clickable box around the student, and the solid box around desk and chair.
 const TARGET_SIZE := Vector3(0.45, 0.8, 0.4)
@@ -80,10 +83,20 @@ var _note: MeshInstance3D
 var _paper: MeshInstance3D
 var _cheat: ClassWatch.Cheat = ClassWatch.Cheat.NONE
 var _tween: Tween
+var _shirt: StandardMaterial3D
+var _skin: StandardMaterial3D
+var _hair: Node3D
+var _hair_style: StudentLooks.Hair = StudentLooks.Hair.SHORT
+var _eyes: Array[MeshInstance3D] = []
+var _brows: Array[MeshInstance3D] = []
+var _face: StudentLooks.Face = StudentLooks.Face.CALM
+## True for a moment after being caught cheating (wide-eyed).
+var _caught: bool = false
+var _caught_tween: Tween
 
 
-## Builds the student. `look` picks the colours, so every seat looks a bit different.
-func build(look: int, neighbour_side: float) -> void:
+## Builds the student, looking like `look` (see wear).
+func build(look: StudentLooks.Look, neighbour_side: float) -> void:
 	side = neighbour_side
 	_build_furniture()
 	_body = Node3D.new()
@@ -104,21 +117,19 @@ func build(look: int, neighbour_side: float) -> void:
 	var torso := CapsuleMesh.new()
 	torso.radius = TORSO_RADIUS
 	torso.height = TORSO_HEIGHT
-	_add_mesh(_upper, torso, SHIRT_COLORS[look % SHIRT_COLORS.size()], Vector3(0, TORSO_HEIGHT * 0.5, 0))
+	_shirt = _add_mesh(_upper, torso, Color.WHITE, Vector3(0, TORSO_HEIGHT * 0.5, 0)).mesh.material as StandardMaterial3D
 	_head = Node3D.new()
 	_head.position.y = NECK_HEIGHT
 	_upper.add_child(_head)
 	var head := SphereMesh.new()
 	head.radius = HEAD_RADIUS
 	head.height = HEAD_RADIUS * 2.0
-	_add_mesh(_head, head, SKIN_COLORS[(look * 3) % SKIN_COLORS.size()], Vector3(0, HEAD_RADIUS, 0))
+	_skin = _add_mesh(_head, head, Color.WHITE, Vector3(0, HEAD_RADIUS, 0)).mesh.material as StandardMaterial3D
 	for eye: float in [-1.0, 1.0]:
-		_add_mesh(_head, _box(EYE_SIZE), EYE_COLOR, Vector3(eye * EYE_GAP, HEAD_RADIUS * 1.1, HEAD_RADIUS * 0.92))
-	var hair := SphereMesh.new()
-	hair.radius = HEAD_RADIUS * 1.05
-	hair.height = HEAD_RADIUS * 1.3
-	_add_mesh(_head, hair, HAIR_COLORS[(look * 7) % HAIR_COLORS.size()],
-		Vector3(0, HEAD_RADIUS * 1.45, -HEAD_RADIUS * 0.15))
+		_eyes.append(_add_mesh(_head, _box(EYE_SIZE), EYE_COLOR, Vector3(eye * EYE_GAP, EYE_HEIGHT, HEAD_RADIUS * 0.92)))
+		_brows.append(_add_mesh(_head, _box(BROW_SIZE), EYE_COLOR,
+			Vector3(eye * EYE_GAP, EYE_HEIGHT + BROW_RAISE, HEAD_RADIUS * 0.9)))
+	wear(look)
 	_paper = _add_mesh(self, _box(PAPER_SIZE), PAPER_COLOR, DESK_TOP + Vector3(0, DESK_SIZE.y * 0.5 + 0.002, 0))
 	_phone = _add_mesh(self, _box(PHONE_SIZE), PHONE_COLOR, PHONE_AT)
 	var glow := _phone.mesh.surface_get_material(0) as StandardMaterial3D
@@ -139,6 +150,76 @@ func build(look: int, neighbour_side: float) -> void:
 	shape.shape = box
 	shape.position.y = HIP_HEIGHT + TARGET_SIZE.y * 0.5
 	target.add_child(shape)
+
+
+## Dresses the student as `look`: shirt, skin, and hair in its colour and style.
+func wear(look: StudentLooks.Look) -> void:
+	_shirt.albedo_color = look.shirt
+	_skin.albedo_color = look.skin
+	if _hair != null:
+		_hair.free()
+	_hair = Node3D.new()
+	_hair.name = "Hair"
+	_head.add_child(_hair)
+	_hair_style = look.hair
+	var cap := SphereMesh.new()
+	cap.radius = HEAD_RADIUS * 1.05
+	cap.height = HEAD_RADIUS * 1.3
+	_add_mesh(_hair, cap, look.hair_color, Vector3(0, HEAD_RADIUS * 1.45, -HEAD_RADIUS * 0.15))
+	match look.hair:
+		StudentLooks.Hair.LONG:
+			_add_mesh(_hair, _box(LONG_HAIR_SIZE), look.hair_color,
+				Vector3(0, HEAD_RADIUS * 0.95, -HEAD_RADIUS * 0.6))
+		StudentLooks.Hair.BUN:
+			var bun := SphereMesh.new()
+			bun.radius = BUN_RADIUS
+			bun.height = BUN_RADIUS * 2.0
+			_add_mesh(_hair, bun, look.hair_color, Vector3(0, HEAD_RADIUS * 2.15, -HEAD_RADIUS * 0.55))
+		StudentLooks.Hair.SPIKY:
+			for i in SPIKE_COUNT:
+				var spike := CylinderMesh.new()
+				spike.top_radius = 0.0
+				spike.bottom_radius = HEAD_RADIUS * 0.28
+				spike.height = SPIKE_HEIGHT
+				var x: float = (i - (SPIKE_COUNT - 1) * 0.5) * HEAD_RADIUS * 0.45
+				var piece := _add_mesh(_hair, spike, look.hair_color,
+					Vector3(x, HEAD_RADIUS * 2.0, -HEAD_RADIUS * 0.2))
+				piece.rotation.z = -x * 4.0  # (Fanned out.)
+
+
+func shirt_color() -> Color:
+	return _shirt.albedo_color
+
+
+func hair_style() -> StudentLooks.Hair:
+	return _hair_style
+
+
+## Shows `face`: the eyes' size and the brows' height and tilt.
+func set_face(face: StudentLooks.Face) -> void:
+	_face = face
+	for i in _eyes.size():
+		var eye_side: float = -1.0 if i == 0 else 1.0
+		_eyes[i].scale = FACE_EYE_SCALES[face]
+		_brows[i].position.y = EYE_HEIGHT + BROW_RAISE + FACE_BROW_LIFTS[face]
+		_brows[i].rotation.z = FACE_BROW_TIPS[face] * eye_side
+
+
+func face() -> StudentLooks.Face:
+	return _face
+
+
+## Caught cheating: wide-eyed for a moment (Config.CAUGHT_FACE_SECONDS), then back to normal.
+func show_caught() -> void:
+	_caught = true
+	set_face(StudentLooks.face_for(_cheat, true))
+	if _caught_tween != null:
+		_caught_tween.kill()
+	_caught_tween = create_tween()
+	_caught_tween.tween_interval(Config.CAUGHT_FACE_SECONDS)
+	_caught_tween.tween_callback(func() -> void:
+		_caught = false
+		set_face(StudentLooks.face_for(_cheat, false)))
 
 
 ## Whether a look and a click can land on the student (only the teacher's own class, and only
@@ -174,6 +255,7 @@ func set_cheat(cheat: ClassWatch.Cheat) -> void:
 			turn = NOTE_HEAD_TURN
 	_phone.visible = cheat == ClassWatch.Cheat.PHONE
 	_note.visible = cheat == ClassWatch.Cheat.NOTE
+	set_face(StudentLooks.face_for(cheat, _caught))
 	if _tween != null:
 		_tween.kill()
 	_tween = create_tween().set_parallel()

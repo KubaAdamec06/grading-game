@@ -6,8 +6,6 @@ extends Node3D
 const COLUMN_SPACING: float = 1.3
 const ROW_SPACING: float = 1.4
 
-## How different neighbouring rooms' classes look (picks other colours per seat).
-const LOOK_STEP_PER_ROOM: int = 5
 ## Each student steps off on their own foot (seconds of step wave per seat), not in lockstep.
 const STEP_PHASE_PER_SEAT: float = 0.23
 
@@ -33,9 +31,15 @@ func _ready() -> void:
 			add_child(student)
 			# Neighbours sit toward the middle of the row.
 			var seat: int = _students.size()
-			student.build(seat + room * LOOK_STEP_PER_ROOM, 1.0 if column < middle else -1.0)
+			student.build(StudentLooks.look_for(0, room, seat), 1.0 if column < middle else -1.0)
 			_seat_of_body[student.target] = seat
 			_students.append(student)
+
+
+## Dresses the class for the year of `game_seed` (StudentLooks).
+func dress(game_seed: int) -> void:
+	for seat in _students.size():
+		_students[seat].wear(StudentLooks.look_for(game_seed, room, seat))
 
 
 ## The seat whose student `body` belongs to, or -1.

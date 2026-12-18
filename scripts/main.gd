@@ -38,6 +38,8 @@ const KEY_STACK_JITTER: float = 0.015
 const KEY_STACK_TURN_DEG: float = 12.0
 ## Where the desk's key stack lies (on the desk top, in front of the mug).
 const DESK_KEY_STACK_AT := Vector3(-0.15, 0.752, 0.13)
+## The desk lamp at the desk's far right corner, behind the graded pile.
+const DESK_LAMP_AT := Vector3(0.64, 0.75, -0.29)
 ## The stamp rack along the desk's left edge (beside the pile to grade), stamps facing in.
 const STAMP_RACK_AT := Vector3(-0.62, 0.75, -0.04)
 const STAMP_RACK_TURN: float = PI * 0.5
@@ -236,6 +238,10 @@ func _ready() -> void:
 	_bribe_props.name = "LooseBribes"
 	add_child(_bribe_props)
 	_bribe_props.setup($Desk, _camera)
+	var lamp := DeskLamp.new()
+	lamp.name = "DeskLamp"
+	lamp.position = DESK_LAMP_AT
+	$Desk.add_child(lamp)
 	_stamp_rack = StampRack.new()
 	_stamp_rack.name = "StampRack"
 	_stamp_rack.position = STAMP_RACK_AT
@@ -446,6 +452,8 @@ func accuse(seat: int) -> ClassWatch.Cheat:
 		return ClassWatch.Cheat.NONE
 	var kind: ClassWatch.Cheat = _desk.accuse(seat)
 	_sounds.play(SoundSynth.Sound.FALSE_ALARM if kind == ClassWatch.Cheat.NONE else SoundSynth.Sound.CAUGHT)
+	if kind != ClassWatch.Cheat.NONE:
+		_classroom.student(seat).show_caught()
 	_show_note(TextFormat.accusation_text(seat, kind, _desk.room))
 	_classroom.show_cheats(_desk.class_watch.cheats)
 	_refresh()
@@ -508,6 +516,7 @@ func use_desk_state(desk: DeskState) -> void:
 	_mug_fill.snap(desk.mug_share())  # (A loaded mug shows its level at once.)
 	_points_seen = -1  # (A loaded year's points aren't a change.)
 	_shown_quiz_version = -1  # (A new game: its own answer keys.)
+	_school.dress_students(desk.game_seed)
 	_place_station()
 	_refresh()
 

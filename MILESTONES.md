@@ -2,7 +2,7 @@
 
 Each milestone is small, tested, reviewed and committed on its own (see CLAUDE.md workflow).
 
-**Next milestone: 54 (Art pass and the students' looks).** Done: 1–53. Update this line whenever a
+**Next milestone: 55 (Release packaging).** Done: 1–54. Update this line whenever a
 milestone is committed. Each milestone starts in a fresh conversation, so this line and
 CLAUDE.md are what carry over.
 
@@ -273,7 +273,7 @@ strings.gd. The plan is no big refactor: change only what each milestone needs.
     Done: `AnnualReview` (Stats from the desk, `RULE_ORDER`: habits before accuracy, Config
     REVIEW_*), shown in the YEAR_OVER menu's subtitle; Dedicated Educator is the fallback.
 
-54. **Art pass and the students' looks** (NEXT) — improve what fills most screenshots, still simple
+54. **Art pass and the students' looks** — improve what fills most screenshots, still simple
     shapes in the pixel-art style:
     - A desk lamp with a warm light pool on the desk; chalk scribbles and a chalk tray on the
       blackboard; a recognizable coffee machine (body, spout, cup slot, a light); posters and a
@@ -281,8 +281,12 @@ strings.gd. The plan is no big refactor: change only what each milestone needs.
     - Students: more variety in hair and shirt colours (from the seed), and simple expressive
       eyes/eyebrows: sly when peeking, wide-eyed when caught cheating.
     - Keep it cheap to render; take before/after screenshots from the chair and of the cabinet.
+    Done: `StudentLooks` (shirt/skin/hair/style from the seed, faces CALM/SLY/WIDE),
+    `Student.wear/set_face/show_caught`, `School.dress_students` from main.use_desk_state;
+    `SchoolProps` (blackboard frame, tray, chalk; posters; plants), `CoffeeMachine` (the
+    cabinet's Machine node), `DeskLamp` (spot light, no shadows) on the desk.
 
-55. **Release packaging** — get the build ready to share:
+55. **Release packaging** (NEXT) — get the build ready to share:
     - Smaller Web download: re-encode the three music tracks (~7.6 MB now) to ~96–128 kbps
       `.ogg` (ask the user before installing an encoder such as ffmpeg); update the imports and
       assets/LICENSES.md. Check the Web export's size before and after.
