@@ -372,6 +372,7 @@ func interact(target: DeskState.Target) -> DeskState.Action:
 			return DeskState.Action.NONE
 		accuse(_looked_seat)
 		return DeskState.Action.WATCH_STUDENT
+	var in_hand: Transform3D = _held_paper.global_transform  # (Where a filed paper flies from.)
 	var done: DeskState.Action = _desk.interact(target, _looked_item(target), _surface_spot)
 	_sounds.play(SoundSynth.sound_for_action(done))
 	if done == DeskState.Action.PUT_DOWN_STACKS:
@@ -383,6 +384,7 @@ func interact(target: DeskState.Target) -> DeskState.Action:
 	if fallen != StudentTest.NO_BRIBE:
 		_show_note(Strings.BRIBE_FELL_OUT_FORMAT % Strings.BRIBE_ITEMS[fallen])
 	if done == DeskState.Action.PUT_DOWN:
+		_file_paper(in_hand)
 		_show_result(_desk.last_result)
 		if _desk.take_colleague_thanks():
 			_show_note(Strings.COLLEAGUE_THANKS)
@@ -819,8 +821,21 @@ func _on_stamp_pressed(region: int) -> void:
 	# Refreshed even if nothing changed (the same grade again): the box was cleared for the stamp.
 	_paper_panel.refresh(_desk.held_paper)
 	if stamped:
-		_sounds.play(SoundSynth.Sound.STAMP)
+		_sounds.play(DeskJuice.stamp_sound(_desk.perfect_streak))
+		_paper_panel.show_stamp(region)
 		_refresh()
+
+
+## A filed test flies from the hand onto the graded pile and lands with a slap.
+func _file_paper(from: Transform3D) -> void:
+	_graded_pile.set_count(_desk.pile.graded, _desk.pile.total)
+	var flying := FlyingPaper.new()
+	flying.name = "FlyingPaper"
+	add_child(flying)
+	flying.fly(from, _graded_pile.top())
+	flying.landed.connect(func() -> void:
+		_sounds.play(SoundSynth.Sound.SLAP)
+		_graded_pile.bounce())
 
 
 ## The last test is filed: the ending scene plays, then the year's stats.

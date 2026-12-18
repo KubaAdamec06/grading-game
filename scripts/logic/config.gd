@@ -290,6 +290,27 @@ const CHEAT_FALSE_ACCUSATION_PENALTY: int = 5
 ## How far the teacher can point at a student (desk things use INTERACT_REACH).
 const WATCH_REACH: float = 9.0
 
+# --- Desk and stamp juice (DeskJuice) ---
+## From this perfect streak on, a stamp lands with a deeper, louder thud.
+const STAMP_BIG_STREAK: int = 5
+## A filed test flies onto the graded pile: how long (s) and how high its arc goes (m). The next
+## test can be picked up meanwhile.
+const FILE_FLIGHT_SECONDS: float = 0.28
+const FILE_ARC_HEIGHT: float = 0.12
+## The graded pile squashes when the paper lands: for how long (s), and by how much at most
+## (a share of its height).
+const PILE_BOUNCE_SECONDS: float = 0.16
+const PILE_BOUNCE_SQUASH: float = 0.18
+## Each stamp shakes the paper: for how long (s), how far (pixels) and how many wobbles.
+const STAMP_SHAKE_SECONDS: float = 0.16
+const STAMP_SHAKE_PIXELS: float = 5.0
+const STAMP_SHAKE_WAVES: float = 3.0
+## A ring of ink pops out of each stamp and fades: for how long (s), and its size from start to
+## end (times the stamped box's size).
+const INK_RING_SECONDS: float = 0.4
+const INK_RING_START: float = 0.55
+const INK_RING_END: float = 1.1
+
 # --- Recurring students (TestGenerator.Recurring) ---
 ## Each recurring student hands in this share of the pile (0.024: 12 papers in a full year,
 ## 4 in a short term; none in a tiny test pile). Their papers are spread through the year.

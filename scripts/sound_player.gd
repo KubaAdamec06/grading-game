@@ -67,6 +67,7 @@ func play(sound: SoundSynth.Sound) -> void:
 	var player: AudioStreamPlayer = _players[index]
 	player.stream = takes[take]
 	player.volume_db = Config.SOUND_VOLUME_DB + SoundBank.volume_db(sound)
+	player.pitch_scale = SoundBank.pitch(sound)
 	player.play(SoundBank.start_at(sound, _random.randf()))
 	_cut_left[index] = SoundBank.cut_after(sound)
 

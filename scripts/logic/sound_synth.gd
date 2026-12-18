@@ -7,6 +7,7 @@ extends RefCounted
 enum Sound {
 	NONE, PAPER, PEN, DRAWER, PEN_CLICK, COFFEE, UI_CLICK, YEAR_END, PURCHASE, KNOCK, POCKET,
 	WHISPER, CAUGHT, FALSE_ALARM, BELL, PHONE_BEEP, RUSTLE, STAMP, MUG, DRAWER_CLOSE, FOOTSTEP, EAT,
+	STAMP_BIG, SLAP,
 }
 
 const PCM_MAX: float = 32767.0
@@ -36,6 +37,8 @@ const PURCHASE_VOLUME: float = 0.3
 const KNOCK_NOISE: Array[float] = [0.09, 0.8, 0.93]
 ## A rubber stamp thumped on the paper (seconds, volume, smoothing: see _noise_recipe).
 const STAMP_NOISE: Array[float] = [0.07, 0.7, 0.9]
+## A filed paper landing on the pile: a short, papery slap.
+const SLAP_NOISE: Array[float] = [0.05, 0.6, 0.45]
 const KNOCK_GAP_SECONDS: float = 0.12
 const KNOCK_COUNT: int = 2
 ## Pocketing a bribe: a short high clink.
@@ -165,8 +168,10 @@ static func samples_for(sound: Sound, mix_rate: int) -> PackedFloat32Array:
 			return _notes(YEAR_END_NOTES, YEAR_END_NOTE_SECONDS, YEAR_END_VOLUME, mix_rate)
 		Sound.PURCHASE:
 			return _notes(PURCHASE_NOTES, PURCHASE_NOTE_SECONDS, PURCHASE_VOLUME, mix_rate)
-		Sound.STAMP:
+		Sound.STAMP, Sound.STAMP_BIG:
 			return _noise_recipe(STAMP_NOISE, mix_rate)
+		Sound.SLAP:
+			return _noise_recipe(SLAP_NOISE, mix_rate)
 		Sound.EAT:
 			return _bites(mix_rate)
 		Sound.KNOCK:

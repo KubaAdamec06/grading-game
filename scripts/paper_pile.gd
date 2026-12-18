@@ -7,6 +7,8 @@ extends Node3D
 
 var _sheet_mesh: BoxMesh
 var _sheets: Array[MeshInstance3D] = []
+## Seconds since a filed paper landed (DeskJuice.bounce_scale), or -1 when still.
+var _bounce_elapsed: float = -1.0
 
 
 func _ready() -> void:
@@ -29,6 +31,31 @@ func set_count(count: int, total: int) -> void:
 
 func visible_sheet_count() -> int:
 	return _sheets.size()
+
+
+## Where the next sheet lands: the top of the pile.
+func top() -> Transform3D:
+	return global_transform.translated_local(Vector3.UP * Config.PAPER_SHEET_THICKNESS * _sheets.size())
+
+
+## A paper landed on the pile: it squashes a little and springs back.
+func bounce() -> void:
+	_bounce_elapsed = 0.0
+
+
+func is_bouncing() -> bool:
+	return _bounce_elapsed >= 0.0
+
+
+func _process(delta: float) -> void:
+	if _bounce_elapsed < 0.0:
+		return
+	_bounce_elapsed += delta
+	var t: float = DeskJuice.progress(_bounce_elapsed, Config.PILE_BOUNCE_SECONDS)
+	scale.y = DeskJuice.bounce_scale(t)
+	if t >= 1.0:
+		scale.y = 1.0
+		_bounce_elapsed = -1.0
 
 
 func _make_sheet(index: int) -> MeshInstance3D:

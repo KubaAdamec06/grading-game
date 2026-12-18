@@ -114,6 +114,8 @@ var _canvas: InkCanvas
 ## Holds the stack in the layout (a plain Control, so the stack keeps its tilt).
 var _holder: Control
 var _stack: Control
+## Seconds since the last stamp shook the paper (DeskJuice.shake_offset), or -1 when still.
+var _shake_elapsed: float = -1.0
 var _paper_sheet: PanelContainer
 var _key_in_front: bool = false
 ## 0 the test in front .. 1 the key in front; animated by flip().
@@ -772,6 +774,13 @@ func _make_spot(spot_size: Vector2) -> Control:
 # --- Drawing ---
 
 func _process(delta: float) -> void:
+	if _shake_elapsed >= 0.0:
+		_shake_elapsed += delta
+		var t: float = DeskJuice.progress(_shake_elapsed, Config.STAMP_SHAKE_SECONDS)
+		_stack.position = DeskJuice.shake_offset(t)
+		if t >= 1.0:
+			_stack.position = Vector2.ZERO
+			_shake_elapsed = -1.0
 	if visible and _canvas.size != Vector2.ZERO:  # (Not before the paper is laid out.)
 		_pen.move(_pen_target(), _stroke != null, delta, _pen_resting())
 	if _since_lift >= 0.0:
@@ -1009,6 +1018,23 @@ func region_at(at: Vector2) -> int:
 	if _grade_row != null and _row_rect(_grade_row).has_point(at):
 		return InkStroke.GRADE_REGION
 	return InkStroke.NO_REGION
+
+
+## A stamp landed on `region`: the paper shakes and a ring of ink pops out of the box.
+func show_stamp(region: int) -> void:
+	_shake_elapsed = 0.0
+	var box: Rect2 = grade_box_rect() if region == InkStroke.GRADE_REGION else mark_box_rect(region)
+	if box.size == Vector2.ZERO:
+		return
+	var ring := InkRing.new()
+	ring.name = "InkRing"
+	ring.box_size = maxf(box.size.x, box.size.y)
+	ring.position = box.get_center()
+	_canvas.add_child(ring)
+
+
+func is_shaking() -> bool:
+	return _shake_elapsed >= 0.0
 
 
 ## Where answer `index`'s box is (canvas pixels), for drawing in tests. Empty if none.

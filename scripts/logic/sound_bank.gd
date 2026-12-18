@@ -23,6 +23,7 @@ const RECORDINGS: Dictionary = {
 	SoundSynth.Sound.POCKET: [["pocket_coins.ogg"], -6.0, 0.0, 0.0],
 	SoundSynth.Sound.RUSTLE: [["rustle.ogg"], -14.0, 0.0, 0.0],
 	SoundSynth.Sound.STAMP: [["stamp_thump.ogg"], -2.0, 0.0, 0.0],
+	SoundSynth.Sound.STAMP_BIG: [["stamp_thump.ogg"], 1.0, 0.0, 0.0],
 	SoundSynth.Sound.FOOTSTEP: [["footstep_0.ogg", "footstep_1.ogg", "footstep_2.ogg", "footstep_3.ogg",
 		"footstep_4.ogg"], -16.0, 0.0, 0.0],
 }
@@ -45,6 +46,16 @@ static func takes(sound: SoundSynth.Sound) -> PackedStringArray:
 		for file: String in RECORDINGS[sound][0]:
 			paths.append(SOUND_DIR + file)
 	return paths
+
+
+## Sounds played slower and deeper than recorded (pitch scale; 1 for the rest).
+const PITCHES: Dictionary = {
+	SoundSynth.Sound.STAMP_BIG: 0.8,
+}
+
+
+static func pitch(sound: SoundSynth.Sound) -> float:
+	return PITCHES.get(sound, 1.0)
 
 
 static func volume_db(sound: SoundSynth.Sound) -> float:

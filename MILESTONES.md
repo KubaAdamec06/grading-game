@@ -2,7 +2,7 @@
 
 Each milestone is small, tested, reviewed and committed on its own (see CLAUDE.md workflow).
 
-**Next milestone: 52 (Desk and stamp juice).** Done: 1–51. Update this line whenever a
+**Next milestone: 53 (Annual review).** Done: 1–52. Update this line whenever a
 milestone is committed. Each milestone starts in a fresh conversation, so this line and
 CLAUDE.md are what carry over.
 
@@ -250,7 +250,7 @@ strings.gd. The plan is no big refactor: change only what each milestone needs.
     says "wrong mark on Q3" / "wrong marks on Q2 and Q5" (the mark, not the answer, was wrong)
     and "the grade should have been B". Not saved (last_result never is).
 
-52. **Desk and stamp juice** (NEXT) — make the actions feel good:
+52. **Desk and stamp juice** — make the actions feel good:
     - Filing a test: the paper flies in a short arc onto the graded pile and lands with a slap
       (a sound and a tiny bounce of the pile).
     - Stamps: a small shake of the paper on each stamp, a ring of ink that pops out and fades,
@@ -259,8 +259,12 @@ strings.gd. The plan is no big refactor: change only what each milestone needs.
       test can be picked up while the paper is still flying).
     Tests: the logic that picks the stamp sound by streak; the rest is checked in screenshots /
     a short frame sequence.
+    Done: `DeskJuice` (pure curves: stamp_sound, flight_point, bounce_scale, shake_offset,
+    ring_size/alpha); `FlyingPaper` (main.`_file_paper`), `PaperPile.bounce()`/`top()`,
+    `PaperPanel.show_stamp()` with `InkRing`; sounds STAMP_BIG (the thump louder, at
+    `SoundBank.PITCHES` 0.8) and SLAP (synth).
 
-53. **Annual review** — the stats screen at the end of the year gives the teacher a playful
+53. **Annual review** (NEXT) — the stats screen at the end of the year gives the teacher a playful
     title from how they played, e.g. *Caffeinated Hawk* (many coffees, many cheaters caught),
     *Bribe Connoisseur* (most bribes eaten or kept), *Red-Pen Perfectionist* (very high
     accuracy), *Speed Grader*, *Sleepy Saint*, with a one-line reason. A pure function picks the
