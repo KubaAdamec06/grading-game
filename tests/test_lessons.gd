@@ -4,7 +4,7 @@ extends GutTest
 func test_the_bell_rings_once_at_the_end_of_the_lesson() -> void:
 	var clock := LessonClock.new()
 	assert_eq(clock.number, 1)
-	assert_false(clock.tick(Config.LESSON_SECONDS - 1.0))
+	assert_false(clock.tick(Config.FIRST_LESSON_SECONDS - 1.0))
 	assert_true(clock.tick(2.0))
 	assert_true(clock.ringing)
 	assert_eq(clock.seconds_left, 0.0)
@@ -19,7 +19,7 @@ func test_the_bell_rings_once_at_the_end_of_the_lesson() -> void:
 
 func test_desk_hears_the_bell_and_the_class_calms_down() -> void:
 	var desk := DeskState.new(5, 100)
-	desk.tick(Config.LESSON_SECONDS - 0.5, false)
+	desk.tick(Config.FIRST_LESSON_SECONDS - 0.5, false)
 	assert_false(desk.take_bell())
 	# Make sure someone is mid-cheat when the bell goes.
 	while desk.class_watch.cheating_count() == 0:

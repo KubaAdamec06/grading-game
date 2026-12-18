@@ -948,6 +948,8 @@ func ring_bell() -> void:
 	_seat_class()
 	_show_note(TextFormat.bell_text(_desk.lesson))
 	_show_note(TextFormat.lesson_report(_desk))
+	if _desk.take_shop_note():
+		_show_note(Strings.BELL_SHOP_NOTE, Config.SHOP_NOTE_SHOW_SECONDS)
 	save_game()
 
 
@@ -1057,15 +1059,16 @@ func _show_result(result: Scoring.Result) -> void:
 	_show_note(TextFormat.result_text(result))
 
 
-## Shows `text` on the HUD result line for a few seconds (adds a line if one is showing).
-func _show_note(text: String) -> void:
+## Shows `text` on the HUD result line (adds a line if one is showing) for at least `seconds`
+## (a longer note already up keeps its time).
+func _show_note(text: String, seconds: float = Config.RESULT_SHOW_SECONDS) -> void:
 	var lines: PackedStringArray = []
 	if _result_label.visible and _result_time_left > 0.0:
 		lines = _result_label.text.split("\n")
 	lines.append(text)
 	_result_label.text = "\n".join(lines.slice(maxi(lines.size() - Config.RESULT_MAX_LINES, 0)))
 	_result_label.visible = true
-	_result_time_left = Config.RESULT_SHOW_SECONDS
+	_result_time_left = maxf(_result_time_left, seconds)
 
 
 func _refresh() -> void:

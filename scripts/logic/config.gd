@@ -58,7 +58,7 @@ const MATH_TIER_UNLOCK_PROGRESS: Array[float] = [0.0, 0.1, 0.3, 0.5, 0.7]
 # --- Kinds of tests ---
 ## How far through the pile each kind of test first shows up (StudentTest.Kind order: math,
 ## multiple choice, spelling, true/false, capitals, matching). Unlocked kinds take turns.
-const KIND_UNLOCK_PROGRESS: Array[float] = [0.0, 0.0, 0.1, 0.25, 0.4, 0.6]
+const KIND_UNLOCK_PROGRESS: Array[float] = [0.0, 0.0, 0.05, 0.25, 0.4, 0.6]
 ## How many turns each kind gets in a round (same order): math stays common all year.
 const KIND_WEIGHTS: Array[int] = [2, 1, 1, 1, 1, 1]
 ## The keyed quizzes (multiple choice and true/false) change this many times through the year;
@@ -101,7 +101,9 @@ const INTERACT_REACH: float = 1.6
 ## Seconds the result of a filed paper stays on screen.
 const RESULT_SHOW_SECONDS: float = 3.0
 ## At most this many notes show at once on the result line (the newest ones).
-const RESULT_MAX_LINES: int = 2
+const RESULT_MAX_LINES: int = 3
+## Seconds the one-time "you can afford an upgrade" note stays on screen at the bell.
+const SHOP_NOTE_SHOW_SECONDS: float = 8.0
 
 # --- Drawer ---
 ## How far (metres) the drawer slides out, and how long that takes.
@@ -235,6 +237,9 @@ const ADV_DERIVATIVE_X_MAX: int = 5
 # --- Lessons ---
 ## Seconds of play in one lesson; when the bell rings the upgrade shop opens.
 const LESSON_SECONDS: float = 360.0
+## The first lesson of the year is shorter, so the bell (and the shop note) comes within the
+## first few minutes.
+const FIRST_LESSON_SECONDS: float = 135.0
 ## The wall clocks show school time: the first lesson starts at this minute of the day (8:00),
 ## lessons last LESSON_CLOCK_MINUTES of clock time with BREAK_CLOCK_MINUTES between them, and
 ## after LESSONS_PER_DAY lessons the next day starts at 8:00 again.

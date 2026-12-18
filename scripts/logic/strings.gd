@@ -135,6 +135,8 @@ const PAUSE_SUBTITLE: String = "The tests will wait. So will the coffee."
 
 # --- Upgrades ---
 const BELL_FORMAT: String = "Ring! Lesson %d is over"
+## Once, at the first bell the teacher can afford an upgrade.
+const BELL_SHOP_NOTE: String = "You can afford an upgrade! The catalog is on the table in your cabinet."
 const SHOP_TITLE: String = "The upgrades catalog"
 const LESSON_REPORT_FORMAT: String = "This lesson: %d tests graded  ·  %d points earned  ·  %d cheaters caught, %d got away"
 const SHOP_SUBTITLE_FORMAT: String = "You have %d points to spend"

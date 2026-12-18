@@ -120,12 +120,12 @@ func test_early_papers_are_math_and_quizzes_starting_with_math() -> void:
 	var gen := TestGenerator.new(SEED, TOTAL)
 	assert_eq(gen.generate(0).kind, StudentTest.Kind.MATH)
 	var math: int = 0
-	for index in 30:
+	for index in 24:  # (Spelling joins at Config.KIND_UNLOCK_PROGRESS, 5% of the year: paper 25.)
 		var kind: StudentTest.Kind = gen.generate(index).kind
 		assert_true(kind == StudentTest.Kind.MATH or kind == StudentTest.Kind.QUIZ, "paper %d" % index)
 		if kind == StudentTest.Kind.MATH:
 			math += 1
-	assert_eq(math, 20, "math twice as often")
+	assert_eq(math, 16, "math twice as often")
 
 
 func test_every_paper_has_the_configured_number_of_questions() -> void:

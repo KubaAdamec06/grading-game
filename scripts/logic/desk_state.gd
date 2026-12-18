@@ -113,6 +113,9 @@ var _missed_cheats: int = 0
 var lesson := LessonClock.new()
 ## Set when the bell rings; main takes it (once) to open the shop.
 var _bell: bool = false
+## True once the "you can afford an upgrade" note has shown at a bell, or the catalog has been
+## opened (then the note isn't needed); see take_shop_note().
+var shop_note_done: bool = false
 
 
 func _init(seed_of_year: int, total_tests: int = Config.PILE_SIZE) -> void:
@@ -279,6 +282,15 @@ func take_bell() -> bool:
 	var bell: bool = _bell
 	_bell = false
 	return bell
+
+
+## True once in a year: at the bell (main asks then), the first time the teacher can afford an
+## upgrade, unless the catalog has been opened before. Then the note points the way to it.
+func take_shop_note() -> bool:
+	if shop_note_done or not lesson.ringing or not can_afford_any_upgrade():
+		return false
+	shop_note_done = true
+	return true
 
 
 ## After the break: the next lesson starts.
@@ -724,6 +736,7 @@ func interact(target: Target, key: int = StudentTest.NO_KEY, spot: Vector3 = Vec
 			start_next_lesson()
 			return Action.PUT_DOWN_STACKS
 		Action.OPEN_SHOP:
+			shop_note_done = true  # (Found the catalog already.)
 			return Action.OPEN_SHOP
 		Action.OPEN_DRAWER:
 			drawer_open = true
@@ -826,6 +839,7 @@ func save_state() -> Dictionary:
 		"colleague": colleague.save_state(), "colleague_thanks": _colleague_thanks,
 		"bribes_found": bribes_found, "bribe_stash": bribe_stash.duplicate(),
 		"bribes": bribes.save_state(), "bribes_eaten": bribes_eaten,
+		"shop_note_done": shop_note_done,
 		"room": room, "carrying": carrying, "class": class_watch.save_state(),
 		"lesson": lesson.save_state(),
 	}
@@ -877,6 +891,8 @@ func _load_state(data: Dictionary, reader: SaveReader) -> void:
 	if data.has("bribes"):
 		bribes.load_state(reader.dict(data, "bribes"), reader)
 	bribes_eaten = reader.integer(data, "bribes_eaten", 0, 1 << 30) if data.has("bribes_eaten") else 0
+	# (Saves from before the note have played on already: no note for them.)
+	shop_note_done = reader.boolean(data, "shop_note_done") if data.has("shop_note_done") else true
 	room = reader.integer(data, "room", 0, SchoolLayout.ROOM_COUNT - 1)
 	carrying = reader.boolean(data, "carrying")
 	class_watch.load_state(reader.dict(data, "class"), reader)

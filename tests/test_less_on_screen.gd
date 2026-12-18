@@ -17,7 +17,7 @@ func test_the_clock_runs_through_the_lesson_and_stops_at_the_bell() -> void:
 	var lesson := LessonClock.new()
 	assert_eq(lesson.clock_minutes(), float(Config.SCHOOL_DAY_START_MINUTES), "8:00 at the start")
 	assert_eq(lesson.bell_minutes(), float(Config.SCHOOL_DAY_START_MINUTES + Config.LESSON_CLOCK_MINUTES))
-	lesson.tick(Config.LESSON_SECONDS * 0.5)
+	lesson.tick(lesson.length() * 0.5)
 	assert_almost_eq(lesson.clock_minutes(),
 		Config.SCHOOL_DAY_START_MINUTES + Config.LESSON_CLOCK_MINUTES * 0.5, 0.001, "half way")
 	lesson.tick(Config.LESSON_SECONDS)
@@ -54,7 +54,7 @@ func test_a_clock_in_every_classroom_and_the_cabinet() -> void:
 		assert_has(rooms, room, "a clock in room %d" % room)
 	assert_has(rooms, SchoolLayout.CABINET)
 	main.start_game()
-	main.desk_state().lesson.tick(Config.LESSON_SECONDS * 0.5)
+	main.desk_state().lesson.tick(main.desk_state().lesson.length() * 0.5)
 	await wait_process_frames(1)
 	var expected: Vector2 = LessonClock.hand_angles(main.desk_state().lesson.clock_minutes())
 	assert_almost_eq(clocks[0].hand_turns().y, expected.y, 0.0001, "the clocks show the lesson time")

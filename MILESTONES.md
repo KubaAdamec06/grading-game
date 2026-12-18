@@ -2,7 +2,7 @@
 
 Each milestone is small, tested, reviewed and committed on its own (see CLAUDE.md workflow).
 
-**Next milestone: 48 (A faster first few minutes).** Done: 1–47. Update this line whenever a
+**Next milestone: 49 (The year in the room).** Done: 1–48. Update this line whenever a
 milestone is committed. Each milestone starts in a fresh conversation, so this line and
 CLAUDE.md are what carry over.
 
@@ -182,7 +182,7 @@ strings.gd. The plan is no big refactor: change only what each milestone needs.
     start with "Year: Short term (150 tests)"; long menu cards use smaller lines so the stats
     and their buttons fit a 720 px window.
 
-48. **A faster first few minutes** (NEXT) — the first upgrade (15 points) is already two perfect tests
+48. **A faster first few minutes** — the first upgrade (15 points) is already two perfect tests
     away, but the shop only opens at the first bell, after a whole 6-minute lesson
     (`LESSON_SECONDS`). Make the loop show itself in the first 2–3 minutes:
     - The first lesson of the year is shorter (e.g. 120–150 s, `FIRST_LESSON_SECONDS` in config);
@@ -192,8 +192,13 @@ strings.gd. The plan is no big refactor: change only what each milestone needs.
     - At the first bell, a one-time hint points the way to the shop in the cabinet if the player
       can afford something.
     Tests: the first lesson's length, the new unlock point, the hint shows once and only then.
+    Done: `Config.FIRST_LESSON_SECONDS` = 135 (`LessonClock.length_of()`; the wall clock still
+    runs 45 minutes through it), spelling at 5%. `DeskState.take_shop_note()`: once, at the
+    first bell with an affordable upgrade, unless the catalog was opened already; the note
+    (`Strings.BELL_SHOP_NOTE`) stays 8 s, the note line holds 3 lines. Saved as the optional
+    key "shop_note_done" (old saves: already done).
 
-49. **The year in the room** — with no "Graded x / 500" on screen, show how far the year is in
+49. **The year in the room** (NEXT) — with no "Graded x / 500" on screen, show how far the year is in
     the room itself:
     - The light through the windows changes with the season as the pile shrinks: autumn
       (warm, low, orange) → winter (cold, pale blue, dimmer) → spring (fresh, bright) → summer
