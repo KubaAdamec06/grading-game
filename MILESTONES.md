@@ -2,7 +2,7 @@
 
 Each milestone is small, tested, reviewed and committed on its own (see CLAUDE.md workflow).
 
-**Next milestone: 55 (Release packaging).** Done: 1–54. Update this line whenever a
+**Next milestone: none planned (all of 1–55 are done; ask the user what's next).** Done: 1–55. Update this line whenever a
 milestone is committed. Each milestone starts in a fresh conversation, so this line and
 CLAUDE.md are what carry over.
 
@@ -286,7 +286,7 @@ strings.gd. The plan is no big refactor: change only what each milestone needs.
     `SchoolProps` (blackboard frame, tray, chalk; posters; plants), `CoffeeMachine` (the
     cabinet's Machine node), `DeskLamp` (spot light, no shadows) on the desk.
 
-55. **Release packaging** (NEXT) — get the build ready to share:
+55. **Release packaging** — get the build ready to share:
     - Smaller Web download: re-encode the three music tracks (~7.6 MB now) to ~96–128 kbps
       `.ogg` (ask the user before installing an encoder such as ffmpeg); update the imports and
       assets/LICENSES.md. Check the Web export's size before and after.
@@ -298,3 +298,7 @@ strings.gd. The plan is no big refactor: change only what each milestone needs.
       is available, otherwise hand the user the frames.
     - Final check: Web and Windows exports build and start, a full Short term year plays to
       the stats screen.
+    Done: named **Teachers Duty** (Strings.GAME_TITLE, project.godot, Windows preset, exe
+    TeachersDuty.exe); music re-encoded to ~112 kbps .ogg (Web index.pck 9.1 -> 5.4 MB);
+    build/store/ holds teachers_duty.gif and the Web/Windows zips (not in git);
+    tests/test_release.gd plays a whole Short term from the title to the stats screen.

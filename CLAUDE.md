@@ -51,8 +51,14 @@ Build the game in small milestones (one feature at a time). For each milestone:
    clears the conversation before every milestone, so those are what the next session reads.
 
 ## Current status (handoff, 2026-12-18)
-- Milestones 1–54 are done, committed and pushed (last: "Milestone 54: art pass and the
-  students' looks"). All 702 tests passed at the M54 commit. (M46 was test-only: saving works in the browser.)
+- Milestones 1–55 are done, committed and pushed (last: "Milestone 55: release packaging").
+  All 707 tests passed at the M55 commit.
+- M55 in short: the game is called **Teachers Duty** (the user's choice, spelled so). The
+  user folder stays "Godot/app_userdata/Grading Game" (project.godot custom_user_dir_name) on
+  purpose so old saves load: don't "fix" it. Music is ~112 kbps .ogg (ffmpeg, installed via
+  winget as Gyan.FFmpeg). Release builds: `"$G" --headless --export-release "Web"
+  build/web/index.html` and `... "Windows" build/windows/TeachersDuty.exe`; build/store/ has
+  the store GIF and zips (build/ is gitignored). (M46 was test-only: saving works in the browser.)
 - M48 in short: first lesson 135 s (`LessonClock.length_of()`), spelling at 5%, a one-time
   "you can afford an upgrade, the catalog is in your cabinet" note at a bell
   (`DeskState.take_shop_note()`, optional save key "shop_note_done").
@@ -82,8 +88,9 @@ Build the game in small milestones (one feature at a time). For each milestone:
   can overlap while marking.
 
 ## Next steps
-- Milestones 45–55 ("Polish and release" in MILESTONES.md, from POLISH_PLAN.md) are planned;
-  M45–M54 are done. Next: M55 (release packaging). Never commit NEXT_PROMPT.md or POLISH_PLAN.md.
+- Every planned milestone (1–55) is done. Ask the user what comes next (e.g. publishing on
+  itch.io, playtest feedback). Never commit NEXT_PROMPT.md or POLISH_PLAN.md (they are in
+  .git/info/exclude).
 
 ## Working notes
 - Godot: `/c/Godot_v4.8-stable_win64.exe/Godot_v4.8-stable_win64_console.exe` (call it `$G`).

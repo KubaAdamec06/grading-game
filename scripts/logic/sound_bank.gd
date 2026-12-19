@@ -32,7 +32,7 @@ const RECORDINGS: Dictionary = {
 const HALLWAY_CHATTER: String = "hallway_chatter.ogg"
 
 ## The music, in the order it plays (then round again).
-const MUSIC_TRACKS: Array[String] = ["chill_lofi.ogg", "happy_lofi_day.mp3", "chill_jazz.mp3"]
+const MUSIC_TRACKS: Array[String] = ["chill_lofi.ogg", "happy_lofi_day.ogg", "chill_jazz.ogg"]
 
 
 static func has_recording(sound: SoundSynth.Sound) -> bool:

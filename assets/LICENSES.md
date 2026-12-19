@@ -32,8 +32,11 @@ click and the end-of-year chime are made in code (`scripts/logic/sound_synth.gd`
 
 ## Music (`music/`)
 
+All three were re-encoded to Ogg Vorbis (about 112 kbps, with ffmpeg) to keep the download small;
+the music itself is unchanged.
+
 | File | Original | Author | Source |
 |---|---|---|---|
 | `chill_lofi.ogg` | `chilllofir-loop.ogg` | omfgdude (loop edit by qubodup) | https://opengameart.org/content/chill-lofi-inspired-loop-edit |
-| `happy_lofi_day.mp3` | `rhodes.mp3` | Tarush Singhal | https://opengameart.org/content/happy-lofi-day |
-| `chill_jazz.mp3` | `jazz_synth_mastered_compressed.mp3` | Pro Sensory | https://opengameart.org/content/chill-jazz |
+| `happy_lofi_day.ogg` | `rhodes.mp3` | Tarush Singhal | https://opengameart.org/content/happy-lofi-day |
+| `chill_jazz.ogg` | `jazz_synth_mastered_compressed.mp3` | Pro Sensory | https://opengameart.org/content/chill-jazz |

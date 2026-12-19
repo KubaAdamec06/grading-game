@@ -83,7 +83,7 @@ const OUT_OF_INK_NOTE: String = "Out of ink! Lower the test (right-click) and ge
 const COFFEE_MACHINE_SIGN: String = "COFFEE"
 
 # --- Menus ---
-const GAME_TITLE: String = "Grading Game"
+const GAME_TITLE: String = "Teachers Duty"
 const MENU_TAGLINE: String = "One school year. One pile of tests. Plenty of coffee."
 const MENU_CONTROLS: PackedStringArray = [
 	"Mouse: look around  ·  E: use things  ·  Left click: draw on the test",
