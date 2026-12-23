@@ -49,6 +49,11 @@ var _key_prompts: Array = []
 var _recurring: Dictionary = {}
 
 
+## The paper being made: which of its answers are right, and how many have been used.
+var _right_plan: Array[bool] = []
+var _plan_at: int = 0
+
+
 func _init(game_seed: int, total_tests: int = Config.PILE_SIZE) -> void:
 	_seed = game_seed
 	_total = maxi(total_tests, 1)
@@ -110,6 +115,8 @@ func generate(index: int) -> StudentTest:
 	var student_name: String = Strings.STUDENT_NAMES[rng.randi_range(0, Strings.STUDENT_NAMES.size() - 1)]
 	var test: StudentTest
 	var progress: float = progress_for_index(index, _total)
+	_right_plan = plan_right_answers(rng)
+	_plan_at = 0
 	match kind_for_index(index, _total):
 		StudentTest.Kind.MATH:
 			test = _generate_math(rng, student_name, progress)
@@ -160,7 +167,9 @@ func bribe_for_index(index: int) -> int:
 	rng.seed = mix_seed(_seed + BRIBE_SEED_SALT, index)
 	if rng.randf() >= Config.BRIBE_CHANCE:
 		return StudentTest.NO_BRIBE
-	return rng.randi_range(0, Strings.BRIBE_ITEMS.size() - 1)
+	if rng.randf() < Config.BRIBE_CASH_SHARE:
+		return BribeItems.CASH
+	return rng.randi_range(BribeItems.CASH + 1, Strings.BRIBE_ITEMS.size() - 1)
 
 
 ## Picks the recurring students' papers: each gets recurring_count() of them, one in each equal
@@ -529,8 +538,42 @@ static func wrong_capital(rng: RandomNumberGenerator, country: Array, countries:
 	return pick[1]
 
 
-func _student_gets_it_right(rng: RandomNumberGenerator) -> bool:
-	return rng.randf() < Config.STUDENT_CORRECT_CHANCE
+func _student_gets_it_right(_rng: RandomNumberGenerator) -> bool:
+	if _plan_at >= _right_plan.size():
+		return true
+	_plan_at += 1
+	return _right_plan[_plan_at - 1]
+
+
+## Which of a paper's answers are right (in question order): first how many, from
+## Config.RIGHT_ANSWER_WEIGHTS (so the grades spread out as set), then which, at random.
+static func plan_right_answers(rng: RandomNumberGenerator) -> Array[bool]:
+	var weights: Array[float] = Config.RIGHT_ANSWER_WEIGHTS
+	var total: float = 0.0
+	for weight in weights:
+		total += weight
+	var roll: float = rng.randf() * total
+	var right: int = weights.size() - 1
+	for count in weights.size():
+		roll -= weights[count]
+		if roll < 0.0:
+			right = count
+			break
+	var plan: Array[bool] = []
+	for i in Config.QUESTIONS_PER_TEST:
+		plan.append(i < right)
+	_shuffle(rng, plan)
+	return plan
+
+
+## The share of all answers that students get right, on average (from the weights).
+static func expected_right_share() -> float:
+	var total: float = 0.0
+	var right: float = 0.0
+	for count in Config.RIGHT_ANSWER_WEIGHTS.size():
+		total += Config.RIGHT_ANSWER_WEIGHTS[count]
+		right += Config.RIGHT_ANSWER_WEIGHTS[count] * count
+	return right / (total * Config.QUESTIONS_PER_TEST)
 
 
 ## A math problem of the given tier. Answers are never negative.

@@ -127,6 +127,17 @@ func is_grade_right() -> bool:
 	return has_grade() and written_grade == right_grade()
 
 
+## Whether a bribe is taped inside asking for more than the paper deserves (every bribe hopes
+## for an A; on a paper that earns an A anyway it is just a gift).
+func bribe_asks() -> bool:
+	return bribe != NO_BRIBE and right_grade() != LetterGrade.Letter.A
+
+
+## Whether the teacher took the deal: the bribe asked, and the A it asked for is written.
+func is_bribe_deal() -> bool:
+	return bribe_asks() and written_grade == LetterGrade.Letter.A
+
+
 ## A paper can go on the graded pile once every answer is marked and the grade is written.
 func is_finished() -> bool:
 	return is_fully_marked() and has_grade()

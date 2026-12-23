@@ -107,14 +107,17 @@ func test_catching_pays_and_false_alarms_cost() -> void:
 	var seat: int = _cheating_seat(desk.class_watch)
 	assert_gte(seat, 0)
 	assert_ne(desk.accuse(seat), ClassWatch.Cheat.NONE)
-	assert_eq(desk.points, 20 + Config.CHEAT_CATCH_POINTS)
-	assert_eq(desk.points_earned, Config.CHEAT_CATCH_POINTS)
+	assert_eq(desk.points, 20, "catching pays cash, not points")
+	assert_eq(desk.cash, Config.CHEAT_CATCH_CASH)
+	assert_eq(desk.points_earned, 0)
 	assert_eq(desk.accuse(seat), ClassWatch.Cheat.NONE, "they stopped")
-	assert_eq(desk.points, 20 + Config.CHEAT_CATCH_POINTS - Config.CHEAT_FALSE_ACCUSATION_PENALTY)
+	assert_eq(desk.points, 20 - Config.CHEAT_FALSE_ACCUSATION_PENALTY)
+	assert_eq(desk.cash, Config.CHEAT_CATCH_CASH, "no cash for a false alarm")
 
 
 func test_missed_cheats_cost_points_but_never_below_zero() -> void:
 	var desk := DeskState.new(5, 100)
+	desk.lesson.seconds_left = 1.0e6  # (No bell: the class keeps at it.)
 	desk.points = Config.CHEAT_MISSED_PENALTY + 3
 	while desk.class_watch.missed == 0:
 		desk.tick(STEP, false)
@@ -203,7 +206,9 @@ func test_cheats_are_rarer_but_the_class_is_as_noisy() -> void:
 					watch.accuse(seat)  # Keep seats free so every cheat can start.
 	var expected: float = OLD_SOUND_RATE * seconds * 5.0
 	assert_lt(cheats, expected * 0.6, "fewer cheaters")
-	assert_between(float(sounds), expected * 0.85, expected * 1.15, "about as many sounds")
+	# (Playtest: fewer cheats, and the innocent noises slowed to match: a noise is still about
+	# as likely to be a false alarm as a cheat, the class is just quieter.)
+	assert_between(float(sounds), cheats * 1.7, cheats * 2.3, "as many innocent noises as cheats")
 	assert_gt(sounds - cheats, sounds / 3, "plenty of them innocent")
 
 

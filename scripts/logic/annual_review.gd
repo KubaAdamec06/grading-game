@@ -19,7 +19,7 @@ class Stats:
 	var cups: int = 0
 	var caught: int = 0
 	var bribes_found: int = 0
-	## Bribes eaten plus the ones kept in the drawer.
+	## Bribes taken: the A they asked for written.
 	var bribes_taken: int = 0
 	var play_seconds: float = 0.0
 
@@ -31,7 +31,7 @@ static func stats_of(desk: DeskState) -> Stats:
 	stats.cups = desk.cups_drunk
 	stats.caught = desk.class_watch.caught
 	stats.bribes_found = desk.bribes_found
-	stats.bribes_taken = desk.bribes_eaten + desk.bribe_stash.size()
+	stats.bribes_taken = desk.bribe_deals
 	stats.play_seconds = desk.play_seconds
 	return stats
 

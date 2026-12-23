@@ -13,10 +13,13 @@ static func paper_body(paper: StudentTest) -> String:
 	return "\n".join(lines)
 
 
-## The top of the paper in hand: title, student name, grade, then a blank line.
+## The top of the paper in hand: title (whose class it is on a line of its own, or it would run
+## off the sheet), student name, grade, then a blank line.
 static func held_paper_header(paper: StudentTest) -> PackedStringArray:
-	return PackedStringArray([paper.title, Strings.PAPER_NAME_FORMAT % paper.student_name,
-		grade_line(paper), ""])
+	var header: PackedStringArray = paper.title.trim_suffix(")").split(" (") if paper.is_advanced \
+		else PackedStringArray([paper.title])
+	header.append_array([Strings.PAPER_NAME_FORMAT % paper.student_name, grade_line(paper), ""])
+	return header
 
 
 ## One line of the paper in hand (a preview: right-click holds it up to read in full): only the
@@ -97,7 +100,60 @@ static func result_text(result: Scoring.Result) -> String:
 		if LetterGrade.is_valid(result.right_grade):
 			grade_note = Strings.RESULT_RIGHT_GRADE_FORMAT % LetterGrade.text(result.right_grade)
 		parts.append(grade_note)
+	match result.bribe:
+		Scoring.Bribe.DEAL:
+			parts.append(Strings.RESULT_BRIBE_DEAL)
+		Scoring.Bribe.HONEST:
+			parts.append(Strings.RESULT_BRIBE_HONEST_FORMAT % result.honesty_bonus if result.honesty_bonus > 0
+				else Strings.RESULT_BRIBE_RETURNED)
+		Scoring.Bribe.RETURNED:
+			parts.append(Strings.RESULT_BRIBE_RETURNED)
+		Scoring.Bribe.GIFT:
+			parts.append(Strings.RESULT_BRIBE_GIFT)
+	if result.cash > 0:
+		parts.append(Strings.RESULT_CASH_FORMAT % result.cash)
 	return Strings.RESULT_SEPARATOR.join(parts)
+
+
+## What a snack machine item does, with its numbers.
+static func snack_description(item: SnackMachine.Item) -> String:
+	var line: String = Strings.SNACK_DESCRIPTIONS[item]
+	var seconds: int = roundi(SnackMachine.boost_seconds(item))
+	match item:
+		SnackMachine.Item.CANDY_BAR, SnackMachine.Item.CRISPS:
+			return line % roundi(SnackMachine.coffee(item) * 100.0)
+		SnackMachine.Item.ICED_COFFEE:
+			return line
+		SnackMachine.Item.LUCKY_PRETZEL:
+			return line % [roundi((Config.LUCKY_POINTS_MULTIPLIER - 1.0) * 100.0), seconds]
+	return line % seconds
+
+
+## The Buy button for `item`, with its price.
+static func snack_buy_label(item: SnackMachine.Item) -> String:
+	return Strings.SNACK_PRICE_FORMAT % SnackMachine.price(item)
+
+
+## The HUD lines for the wallet and the boosts on now (empty if there's nothing to show).
+static func wallet_lines(desk: DeskState) -> PackedStringArray:
+	var lines := PackedStringArray()
+	if desk.cash > 0:
+		lines.append(Strings.HUD_WALLET_FORMAT % desk.cash)
+	for item in SnackMachine.Item.values():
+		var boost: int = SnackMachine.boost(item)
+		if boost >= 0 and desk.is_boosted(boost):
+			lines.append(Strings.HUD_BOOST_FORMAT % [Strings.SNACK_NAMES[item], ceili(desk.boosts[boost])])
+	return lines
+
+
+## The note at the bell when the principal found bribed papers ([papers, points off] from
+## DeskState.take_scandal), or empty.
+static func scandal_text(found: Array[int]) -> String:
+	if found[0] <= 0:
+		return ""
+	if found[0] == 1:
+		return Strings.PRINCIPAL_CAUGHT_ONE_FORMAT % found[1]
+	return Strings.PRINCIPAL_CAUGHT_FORMAT % [found[0], found[1]]
 
 
 ## Which questions were marked wrong (0-based in, numbered from 1 out): "wrong mark on Q3",
@@ -204,6 +260,8 @@ static func hint_for(action: DeskState.Action, mouse_captured: bool, holding: bo
 			return Strings.HINT_DRINK
 		DeskState.Action.FILL_MUG:
 			return Strings.HINT_FILL_MUG
+		DeskState.Action.CATCH_PLANE:
+			return Strings.HINT_CATCH_PLANE
 		DeskState.Action.MUG_FULL:
 			return Strings.HINT_MUG_FULL
 		DeskState.Action.NEED_MUG:
@@ -220,12 +278,16 @@ static func hint_for(action: DeskState.Action, mouse_captured: bool, holding: bo
 			return Strings.HINT_WRONG_ROOM_FORMAT % next_room_name
 		DeskState.Action.OPEN_SHOP:
 			return Strings.HINT_OPEN_SHOP
+		DeskState.Action.OPEN_SNACKS:
+			return Strings.HINT_OPEN_SNACKS
 		DeskState.Action.TAKE_BRIBE:
 			return Strings.HINT_TAKE_BRIBE
 		DeskState.Action.PUT_DOWN_BRIBE:
 			return Strings.HINT_PUT_DOWN_BRIBE
 		DeskState.Action.STASH_BRIBE:
 			return Strings.HINT_STASH_BRIBE
+		DeskState.Action.BRIBE_ON_HOLD:
+			return Strings.HINT_BRIBE_ON_HOLD
 	# At the break (`next_room_name` given), where to take the tests comes first.
 	if not next_room_name.is_empty():
 		return (Strings.HINT_CARRY_FORMAT if carrying else Strings.HINT_BREAK_FORMAT) % next_room_name
@@ -250,7 +312,7 @@ static func coffee_low_hint(desk: DeskState) -> String:
 	if desk.upgrades.has_desk_coffee_machine():
 		return Strings.HINT_COFFEE_LOW_DESK_MACHINE
 	if desk.is_mug_in_hand():
-		return Strings.HINT_COFFEE_LOW_FILL
+		return Strings.HINT_COFFEE_LOW_IN_HAND if desk.mug_cups > 0 else Strings.HINT_COFFEE_LOW_FILL
 	return Strings.HINT_COFFEE_LOW if desk.mug_cups > 0 else Strings.HINT_COFFEE_LOW_EMPTY
 
 
@@ -287,7 +349,7 @@ static func year_stats(desk: DeskState) -> PackedStringArray:
 		Strings.END_STAT_CHEATERS % [desk.class_watch.caught, desk.class_watch.missed,
 			desk.class_watch.false_alarms],
 		Strings.END_STAT_COFFEE % desk.cups_drunk,
-		Strings.END_STAT_PENS % desk.pens_used,
+		Strings.END_STAT_PENS % [desk.pens_used, desk.planes.caught],
 		Strings.END_STAT_TIME % play_time(desk.play_seconds),
 	])
 
@@ -357,10 +419,10 @@ static func colleague_offer(stack_size: int) -> PackedStringArray:
 static func bribe_text(paper: StudentTest) -> String:
 	if paper.bribe == StudentTest.NO_BRIBE:
 		return ""
-	return "%s\n%s\n%s" % [Strings.BRIBE_FOUND_FORMAT % Strings.BRIBE_ITEMS[paper.bribe],
+	return "%s\n%s\n%s\n%s" % [Strings.BRIBE_FOUND_FORMAT % Strings.BRIBE_ITEMS[paper.bribe],
 		Strings.BRIBE_NOTE_FORMAT % [paper.bribe_note if not paper.bribe_note.is_empty()
 			else Strings.BRIBE_NOTES[paper.bribe], paper.student_name],
-		Strings.BRIBE_ON_DESK]
+		Strings.BRIBE_ON_DESK, Strings.BRIBE_ASK]
 
 
 ## The HUD note after accusing the student in `seat` (of classroom `room`), who was cheating as `kind` (or not).
@@ -369,7 +431,7 @@ static func accusation_text(seat: int, kind: ClassWatch.Cheat,
 	var name: String = ClassWatch.student_name(seat, room)
 	if kind == ClassWatch.Cheat.NONE:
 		return Strings.CHEAT_INNOCENT_FORMAT % [name, Config.CHEAT_FALSE_ACCUSATION_PENALTY]
-	return Strings.CHEAT_CAUGHT_FORMAT % [name, Strings.CHEAT_VERBS[kind], Config.CHEAT_CATCH_POINTS]
+	return Strings.CHEAT_CAUGHT_FORMAT % [name, Strings.CHEAT_VERBS[kind], Config.CHEAT_CATCH_CASH]
 
 
 ## The HUD note when `count` cheats got away.
@@ -435,6 +497,7 @@ static func key_words(settings: GameSettings) -> Dictionary:
 static func is_lasting_hint(hint: String) -> bool:
 	if hint in [Strings.HINT_CLICK_TO_LOOK, Strings.HINT_OUT_OF_INK, Strings.HINT_COFFEE_LOW,
 			Strings.HINT_COFFEE_LOW_EMPTY, Strings.HINT_COFFEE_LOW_FILL,
+			Strings.HINT_COFFEE_LOW_IN_HAND, Strings.HINT_CATCH_PLANE,
 			Strings.HINT_COFFEE_LOW_DESK_MACHINE, Strings.HINT_PILE_EMPTY, Strings.HINT_CARRYING]:
 		return true
 	for room in Strings.ROOM_NAMES:

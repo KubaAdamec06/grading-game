@@ -11,14 +11,23 @@ func _first_bribe_index(generator: TestGenerator) -> int:
 	return -1
 
 
-## Grades papers until one with a bribe is in hand.
+## Grades papers until one with a bribe that asks for an A is in hand (gifts on the way stay).
 func _pick_up_until_bribe(desk: DeskState) -> void:
 	while true:
 		desk.interact(DeskState.Target.UNGRADED_PILE)
-		if desk.held_paper.bribe != StudentTest.NO_BRIBE:
+		if desk.held_paper.bribe_asks():
 			return
 		TestHelpers.grade_perfectly(desk)
 		desk.interact(DeskState.Target.GRADED_PILE)
+		while desk.bribes.count() > 0:  # (Gifts on the way: out of the way, into the drawer.)
+			desk.bribes.take(0)
+			desk.bribe_stash.append(desk.bribes.let_go())
+
+
+## Marks the paper in hand right but writes the A the bribe asked for.
+func _take_the_deal(desk: DeskState) -> void:
+	TestHelpers.grade_perfectly(desk)
+	desk.write_grade(LetterGrade.Letter.A)
 
 
 func test_about_the_right_number_of_bribes_a_year() -> void:
@@ -78,6 +87,10 @@ func test_pick_it_up_and_put_it_in_the_drawer() -> void:
 	assert_eq(desk.bribes.in_hand(), 0)
 	assert_eq(desk.action_for(DeskState.Target.BRIBE, 0), DeskState.Action.NONE, "already in hand")
 	assert_eq(desk.interact(DeskState.Target.DRAWER), DeskState.Action.OPEN_DRAWER)
+	assert_eq(desk.action_for(DeskState.Target.DRAWER), DeskState.Action.BRIBE_ON_HOLD, "not yours yet")
+	_take_the_deal(desk)
+	desk.interact(DeskState.Target.GRADED_PILE)
+	desk.bribe_stash.clear()
 	assert_eq(desk.interact(DeskState.Target.DRAWER), DeskState.Action.STASH_BRIBE)
 	assert_eq(desk.bribe_stash, [kind] as Array[int])
 	assert_eq(desk.bribes.count(), 0)
@@ -124,9 +137,13 @@ func test_food_can_be_eaten() -> void:
 	assert_false(desk.eat_bribe(), "money is not food")
 	desk.bribes.put_on_desk()
 	desk.interact(DeskState.Target.BRIBE, 1)
+	assert_false(desk.eat_bribe(), "on hold until its test is filed")
+	desk.bribes.pending = -1
+	desk.coffee.level = 0.5
 	assert_true(desk.eat_bribe(), "the apple")
 	assert_eq(desk.bribes.kinds, [0] as Array[int], "gone")
 	assert_eq(desk.bribes_eaten, 1)
+	assert_almost_eq(desk.coffee.level, 0.5 + Config.BRIBE_FOOD_COFFEE[3], 0.0001, "a little perk")
 	assert_eq(items.count(), 0)
 
 
@@ -204,18 +221,109 @@ func test_an_older_save_still_loads() -> void:
 	assert_eq(loaded.take_fallen_bribe(), StudentTest.NO_BRIBE, "no news on loading")
 
 
-func test_bribes_change_nothing_else() -> void:
+func test_an_honest_grade_hands_the_bribe_back_for_a_bonus() -> void:
 	var desk := DeskState.new(5, PILE)
 	_pick_up_until_bribe(desk)
-	var points: int = desk.points
-	var ink: int = desk.pen.ink
-	desk.interact(DeskState.Target.BRIBE, 0)
-	desk.eat_bribe()
-	assert_eq(desk.points, points)
-	assert_eq(desk.pen.ink, ink)
+	var count: int = desk.bribes.count()
 	TestHelpers.grade_perfectly(desk)
 	desk.interact(DeskState.Target.GRADED_PILE)
-	assert_eq(desk.last_result.points, Config.POINTS_PERFECT_TEST, "graded like any other test")
+	assert_eq(desk.last_result.bribe, Scoring.Bribe.HONEST)
+	assert_eq(desk.last_result.honesty_bonus, Config.BRIBE_HONESTY_BONUS)
+	assert_eq(desk.last_result.points, Config.POINTS_PERFECT_TEST + Config.BRIBE_HONESTY_BONUS)
+	assert_eq(desk.bribes.count(), count - 1, "gone back with the test")
+	assert_eq(desk.bribes_returned, 1)
+	assert_eq(desk.deals_unchecked, 0, "nothing to find")
+	assert_string_contains(TextFormat.result_text(desk.last_result), "bribe handed back")
+
+
+func test_the_deal_keeps_the_bribe_and_raises_suspicion() -> void:
+	var desk := DeskState.new(5, PILE)
+	_pick_up_until_bribe(desk)
+	var count: int = desk.bribes.count()
+	_take_the_deal(desk)
+	desk.interact(DeskState.Target.GRADED_PILE)
+	assert_eq(desk.last_result.bribe, Scoring.Bribe.DEAL)
+	assert_true(desk.last_result.grade_right, "no wrong-grade penalty: that's the deal")
+	assert_eq(desk.last_result.points, Config.POINTS_PERFECT_TEST)
+	assert_eq(desk.bribes.count(), count, "yours to keep")
+	assert_eq(desk.bribes.pending, -1, "not on hold any more")
+	assert_eq(desk.bribe_deals, 1)
+	assert_almost_eq(desk.suspicion(), Config.BRIBE_SUSPICION_PER_DEAL, 0.0001)
+	assert_eq(AnnualReview.stats_of(desk).bribes_taken, 1)
+
+
+func test_another_wrong_grade_hands_it_back_without_a_bonus() -> void:
+	var desk := DeskState.new(5, PILE)
+	_pick_up_until_bribe(desk)
+	TestHelpers.grade_perfectly(desk)
+	desk.write_grade(LetterGrade.Letter.F if desk.held_paper.right_grade() != LetterGrade.Letter.F
+		else LetterGrade.Letter.D)
+	var count: int = desk.bribes.count()
+	desk.interact(DeskState.Target.GRADED_PILE)
+	assert_eq(desk.last_result.bribe, Scoring.Bribe.RETURNED)
+	assert_eq(desk.bribes.count(), count - 1)
+	assert_eq(desk.bribe_deals, 0)
+
+
+func test_a_bribe_on_an_a_paper_is_a_gift() -> void:
+	var paper := StudentTest.new(StudentTest.Kind.MATH, "t", "Ella")
+	for i in Config.QUESTIONS_PER_TEST:
+		var question := Question.new("1+1", "2", "2")
+		paper.questions.append(question)
+	paper.bribe = 1
+	assert_false(paper.bribe_asks(), "earned the A anyway")
+	paper.set_grade(LetterGrade.Letter.A)
+	assert_false(paper.is_bribe_deal())
+	assert_eq(Scoring.score(paper).bribe, Scoring.Bribe.GIFT)
+
+
+func test_the_principal_finds_the_deals_sooner_or_later() -> void:
+	var desk := DeskState.new(5, PILE)
+	desk.points = 1000
+	var found: Array[int] = [0, 0]
+	var bells: int = 0
+	while found[0] == 0 and bells < 30:  # (Four deals every lesson: found out sooner or later.)
+		desk.points = 1000
+		desk.deals_unchecked = 4
+		desk.lesson.seconds_left = 0.001
+		desk.lesson.ringing = false
+		desk.tick(0.01, false)
+		assert_eq(desk.deals_unchecked, 0, "checked or not, they're behind you after the bell")
+		found = desk.take_scandal()
+		bells += 1
+	assert_eq(found, [4, 4 * Config.BRIBE_CAUGHT_PENALTY] as Array[int])
+	assert_eq(desk.points, 1000 - 4 * Config.BRIBE_CAUGHT_PENALTY)
+	assert_eq(desk.bribes_caught, 4)
+	assert_lt(bells, 30)
+	assert_eq(desk.take_scandal(), [0, 0] as Array[int], "news once")
+	assert_string_contains(TextFormat.scandal_text(found), str(4 * Config.BRIBE_CAUGHT_PENALTY))
+	assert_eq(TextFormat.scandal_text([0, 0] as Array[int]), "")
+
+
+func test_no_deals_nothing_to_find() -> void:
+	var desk := DeskState.new(5, PILE)
+	desk.points = 100
+	for i in 10:
+		desk.lesson.seconds_left = 0.001
+		desk.lesson.ringing = false
+		desk.tick(0.01, false)
+	assert_eq(desk.points, 100)
+	assert_eq(desk.take_scandal(), [0, 0] as Array[int])
+
+
+func test_deals_and_suspicion_are_saved() -> void:
+	var desk := DeskState.new(5, PILE)
+	_pick_up_until_bribe(desk)
+	_take_the_deal(desk)
+	desk.interact(DeskState.Target.GRADED_PILE)
+	_pick_up_until_bribe(desk)
+	var reader := SaveReader.new()
+	var loaded: DeskState = SaveGame.desk_from(SaveGame.to_data(desk), reader)
+	assert_true(reader.ok, reader.problem)
+	assert_eq(loaded.bribe_deals, 1)
+	assert_eq(loaded.deals_unchecked, 1)
+	assert_eq(loaded.bribes.pending, desk.bribes.pending, "the new one still on hold")
+	assert_gte(loaded.bribes.pending, 0)
 
 
 func test_leaving_it_on_the_desk_is_fine_too() -> void:
@@ -245,6 +353,8 @@ func test_bribe_text() -> void:
 	assert_string_contains(text, Strings.BRIBE_NOTES[1])
 	assert_string_contains(text, "Ella")
 	assert_string_contains(text, Strings.BRIBE_ON_DESK)
+	assert_string_contains(text, Strings.BRIBE_ASK, "what they want")
+	assert_eq(TextFormat.hint_for(DeskState.Action.BRIBE_ON_HOLD, true), Strings.HINT_BRIBE_ON_HOLD)
 	assert_eq(TextFormat.hint_for(DeskState.Action.NONE, true, true, false, false, false, false, false, true),
 		Strings.HINT_HOLDING_BRIBE, "a bribe in hand")
 	assert_eq(TextFormat.hint_for(DeskState.Action.TAKE_BRIBE, true), Strings.HINT_TAKE_BRIBE)
@@ -259,10 +369,14 @@ func test_bribe_text() -> void:
 func test_year_stats_count_bribes() -> void:
 	var desk := DeskState.new(5, PILE)
 	_pick_up_until_bribe(desk)
-	desk.interact(DeskState.Target.BRIBE, 0)
+	var found: int = desk.bribes_found
+	var stashed: int = desk.bribe_stash.size()
+	_take_the_deal(desk)
+	desk.interact(DeskState.Target.GRADED_PILE)
+	desk.interact(DeskState.Target.BRIBE, desk.bribes.count() - 1)
 	desk.interact(DeskState.Target.DRAWER)
 	desk.interact(DeskState.Target.DRAWER)
-	assert_has(TextFormat.year_stats(desk), Strings.END_STAT_BRIBES % [1, 0, 1])
+	assert_has(TextFormat.year_stats(desk), Strings.END_STAT_BRIBES % [stashed + 1, 0, found])
 
 
 func test_stash_follows_the_kinds_not_just_the_count() -> void:
@@ -278,3 +392,20 @@ func test_stash_follows_the_kinds_not_just_the_count() -> void:
 		many.append(i % Strings.BRIBE_ITEMS.size())
 	stash.set_items(many)
 	assert_eq(stash.shown_count(), Config.BRIBE_STASH_MAX_VISIBLE)
+
+
+func test_one_deal_a_lesson_is_a_small_gamble() -> void:
+	# Over many lessons with one deal each, about BRIBE_SUSPICION_PER_DEAL of them are found.
+	var desk := DeskState.new(11, PILE)
+	var found: int = 0
+	var lessons: int = 200
+	for i in lessons:
+		desk.points = 1000
+		desk.deals_unchecked = 1
+		desk.lesson.seconds_left = 0.001
+		desk.lesson.ringing = false
+		desk.tick(0.01, false)
+		desk.lesson.start_next(0, 0, 0, 0)
+		if desk.take_scandal()[0] > 0:
+			found += 1
+	assert_almost_eq(float(found) / lessons, Config.BRIBE_SUSPICION_PER_DEAL, 0.08)

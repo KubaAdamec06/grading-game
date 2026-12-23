@@ -144,10 +144,27 @@ static func _build_templates() -> void:
 		_arc(Vector2(0.0, 0.25), Vector2(0.7, 0.25), 90.0, -90.0) + _arc(Vector2(0.0, 0.75), Vector2(0.85, 0.25), 90.0, -90.0)])
 	_add(Shape.B, [[Vector2(0.0, 0.0), Vector2(0.0, 1.0)],
 		_arc(Vector2(0.0, 0.22), Vector2(0.6, 0.22), 90.0, -90.0) + _arc(Vector2(0.0, 0.72), Vector2(0.8, 0.28), 90.0, -90.0)])
+	# More ways people draw a B: in one go (up the stem, then both bumps), stem and each bump
+	# on its own, and two bumps the same size.
+	_add(Shape.B, [[Vector2(0.0, 1.0), Vector2(0.0, 0.0)]
+		+ _arc(Vector2(0.0, 0.24), Vector2(0.7, 0.24), 90.0, -90.0) + _arc(Vector2(0.0, 0.74), Vector2(0.85, 0.26), 90.0, -90.0)])
+	_add(Shape.B, [[Vector2(0.0, 0.0), Vector2(0.0, 1.0)], _arc(Vector2(0.0, 0.23), Vector2(0.65, 0.23), 90.0, -90.0),
+		_arc(Vector2(0.0, 0.73), Vector2(0.8, 0.27), 90.0, -90.0)])
+	_add(Shape.B, [[Vector2(0.0, 0.0), Vector2(0.0, 1.0)],
+		_arc(Vector2(0.0, 0.25), Vector2(0.75, 0.25), 90.0, -90.0) + _arc(Vector2(0.0, 0.75), Vector2(0.75, 0.25), 90.0, -90.0)])
+	# Narrow Bs (half as wide as tall), as many people write them: otherwise a narrow D is closer.
+	_add(Shape.B, [[Vector2(0.0, 0.0), Vector2(0.0, 1.0)],
+		_arc(Vector2(0.0, 0.23), Vector2(0.42, 0.23), 90.0, -90.0) + _arc(Vector2(0.0, 0.73), Vector2(0.52, 0.27), 90.0, -90.0)])
+	_add(Shape.B, [[Vector2(0.0, 1.0), Vector2(0.0, 0.0)]
+		+ _arc(Vector2(0.0, 0.24), Vector2(0.45, 0.24), 90.0, -90.0) + _arc(Vector2(0.0, 0.74), Vector2(0.52, 0.26), 90.0, -90.0)])
+	_add(Shape.B, [[Vector2(0.0, 0.0), Vector2(0.0, 1.0)], _arc(Vector2(0.0, 0.24), Vector2(0.45, 0.24), 90.0, -90.0),
+		_arc(Vector2(0.0, 0.74), Vector2(0.52, 0.26), 90.0, -90.0)])
 	_add(Shape.C, [_arc(Vector2(0.5, 0.5), Vector2(0.5, 0.5), 45.0, 315.0)])
 	_add(Shape.C, [_arc(Vector2(0.5, 0.5), Vector2(0.45, 0.5), 30.0, 330.0)])
 	_add(Shape.D, [[Vector2(0.0, 0.0), Vector2(0.0, 1.0)], _arc(Vector2(0.0, 0.5), Vector2(0.9, 0.5), 90.0, -90.0)])
 	_add(Shape.D, [[Vector2(0.0, 0.0), Vector2(0.0, 1.0)], _arc(Vector2(0.0, 0.5), Vector2(0.7, 0.5), 90.0, -90.0)])
+	# A narrow D, so the narrow Bs don't take it.
+	_add(Shape.D, [[Vector2(0.0, 0.0), Vector2(0.0, 1.0)], _arc(Vector2(0.0, 0.5), Vector2(0.6, 0.5), 90.0, -90.0)])
 	_add(Shape.F, [[Vector2(0.0, 1.0), Vector2(0.0, 0.0)], [Vector2(0.0, 0.0), Vector2(0.8, 0.0)],
 		[Vector2(0.0, 0.5), Vector2(0.6, 0.5)]])
 	_add(Shape.F, [[Vector2(0.8, 0.0), Vector2(0.0, 0.0), Vector2(0.0, 1.0)], [Vector2(0.0, 0.45), Vector2(0.55, 0.45)]])

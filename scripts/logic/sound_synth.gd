@@ -7,7 +7,7 @@ extends RefCounted
 enum Sound {
 	NONE, PAPER, PEN, DRAWER, PEN_CLICK, COFFEE, UI_CLICK, YEAR_END, PURCHASE, KNOCK, POCKET,
 	WHISPER, CAUGHT, FALSE_ALARM, BELL, PHONE_BEEP, RUSTLE, STAMP, MUG, DRAWER_CLOSE, FOOTSTEP, EAT,
-	STAMP_BIG, SLAP,
+	STAMP_BIG, SLAP, SIP, WHOOSH, STREAK,
 }
 
 const PCM_MAX: float = 32767.0
@@ -47,6 +47,15 @@ const POCKET_TONE: Array[float] = [2093.0, 0.07, 0.3]
 const BITE_NOISE: Array[float] = [0.08, 0.45, 0.6]
 const BITE_COUNT: int = 3
 const BITE_GAP_SECONDS: float = 0.1
+## A sip of hot coffee: a slurp, hiss chopped SIP_FLUTTER times a second [seconds, volume, smoothing].
+const SIP_NOISE: Array[float] = [0.5, 0.3, 0.55]
+const SIP_FLUTTER: float = 24.0
+## A paper plane thrown: a soft whoosh.
+const WHOOSH_NOISE: Array[float] = [0.4, 0.22, 0.75]
+## A perfect streak celebrated: a quick rising fanfare.
+const STREAK_NOTES: Array[float] = [659.25, 783.99, 1046.5, 1318.5]
+const STREAK_NOTE_SECONDS: float = 0.09
+const STREAK_VOLUME: float = 0.28
 ## A mug set down (if its recording is missing): a lower clink.
 const MUG_TONE: Array[float] = [1046.5, 0.07, 0.3]
 ## Passing a note: very quiet whispering, hissy syllables nobody can make out.
@@ -120,6 +129,8 @@ static func sound_for_action(action: DeskState.Action) -> Sound:
 			return Sound.PEN_CLICK
 		DeskState.Action.REFILL_COFFEE, DeskState.Action.FILL_MUG:
 			return Sound.COFFEE  # (Pouring.)
+		DeskState.Action.CATCH_PLANE:
+			return Sound.PAPER
 		DeskState.Action.DRINK:
 			return Sound.MUG
 		DeskState.Action.TAKE_BRIBE, DeskState.Action.PUT_DOWN_BRIBE:
@@ -172,6 +183,12 @@ static func samples_for(sound: Sound, mix_rate: int) -> PackedFloat32Array:
 			return _noise_recipe(STAMP_NOISE, mix_rate)
 		Sound.SLAP:
 			return _noise_recipe(SLAP_NOISE, mix_rate)
+		Sound.SIP:
+			return _sip(mix_rate)
+		Sound.WHOOSH:
+			return _noise_recipe(WHOOSH_NOISE, mix_rate)
+		Sound.STREAK:
+			return _notes(STREAK_NOTES, STREAK_NOTE_SECONDS, STREAK_VOLUME, mix_rate)
 		Sound.EAT:
 			return _bites(mix_rate)
 		Sound.KNOCK:
@@ -241,6 +258,16 @@ static func _whisper(mix_rate: int) -> PackedFloat32Array:
 			samples[i] *= shape * loudness * WHISPER_VOLUME
 			i += 1
 	return _fade_edges(samples, mix_rate)
+
+
+## A fluttering hiss that swells and stops: a slurp.
+static func _sip(mix_rate: int) -> PackedFloat32Array:
+	var samples: PackedFloat32Array = noise(SIP_NOISE[0], SIP_NOISE[1], SIP_NOISE[2], mix_rate)
+	for i in samples.size():
+		var t: float = float(i) / mix_rate
+		var flutter: float = 0.6 + 0.4 * sin(TAU * SIP_FLUTTER * t)
+		samples[i] *= flutter * sin(PI * float(i) / samples.size())
+	return samples
 
 
 ## A few bites with short gaps.

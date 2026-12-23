@@ -131,6 +131,23 @@ func test_the_corridor_chatters_at_the_break() -> void:
 	assert_eq(school.chatter_level(), 0.0, "dies down when they're back in")
 
 
+func test_the_chatter_dies_down_and_holds_even_while_time_stands_still() -> void:
+	# (Playtest: the hall chatter went on with nobody in the hall, behind a menu or in the ending.)
+	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
+	var school: School = main.get_node("Room")
+	school.show_classes(SchoolLayout.FIRST_ROOM, Config.BREAK_SECONDS * 0.5, SchoolLayout.CORRIDOR,
+		Config.CHATTER_FADE_SECONDS)
+	assert_true(school.chatter_heard())
+	school.pause_sounds(true)
+	assert_false(school.chatter_heard(), "quiet behind a menu")
+	school.pause_sounds(false)
+	assert_true(school.chatter_heard(), "and back after")
+	# Everyone seated at once while the game's time stands still: real time still fades it out.
+	school.show_classes(SchoolLayout.FIRST_ROOM, 0.0, SchoolLayout.FIRST_ROOM, 0.0, Config.CHATTER_FADE_SECONDS)
+	assert_eq(school.chatter_level(), 0.0)
+	assert_false(school.chatter_heard(), "stopped")
+
+
 func test_footsteps_never_cut_off_the_bell() -> void:
 	var main: Node3D = add_child_autofree(MAIN_SCENE.instantiate())
 	var sounds: SoundPlayer = main.get_node("Sounds")

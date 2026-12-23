@@ -184,7 +184,9 @@ func test_damaged_saves_are_refused() -> void:
 
 
 ## Added after saves were already being made: a save without them still loads.
-const OPTIONAL_DESK_KEYS: Array[String] = ["bribes", "bribes_eaten", "year_length", "shop_note_done"]
+const OPTIONAL_DESK_KEYS: Array[String] = ["bribes", "bribes_eaten", "year_length", "shop_note_done",
+	"bribe_deals", "bribes_returned", "bribes_caught", "deals_unchecked", "cash", "boosts",
+	"planes_caught"]
 
 
 func test_every_part_of_the_desk_is_needed() -> void:

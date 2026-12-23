@@ -8,6 +8,8 @@ const ROW_SPACING: float = 1.4
 
 ## Each student steps off on their own foot (seconds of step wave per seat), not in lockstep.
 const STEP_PHASE_PER_SEAT: float = 0.23
+## Each student copies notes on their own rhythm (seconds of offset per seat).
+const NOTE_PHASE_PER_SEAT: float = 1.7
 
 ## Which classroom this is (SchoolLayout room index): every room has its own class.
 var room: int = SchoolLayout.FIRST_ROOM
@@ -115,6 +117,20 @@ func route(seat: int) -> PackedVector3Array:
 				SchoolBreak.hall_spot(room, index, _students.size())))
 			_route_lengths.append(SchoolBreak.length_of(_routes[index]))
 	return _routes[seat]
+
+
+## The class follows their own teacher's lesson (only where the teacher isn't the player):
+## everyone watches `teacher_at` (world space), copies notes off the board now and then while
+## `teacher_writing`, and `hand_seat` (or none, -1) has a hand up. `seconds`: the time.
+func follow_lesson(teacher_at: Vector3, teacher_writing: bool, hand_seat: int, seconds: float) -> void:
+	for seat in _students.size():
+		_students[seat].follow(teacher_at, teacher_writing, seat == hand_seat, seconds + seat * NOTE_PHASE_PER_SEAT)
+
+
+## Back to sitting still, facing the front (the lesson is over, or the player teaches them).
+func end_lesson() -> void:
+	for student in _students:
+		student.sit_still()
 
 
 ## Shows what every seat is doing (`cheats` as in ClassWatch.cheats).

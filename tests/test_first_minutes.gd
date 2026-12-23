@@ -107,6 +107,19 @@ func test_the_note_shows_once_at_the_first_bell_with_enough_points() -> void:
 	assert_false(desk.take_shop_note(), "not at later bells")
 
 
+func test_the_hud_waits_for_the_first_bell_to_say_an_upgrade_is_affordable() -> void:
+	var desk := DeskState.new(5, 100)
+	_grade(desk, 2)
+	assert_true(desk.can_afford_any_upgrade())
+	assert_false(desk.shows_can_buy(), "not during the first lesson")
+	_ring(desk, _cheapest(desk))
+	assert_true(desk.shows_can_buy(), "from the first bell")
+	desk.start_next_lesson()
+	assert_true(desk.shows_can_buy(), "and in every lesson after it")
+	desk.points = 0
+	assert_false(desk.shows_can_buy(), "only while something is affordable")
+
+
 func test_the_note_waits_for_a_bell_with_enough_points() -> void:
 	var desk := DeskState.new(5, 100)
 	_ring(desk, 0)

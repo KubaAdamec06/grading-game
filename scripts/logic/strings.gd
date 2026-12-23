@@ -34,12 +34,16 @@ const HINT_COFFEE_FULL: String = "Your mug is already full"
 const HINT_COFFEE_LOW: String = "You need coffee! Press E on your mug to drink"
 const HINT_COFFEE_LOW_EMPTY: String = "You need coffee, but your mug is empty: fill it at the coffee machine in your cabinet"
 const HINT_COFFEE_LOW_FILL: String = "You need coffee! Fill your mug at the coffee machine in your cabinet"
+const HINT_COFFEE_LOW_IN_HAND: String = "You need coffee! There's still some in the mug in your hand"
 const HINT_COFFEE_LOW_DESK_MACHINE: String = "You need coffee! Press E on the mug under your desk coffee machine"
 const HINT_TAKE_MUG: String = "E: take your mug (fill it at the coffee machine in your cabinet)"
 const HINT_PUT_DOWN_MUG: String = "E: put your mug down"
 const HINT_DRINK: String = "E: drink a cup of coffee"
 const HINT_FILL_MUG: String = "E: fill your mug"
-const HINT_MUG_FULL: String = "Your mug is full: drink it at your desk"
+const HINT_MUG_FULL: String = "Your mug is full"
+## In front of the other hints while there is coffee in the mug in hand.
+const HINT_DRINK_IN_HAND: String = "F: drink your coffee"
+const HINT_CATCH_PLANE: String = "E: catch the paper plane!"
 const HINT_NEED_MUG: String = "Bring your mug from your desk to fill it"
 const HINT_WALK: String = "WASD: walk  ·  Space (next to your chair): sit down"
 const HINT_SIT: String = "Space: sit back down"
@@ -81,6 +85,44 @@ const OUT_OF_INK_NOTE: String = "Out of ink! Lower the test (right-click) and ge
 
 # --- Coffee ---
 const COFFEE_MACHINE_SIGN: String = "COFFEE"
+## Said after a cup, in turn.
+const SIP_NOTES: PackedStringArray = [
+	"Ahh. That's the stuff.",
+	"Hot, bitter, necessary. Like a staff meeting, but good.",
+	"You can read handwriting again.",
+	"Somewhere, a dentist sighs.",
+	"The red pen feels lighter already.",
+	"Tastes like the 90s. The machine might be from then.",
+	"Your eyelids have been re-elected.",
+	"World's Okayest Teacher, now fully charged.",
+]
+
+# --- Perfect streaks ---
+const STREAK_BANNER_FORMAT: String = "%d in a row! %s"
+## One per Config.STREAK_MILESTONES.
+const STREAK_CHEERS: PackedStringArray = [
+	"Nice.", "The red pen is warm!", "The class noticed!", "Somebody frame this pen!",
+	"Unstoppable!", "The principal is taking notes!", "Are you even blinking?!",
+	"They'll name a hallway after you!", "The pen fears YOU now!", "LEGEND OF THE STAFF ROOM!",
+]
+
+# --- Paper planes ---
+const PLANE_CAUGHT_FORMAT: String = "The plane says: \"%s\"  +%d points"
+const PLANE_CAUGHT_IN_AIR_FORMAT: String = "Caught in mid-air! It says: \"%s\"  +%d points"
+const PLANE_NOTES: PackedStringArray = [
+	"If you can read this, I missed the bin.",
+	"This plane was a D-. Now it's airborne.",
+	"Is it lunch yet? Circle one: YES / YES",
+	"Flight 101 to the teacher's desk. No refunds.",
+	"Sorry. It was Leo's idea.",
+	"Physics homework: complete.",
+	"Your coffee smells amazing.",
+	"Please forward to the back row.",
+	"I practised this instead of spelling. Wurth it.",
+	"Best teacher. (Please remember this in June.)",
+	"HELP I am trapped in a maths lesson",
+	"Paper planes made today: 14. Notes taken: 0.",
+]
 
 # --- Menus ---
 const GAME_TITLE: String = "Teachers Duty"
@@ -88,7 +130,7 @@ const MENU_TAGLINE: String = "One school year. One pile of tests. Plenty of coff
 const MENU_CONTROLS: PackedStringArray = [
 	"Mouse: look around  ·  E: use things  ·  Left click: draw on the test",
 	"Right click: hold the test up to mark it  ·  Tab: flip to the answer key",
-	"Space: stand up / sit down  ·  WASD: walk  ·  F: eat",
+	"Space: stand up / sit down  ·  WASD: walk  ·  F: eat / drink from your mug",
 	"Esc: pause",
 ]
 const MENU_START: String = "New game"
@@ -127,7 +169,7 @@ const SETTINGS_BACK: String = "Back"
 ## How the hints write each action's default key; swapped for the key bound now (TextFormat.with_keys).
 const KEY_WORDS := {&"interact": "E", &"stand_up": "Space", &"flip_key": "Tab", &"eat": "F", &"pause": "Esc"}
 ## What each bindable action is called on the settings screen.
-const ACTION_NAMES := {&"interact": "Use things", &"stand_up": "Stand up / sit down", &"flip_key": "Flip to the answer key", &"eat": "Eat", &"pause": "Pause"}
+const ACTION_NAMES := {&"interact": "Use things", &"stand_up": "Stand up / sit down", &"flip_key": "Flip to the answer key", &"eat": "Eat / drink", &"pause": "Pause"}
 const MENU_RESUME: String = "Resume"
 const MENU_QUIT: String = "Quit"
 const PAUSE_TITLE: String = "Paused"
@@ -148,7 +190,7 @@ const SHOP_NEXT_FORMAT: String = "Next: %s. %s"
 const SHOP_MAXED: String = "Nothing left to buy here."
 const UPGRADE_CATEGORY_NAMES: PackedStringArray = [
 	"Coffee", "Pens", "Answer keys", "Quick Maffs", "Bonuses", "Spelling", "Geography", "Matching",
-	"True or false",
+	"True or false", "History", "Biology",
 ]
 ## Each category: a name and a description per tier, in the order they are bought.
 const COFFEE_UPGRADE_NAMES: PackedStringArray = [
@@ -201,9 +243,21 @@ const SPELLING_HELP_DESCRIPTIONS: PackedStringArray = [
 ]
 const GEOGRAPHY_HELP_NAMES: PackedStringArray = ["Pocket atlas", "Wall map", "Globe on the desk"]
 const GEOGRAPHY_HELP_DESCRIPTIONS: PackedStringArray = [
-	"Wrong capitals flash for a moment when you hold up a capitals test",
-	"Wrong capitals stay highlighted",
-	"You see the right capital next to every wrong one",
+	"Wrong answers flash for a moment when you hold up a capitals test or a geography quiz",
+	"Wrong capitals and geography answers stay highlighted",
+	"You see the right answer next to every wrong one",
+]
+const HISTORY_HELP_NAMES: PackedStringArray = ["Timeline poster", "History textbook", "Encyclopedia on the desk"]
+const HISTORY_HELP_DESCRIPTIONS: PackedStringArray = [
+	"Wrong answers flash for a moment when you hold up a history quiz",
+	"Wrong history answers stay highlighted",
+	"You see the right answer next to every wrong one",
+]
+const BIOLOGY_HELP_NAMES: PackedStringArray = ["Field guide", "Anatomy poster", "Skeleton in the corner"]
+const BIOLOGY_HELP_DESCRIPTIONS: PackedStringArray = [
+	"Wrong answers flash for a moment when you hold up a biology quiz",
+	"Wrong biology answers stay highlighted",
+	"You see the right answer next to every wrong one",
 ]
 const MATCHING_HELP_NAMES: PackedStringArray = ["Ruler", "Highlighter", "Partner list"]
 const MATCHING_HELP_DESCRIPTIONS: PackedStringArray = [
@@ -233,6 +287,33 @@ const HINT_PUT_DOWN_STACKS: String = "E: put your tests down here and start the 
 const HINT_CARRYING: String = "Your arms are full of tests"
 const HINT_WRONG_ROOM_FORMAT: String = "Wrong room: your next class is in %s"
 const HINT_OPEN_SHOP: String = "E: browse the upgrades catalog"
+const HINT_OPEN_SNACKS: String = "E: use the snack machine"
+# --- The snack machine (see SnackMachine; same order as its items) ---
+const SNACK_SIGN: String = "SNACKS"
+const SNACK_TITLE: String = "The snack machine"
+const SNACK_WALLET_FORMAT: String = "You have $%d"
+const SNACK_MONEY_NOTE: String = "Cash comes from catching cheaters ($1 each) and from bribes you took."
+const SNACK_CASH_NOTE: String = "For your coffee meter, without the walk to the machine."
+const SNACK_BOOSTS_NOTE: String = "They last a while."
+const SNACK_SNACKS_TITLE: String = "Snacks"
+const SNACK_BOOSTS_TITLE: String = "Boosts"
+const SNACK_NAMES: PackedStringArray = ["Candy bar", "Crisps", "Iced coffee can", "Energy drink", "Mint gum",
+	"Fortune cookie", "Lucky pretzel"]
+## (Formatted with the numbers from Config: see TextFormat.snack_description.)
+const SNACK_DESCRIPTIONS: PackedStringArray = [
+	"A quick sugar kick: tops up your coffee by %d%%",
+	"Salty and loud: tops up your coffee by %d%%",
+	"Cold, sweet, strong: fills your coffee right up",
+	"Your coffee doesn't run down for %d s",
+	"Fresh breath, steady hand: no pen shake for %d s",
+	"\"Your students will behave.\" Nobody starts cheating for %d s",
+	"Everything goes your way: +%d%% points for every test for %d s",
+]
+const SNACK_PRICE_FORMAT: String = "Buy · $%d"
+const SNACK_CLOSE: String = "Walk away"
+const HUD_WALLET_FORMAT: String = "Cash: $%d"
+const HUD_BOOST_FORMAT: String = "%s: %d s"
+const RESULT_CASH_FORMAT: String = "+$%d in your pocket"
 const HINT_BREAK_FORMAT: String = "Break! Pick up your tests from the desk and take them to %s"
 const HINT_CARRY_FORMAT: String = "Take the tests to %s  ·  Coffee and the catalog are in your cabinet"
 const CATALOG_SIGN: String = "Catalog"
@@ -276,7 +357,7 @@ const YOUR_CLASS_SIGN: String = "Your class"
 const HINT_WATCH_STUDENT: String = "E: catch them cheating (if they are!)"
 ## How each kind of cheating is described (ClassWatch.Cheat order; NONE is empty).
 const CHEAT_VERBS: PackedStringArray = ["", "peeking at a neighbour", "checking a phone", "passing a note"]
-const CHEAT_CAUGHT_FORMAT: String = "Caught %s %s!  +%d points"
+const CHEAT_CAUGHT_FORMAT: String = "Caught %s %s!  +$%d"
 const CHEAT_INNOCENT_FORMAT: String = "%s wasn't cheating... how embarrassing.  -%d points"
 const CHEAT_MISSED_FORMAT: String = "Someone got away with cheating.  -%d points"
 const END_STAT_CHEATERS: String = "Cheaters caught: %d  (got away: %d, false alarms: %d)"
@@ -305,7 +386,19 @@ const BRIBE_NOTES: PackedStringArray = [
 ]
 const BRIBE_FOUND_FORMAT: String = "Taped inside: %s"
 const BRIBE_NOTE_FORMAT: String = "\"%s\"  - %s"
+const EXIT_SIGN: String = "EXIT"
 const BRIBE_ON_DESK: String = "It fell out onto your desk."
+## Every bribe wants the same thing (see Config.BRIBE_HONESTY_BONUS).
+const BRIBE_ASK: String = "They're hoping for an A. Give it and the bribe is yours; grade honestly and it goes back."
+const HINT_BRIBE_ON_HOLD: String = "Not yours yet: grade the test first"
+const RESULT_BRIBE_DEAL: String = "you kept the bribe"
+const RESULT_BRIBE_HONEST_FORMAT: String = "bribe handed back +%d"
+const RESULT_BRIBE_RETURNED: String = "bribe handed back"
+const RESULT_BRIBE_GIFT: String = "they earned that A: the bribe's yours"
+const BRIBE_EATEN_NOTE: String = "Sugar rush! Your coffee meter perks up."
+## At the bell, when the principal re-checked the bribed papers (papers, points off).
+const PRINCIPAL_CAUGHT_ONE_FORMAT: String = "The principal re-checked a bribed test. That A wasn't earned: -%d points."
+const PRINCIPAL_CAUGHT_FORMAT: String = "The principal re-checked %d bribed tests. Those A's weren't earned: -%d points."
 const BRIBE_FELL_OUT_FORMAT: String = "Something fell out of the test: %s"
 const HINT_TAKE_BRIBE: String = "E: pick it up"
 const HINT_PUT_DOWN_BRIBE: String = "E: put it down here"
@@ -345,7 +438,7 @@ const REVIEW_TITLES: PackedStringArray = [
 const REVIEW_REASONS: PackedStringArray = [
 	"%d%% of your marks and grades were spot on.",
 	"%d cups of coffee and %d cheaters caught. Nothing gets past you.",
-	"You enjoyed %d of the %d bribes you found. Purely for science.",
+	"You took %d of the %d bribes you found. Purely for science.",
 	"Only %d seconds a test, on average. Blink and it's graded.",
 	"Just %d cups of coffee all year, and you still made it.",
 	"You graded every test they gave you. The school thanks you.",
@@ -355,7 +448,7 @@ const END_STAT_GRADED: String = "Tests graded: %d"
 const END_STAT_PERFECT: String = "Perfect tests: %d"
 const END_STAT_ACCURACY: String = "Accuracy: %d%%"
 const END_STAT_COFFEE: String = "Cups of coffee: %d"
-const END_STAT_PENS: String = "Pens used up: %d"
+const END_STAT_PENS: String = "Pens used up: %d  ·  Paper planes caught: %d"
 const END_STAT_TIME: String = "Time spent grading: %s"
 const TIME_HOURS_FORMAT: String = "%d h %02d min"
 const TIME_MINUTES_FORMAT: String = "%d min %02d s"

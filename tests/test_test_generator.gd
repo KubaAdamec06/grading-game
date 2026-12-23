@@ -89,14 +89,15 @@ func test_known_seed_gives_known_papers() -> void:
 	var gen := TestGenerator.new(SEED, TOTAL)
 	var math := gen.generate(0)
 	assert_eq(math.student_name, "Ella")
-	assert_eq(math.questions[0].prompt, "3 + 3 =")
-	assert_eq(math.questions[0].correct_answer, "6")
-	assert_eq(math.questions[0].student_answer, "9")
+	# (Updated when each paper started getting its number of right answers first: the grade spread.)
+	assert_eq(math.questions[0].prompt, "3 + 1 =")
+	assert_eq(math.questions[0].correct_answer, "4")
+	assert_eq(math.questions[0].student_answer, "4")
 	var quiz := gen.generate(1)
 	assert_eq(quiz.student_name, "Isla")
 	assert_eq(quiz.key_id, 0)
 	assert_eq(gen.answer_key(0), PackedStringArray(["B", "A", "D", "A", "A"]))
-	assert_eq(quiz.questions[2].student_answer, "B")
+	assert_eq(quiz.questions[2].student_answer, "D")
 
 
 func test_mix_seed_is_plain_integer_math() -> void:
@@ -286,7 +287,7 @@ func test_students_are_right_about_as_often_as_configured() -> void:
 		right += paper.correct_count()
 		asked += paper.questions.size()
 	var rate: float = float(right) / float(asked)
-	assert_almost_eq(rate, Config.STUDENT_CORRECT_CHANCE, 0.05)
+	assert_almost_eq(rate, TestGenerator.expected_right_share(), 0.05)
 
 
 func test_correct_count_counts_right_answers() -> void:
@@ -329,3 +330,35 @@ func _indexes_of(kind: StudentTest.Kind, from: int, to: int) -> Array[int]:
 		if TestGenerator.kind_for_index(index, TOTAL) == kind:
 			found.append(index)
 	return found
+
+
+func test_grades_spread_out_as_configured() -> void:
+	var gen := TestGenerator.new(SEED, TOTAL)
+	var counts: Array[int] = []
+	counts.resize(Config.QUESTIONS_PER_TEST + 1)
+	counts.fill(0)
+	var papers: int = 0
+	for index in TOTAL:
+		var paper := gen.generate(index)
+		if paper.kind == StudentTest.Kind.MATCHING or paper.recurring >= 0:
+			continue  # (Matching can't have one wrong line; a running gag changes answers.)
+		counts[paper.correct_count()] += 1
+		papers += 1
+	var total_weight: float = 0.0
+	for weight in Config.RIGHT_ANSWER_WEIGHTS:
+		total_weight += weight
+	for right in counts.size():
+		var expected: float = Config.RIGHT_ANSWER_WEIGHTS[right] / total_weight
+		assert_almost_eq(float(counts[right]) / papers, expected, 0.05, "%d right" % right)
+
+
+func test_which_answers_are_right_is_random_but_the_count_is_planned() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var first_right := 0
+	for i in 400:
+		var plan: Array[bool] = TestGenerator.plan_right_answers(rng)
+		assert_eq(plan.size(), Config.QUESTIONS_PER_TEST)
+		if plan[0]:
+			first_right += 1
+	assert_almost_eq(first_right / 400.0, TestGenerator.expected_right_share(), 0.08, "no question is always right")

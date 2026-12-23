@@ -62,6 +62,11 @@ func cheating_count() -> int:
 
 ## Advances class time: running cheats get closer to succeeding, and new ones may start
 ## (much sooner while the teacher is not `watching`, i.e. out of the room).
+## While true no new cheating starts (the fortune cookie boost: see SnackMachine); the
+## attempts that would have started just don't happen.
+var hold_cheats: bool = false
+
+
 func tick(seconds: float, watching: bool = true) -> void:
 	while seconds > 0.0:
 		var step: float = minf(seconds, MAX_STEP)
@@ -81,7 +86,8 @@ func _advance(seconds: float, watching: bool) -> void:
 	_next_cheat_in -= seconds if watching else seconds * Config.CHEAT_ABSENT_SPEEDUP
 	while _next_cheat_in <= 0.0:
 		_next_cheat_in += _roll_interval()
-		_start_cheat(watching)
+		if not hold_cheats:
+			_start_cheat(watching)
 	# Innocent noises (only heard with the teacher in the room).
 	if watching:
 		_next_decoy_in -= seconds

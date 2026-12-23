@@ -12,10 +12,19 @@ const WALL_LAYERS: int = 2 | 8
 const FLOOR_COLOR := Color(0.55, 0.42, 0.3)
 const CORRIDOR_FLOOR_COLOR := Color(0.6, 0.6, 0.58)
 const CABINET_FLOOR_COLOR := Color(0.42, 0.3, 0.22)
-const CEILING_COLOR := Color(0.82, 0.8, 0.76)
-const WALL_COLOR := Color(0.88, 0.84, 0.72)
+const CEILING_COLOR := Color(0.66, 0.63, 0.6)
+const WALL_COLOR := Color(0.84, 0.78, 0.64)
 const CORRIDOR_WALL_COLOR := Color(0.75, 0.82, 0.8)
-const BOARD_COLOR := Color(0.13, 0.27, 0.2)
+const BOARD_COLOR := Color(0.14, 0.3, 0.22)
+## The painted lower part of the walls (as in a real school), and the skirting board under it.
+## Kept under everything hung on the walls (the calendars reach down to about 0.93 m).
+const WAINSCOT_COLOR := Color(0.5, 0.56, 0.48)
+const CORRIDOR_WAINSCOT_COLOR := Color(0.4, 0.5, 0.52)
+const WAINSCOT_HEIGHT: float = 0.9
+const SKIRTING_COLOR := Color(0.32, 0.22, 0.15)
+const SKIRTING_HEIGHT: float = 0.1
+## How far the paint and the skirting stand out of the wall on each side.
+const WAINSCOT_PROUD: float = 0.01
 const SIGN_COLOR := Color(0.95, 0.93, 0.85)
 const SIGN_PLATE_COLOR := Color(0.15, 0.3, 0.25)
 const SIGN_PLATE_SIZE := Vector3(1.0, 0.3, 0.03)
@@ -43,13 +52,17 @@ const SIGN_OUTLINE: int = 4
 
 const LIGHT_HEIGHT: float = 2.6
 const LIGHT_COLOR := Color(1.0, 0.95, 0.85)
-const ROOM_LIGHT_ENERGY: float = 0.9
+const ROOM_LIGHT_ENERGY: float = 0.8
 const ROOM_LIGHT_RANGE: float = 7.5
 const ROOM_LIGHT_Z: float = -2.0
 const HALL_LIGHT_ENERGY: float = 0.6
 const HALL_LIGHT_RANGE: float = 3.2
 ## Corridor lights hang near its far side, so they don't shine through the classroom walls.
 const HALL_LIGHT_Z: float = 4.2
+## A row of lockers along the corridor's far wall each side of the cabinet door (centred this
+## far out).
+const LOCKERS_X: float = 6.0
+const LOCKERS_PER_ROW: int = 7
 ## The teacher's desk in a classroom where no lesson is (the real desk is moved to the
 ## room being taught). Same size as the scene's desk.
 const DESK_TOP_SIZE := Vector3(1.4, 0.04, 0.7)
@@ -67,6 +80,8 @@ const POSTER_HEIGHT: float = 1.65
 const POSTER_SPOTS_Z: Array[float] = [-4.2, -0.6]
 const PLANT_INSET: float = 0.45
 const CABINET_PLANT_AT := Vector3(2.05, 0.0, 8.55)
+## The snack machine: its back against the cabinet's back wall (left of the calendar).
+const SNACK_MACHINE_AT := Vector3(-1.45, 0.0, SchoolLayout.CABINET_FAR_Z - SchoolLayout.WALL_THICKNESS * 0.5)
 const CATALOG_TABLE_SIZE := Vector3(0.9, 0.04, 0.6)
 const CATALOG_TABLE_HEIGHT: float = 0.75
 const CATALOG_LEG_SPREAD := Vector2(0.4, 0.25)
@@ -96,9 +111,9 @@ const LIT_SIGN_GLOW: float = 0.6
 const YOUR_CLASS_SCALE: float = 0.7
 ## "Your class" sits just over the plate (in plate heights from its middle).
 const YOUR_CLASS_RAISE: float = 0.95
-## Where each colleague stands: in front of the blackboard's left end as the class sees it
-## (from the room's middle; x across, y the z).
-const TEACHER_AT := Vector2(-1.1, 2.2)
+## Where each colleague teaches from: the middle of the front, just in front of the blackboard
+## (from the room's middle; x across, y the z). ColleagueRoutine moves them along it.
+const TEACHER_AT := Vector2(0.0, 2.45)
 
 var _classrooms: Array[Classroom] = []
 var _clocks: Array[WallClock] = []
@@ -115,7 +130,14 @@ var _shells: Array[Node3D] = []
 var _shell_targets: Array[StaticBody3D] = []
 var _shell_solids: Array[StaticBody3D] = []
 var _catalog_target: StaticBody3D
+var _snack_target: StaticBody3D
 var _teachers: Array[NpcTeacher] = []
+## Each classroom's chalk writing on the blackboard (its teacher writes it out and wipes it).
+var _chalk: Array[Label3D] = []
+## Each blackboard's whole note (the chalk shows as much of it as has been written).
+var _chalk_notes: Array[String] = []
+## Whether each classroom's class is following its own teacher's lesson right now.
+var _in_lesson: Array[bool] = []
 ## Each classroom's door sign plate, and the "your class" line under it (lit for the player's).
 var _sign_plates: Array[MeshInstance3D] = []
 var _your_class_labels: Array[Label3D] = []
@@ -125,6 +147,8 @@ var _break_time: float = 0.0
 ## Each class's chatter in the corridor at the break, and how loud it is now (0 to 1).
 var _chatter: Array[AudioStreamPlayer3D] = []
 var _chatter_level: float = 0.0
+## Whether the chatter is held (see pause_sounds).
+var _sounds_paused: bool = false
 
 
 func _ready() -> void:
@@ -188,13 +212,20 @@ func catalog_target() -> StaticBody3D:
 	return _catalog_target
 
 
+func snack_target() -> StaticBody3D:
+	return _snack_target
+
+
 ## Where everyone is: `class_room` is where the player's class is (see DeskState.class_room),
 ## `break_left` how long the break still runs (SchoolBreak), `viewer_room` where the player
 ## stands (classrooms they can't see into aren't drawn), `delta` the frame time. That room's
-## door sign is lit (the player's class waits there, with no teacher).
-func show_classes(class_room: int, break_left: float, viewer_room: int, delta: float) -> void:
+## door sign is lit (the player's class waits there, with no teacher). `sound_delta`: the real
+## frame time, for the corridor chatter to fade even while the game's time stands still (a
+## menu, the ending); -1: the same as `delta`.
+func show_classes(class_room: int, break_left: float, viewer_room: int, delta: float,
+		sound_delta: float = -1.0) -> void:
 	_break_time += delta
-	_update_chatter(break_left, delta)
+	_update_chatter(break_left, delta if sound_delta < 0.0 else sound_delta)
 	for index in _classrooms.size():
 		var seen: bool = SchoolBreak.can_see_into(viewer_room, index)
 		_classrooms[index].show_break(break_left, _break_time, seen, index == class_room)
@@ -205,11 +236,47 @@ func show_classes(class_room: int, break_left: float, viewer_room: int, delta: f
 		var teaching: bool = seen and SchoolBreak.has_teacher(index, class_room, break_left)
 		if teacher.visible != teaching:
 			teacher.visible = teaching
-		if teacher.visible:
-			teacher.sway(delta)
+		_show_lesson(index, teaching, delta)
 		if _your_class_labels[index].visible != ours:
 			_sign_plates[index].material_override = _lit_plate if ours else null
 			_your_class_labels[index].visible = ours
+
+
+## Classroom `room`'s own lesson (ColleagueRoutine), while its teacher is there and someone
+## could see it: the teacher moves through it, the board's writing comes and goes with them,
+## and the class follows the teacher with their eyes, copies notes and puts a hand up for the
+## question. Anywhere else the whole note stays up and the class sits still.
+func _show_lesson(room: int, teaching: bool, delta: float) -> void:
+	var students: Classroom = _classrooms[room]
+	if not teaching:
+		if _in_lesson[room]:
+			_in_lesson[room] = false
+			_show_chalk(room, _chalk_notes[room].length())
+			students.end_lesson()
+		return
+	_in_lesson[room] = true
+	var state: ColleagueRoutine.State = ColleagueRoutine.state_at(room, _break_time)
+	var teacher: NpcTeacher = _teachers[room]
+	teacher.animate(state, _break_time, delta)
+	_show_chalk(room, roundi(state.written * _chalk_notes[room].length()))
+	students.follow_lesson(teacher.global_position, state.faces_board(),
+		ColleagueRoutine.hand_up_seat(room, _break_time, students.seat_count()), _break_time)
+
+
+func _show_chalk(room: int, letters: int) -> void:
+	var shown: String = _chalk_notes[room].left(letters)
+	if _chalk[room].text != shown:
+		_chalk[room].text = shown
+
+
+## How many letters of classroom `room`'s blackboard note are written up now.
+func chalk_letters(room: int) -> int:
+	return _chalk[room].text.length()
+
+
+## Classroom `room`'s whole blackboard note.
+func chalk_note(room: int) -> String:
+	return _chalk_notes[room]
 
 
 ## The teacher in classroom `room` (shown while their class is seated, unless it is the player's).
@@ -235,8 +302,11 @@ func _build_classroom(room: int) -> void:
 	_wall_along_z(cx - half, front, back, WALL_COLOR)
 	_wall_along_z(cx + half, front, back, WALL_COLOR)
 	_box(Vector3(cx, BOARD_HEIGHT, back - SchoolLayout.WALL_THICKNESS), BOARD_SIZE, BOARD_COLOR)
-	SchoolProps.blackboard(self, Vector3(cx, BOARD_HEIGHT, back - SchoolLayout.WALL_THICKNESS), BOARD_SIZE,
-		PI, Strings.BLACKBOARD_NOTES[room % Strings.BLACKBOARD_NOTES.size()])
+	var note: String = Strings.BLACKBOARD_NOTES[room % Strings.BLACKBOARD_NOTES.size()]
+	_chalk.append(SchoolProps.blackboard(self, Vector3(cx, BOARD_HEIGHT, back - SchoolLayout.WALL_THICKNESS),
+		BOARD_SIZE, PI, note))
+	_chalk_notes.append(note)
+	_in_lesson.append(false)
 	_build_decor(room, cx, half, front)
 	for which in 2:  # (Left window, then right.)
 		_window(Vector3(cx + (which * 2 - 1) * WINDOW_SPREAD, WINDOW_HEIGHT,
@@ -254,7 +324,8 @@ func _build_classroom(room: int) -> void:
 	_your_class_labels.append(yours)
 	var colleague := NpcTeacher.new()
 	colleague.build(room)
-	colleague.position = Vector3(cx + TEACHER_AT.x, 0.0, TEACHER_AT.y)
+	colleague.home = Vector3(cx + TEACHER_AT.x, 0.0, TEACHER_AT.y)
+	colleague.position = colleague.home
 	colleague.rotation.y = PI  # (Facing the class.)
 	colleague.visible = false
 	add_child(colleague)
@@ -296,6 +367,19 @@ func _build_corridor() -> void:
 	for room in SchoolLayout.ROOM_COUNT:
 		_light(Vector3(SchoolLayout.room_center_x(room), LIGHT_HEIGHT, HALL_LIGHT_Z),
 			HALL_LIGHT_ENERGY, HALL_LIGHT_RANGE, false)
+	# The way out at each end (shut: the school day isn't over), and lockers along the far wall
+	# either side of the cabinet door.
+	var mid_z: float = (near + far) * 0.5
+	var inside: float = end - SchoolLayout.WALL_THICKNESS * 0.5
+	SchoolProps.exit_doors(self, Vector3(inside, 0.0, mid_z), -PI * 0.5)
+	SchoolProps.exit_doors(self, Vector3(-inside, 0.0, mid_z), PI * 0.5)
+	var wall_face: float = far - SchoolLayout.WALL_THICKNESS * 0.5
+	for side: float in [-1.0, 1.0]:
+		var x: float = side * LOCKERS_X
+		SchoolProps.lockers(self, Vector3(x, 0.0, wall_face), PI, LOCKERS_PER_ROW)
+		var depth: float = SchoolProps.LOCKER_SIZE.z
+		_blocker(Vector3(x, SchoolProps.LOCKER_SIZE.y * 0.5, wall_face - depth * 0.5),
+			Vector3(SchoolProps.LOCKER_SIZE.x * LOCKERS_PER_ROW, SchoolProps.LOCKER_SIZE.y, depth))
 
 
 func _build_cabinet() -> void:
@@ -313,6 +397,12 @@ func _build_cabinet() -> void:
 	SchoolProps.poster(self, Vector3(-half + SchoolLayout.WALL_THICKNESS * 0.5 + 0.01, POSTER_HEIGHT,
 		CATALOG_AT.z), PI * 0.5, SchoolProps.Poster.CALM)
 	SchoolProps.plant(self, CABINET_PLANT_AT)
+	# The snack machine against the back wall, facing the room.
+	var machine: Node3D = SchoolProps.snack_machine(self, SNACK_MACHINE_AT, PI)
+	var size: Vector3 = SchoolProps.SNACK_MACHINE_SIZE
+	_snack_target = _target(machine, Vector3(size.x, size.y, size.z + 0.1), size.y * 0.5)
+	_snack_target.position.z = size.z * 0.5
+	_blocker(SNACK_MACHINE_AT + Vector3(0.0, size.y * 0.5, -size.z * 0.5), size)
 	# The sign faces the corridor, above the cabinet door.
 	_sign(Strings.CABINET_SIGN, Vector3(0.0, SIGN_HEIGHT, near - SchoolLayout.WALL_THICKNESS), PI)
 
@@ -491,9 +581,23 @@ func _wall_along_z(x: float, z0: float, z1: float, color: Color) -> void:
 	_solid(Vector3(x, height * 0.5, (z0 + z1) * 0.5), Vector3(SchoolLayout.WALL_THICKNESS, height, z1 - z0), color)
 
 
-## A box you can't walk or see through.
+## A box you can't walk or see through. Wall pieces that stand on the floor get a painted
+## lower part and a skirting board.
 func _solid(center: Vector3, size: Vector3, color: Color) -> void:
 	_box(center, size, color)
+	if center.y - size.y * 0.5 < 0.01 and (color == WALL_COLOR or color == CORRIDOR_WALL_COLOR):
+		var paint: Color = WAINSCOT_COLOR if color == WALL_COLOR else CORRIDOR_WAINSCOT_COLOR
+		var proud := Vector3(WAINSCOT_PROUD * 2.0, 0.0, 0.0) if size.x < size.z else Vector3(0.0, 0.0, WAINSCOT_PROUD * 2.0)
+		var lower := _box(Vector3(center.x, WAINSCOT_HEIGHT * 0.5, center.z),
+			Vector3(size.x, WAINSCOT_HEIGHT, size.z) + proud, paint)
+		(lower.mesh.surface_get_material(0) as StandardMaterial3D).roughness = 0.45
+		_box(Vector3(center.x, SKIRTING_HEIGHT * 0.5, center.z),
+			Vector3(size.x, SKIRTING_HEIGHT, size.z) + proud * 2.0, SKIRTING_COLOR)
+	_blocker(center, size)
+
+
+## Something you can't walk or see through, with nothing drawn (what is drawn comes separately).
+func _blocker(center: Vector3, size: Vector3) -> void:
 	var body := StaticBody3D.new()
 	body.collision_layer = WALL_LAYERS
 	body.collision_mask = 0
@@ -530,12 +634,30 @@ func _ceiling(center: Vector3, size: Vector2) -> void:
 func _mesh(mesh: PrimitiveMesh, center: Vector3, color: Color) -> MeshInstance3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
+	var kind: int = _surface_kind(color)
+	if kind >= 0:
+		SurfaceLook.apply(material, kind as SurfaceLook.Kind)
 	mesh.material = material
 	var instance := MeshInstance3D.new()
 	instance.mesh = mesh
 	instance.position = center
 	add_child(instance)
 	return instance
+
+
+## Which texture a surface of `color` gets (SurfaceLook.Kind), or -1 for plain colour.
+static func _surface_kind(color: Color) -> int:
+	if color == WOOD_COLOR or color == SKIRTING_COLOR:
+		return SurfaceLook.Kind.WOOD
+	if color == FLOOR_COLOR or color == CABINET_FLOOR_COLOR:
+		return SurfaceLook.Kind.PLANKS
+	if color == CORRIDOR_FLOOR_COLOR:
+		return SurfaceLook.Kind.TILES
+	if color == WALL_COLOR or color == CORRIDOR_WALL_COLOR:
+		return SurfaceLook.Kind.PLASTER
+	if color == BOARD_COLOR:
+		return SurfaceLook.Kind.BOARD
+	return -1
 
 
 func _light(at: Vector3, energy: float, reach: float, shadows: bool) -> OmniLight3D:
@@ -603,8 +725,27 @@ func _update_chatter(break_left: float, delta: float) -> void:
 				voices.stop()
 			continue
 		voices.volume_db = Config.CHATTER_VOLUME_DB + linear_to_db(_chatter_level)
-		if not voices.playing:
+		if not voices.playing and not _sounds_paused:  # (A held player isn't restarted.)
 			voices.play(room * Config.CHATTER_OFFSET_SECONDS)  # (Each class says something else.)
+
+
+## Holds the corridor chatter (where it is in its loop) while the game is paused or behind a
+## menu, and lets it go on after.
+func pause_sounds(paused: bool) -> void:
+	_sounds_paused = paused
+	for voices in _chatter:
+		if voices.stream_paused != paused:
+			voices.stream_paused = paused
+
+
+## Whether the corridor chatter is heard now (playing and not held; for tests).
+func chatter_heard() -> bool:
+	if _sounds_paused:
+		return false
+	for voices in _chatter:
+		if voices.playing:
+			return true
+	return false
 
 
 ## How loud the corridor chatter is now (0 to 1; for tests).

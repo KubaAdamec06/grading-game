@@ -91,7 +91,7 @@ func test_year_stats_lines() -> void:
 	assert_has(lines, Strings.END_STAT_POINTS_EARNED % (2 * Config.POINTS_PERFECT_TEST))
 	assert_has(lines, Strings.END_STAT_UPGRADES % 0)
 	assert_has(lines, Strings.END_STAT_COFFEE % 3)
-	assert_has(lines, Strings.END_STAT_PENS % 2)
+	assert_has(lines, Strings.END_STAT_PENS % [2, 0])
 	assert_has(lines, Strings.END_STAT_TIME % TextFormat.play_time(61.0))
 
 

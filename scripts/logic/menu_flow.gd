@@ -3,7 +3,7 @@ extends RefCounted
 ## Which screen the game is on (title, playing, paused, year over), what each menu offers,
 ## and when time runs.
 
-enum Screen { PLAYING, TITLE, PAUSED, YEAR_OVER, SHOP, VISIT, ENDING, SETTINGS, CONFIRM_NEW, CHOOSE_YEAR }
+enum Screen { PLAYING, TITLE, PAUSED, YEAR_OVER, SHOP, VISIT, ENDING, SETTINGS, CONFIRM_NEW, CHOOSE_YEAR, SNACKS }
 ## START is "New game". CONFIRM_NEW and CANCEL answer "start over and lose the save?";
 ## SHORT_YEAR and FULL_YEAR pick the new year's length (CANCEL goes back to the title).
 enum Choice { START, RESUME, NEW_YEAR, QUIT, ACCEPT, DECLINE, CONTINUE, SETTINGS, SAVE_AND_QUIT, CONFIRM_NEW, CANCEL,

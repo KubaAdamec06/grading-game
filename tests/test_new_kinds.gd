@@ -237,7 +237,7 @@ func test_matching_gets_about_as_many_wrong_as_other_kinds() -> void:
 			total += 1
 			if not question.is_student_correct():
 				wrong += 1
-	var expected: float = 1.0 - Config.STUDENT_CORRECT_CHANCE
+	var expected: float = 1.0 - TestGenerator.expected_right_share()
 	assert_almost_eq(float(wrong) / total, expected, 0.12, "not doubled by swaps")
 
 

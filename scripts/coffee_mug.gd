@@ -54,6 +54,10 @@ var _coffee: MeshInstance3D
 var _coffee_mesh: CylinderMesh
 var _crema: MeshInstance3D
 var _crema_mesh: CylinderMesh
+var _steam: CoffeeSteam
+## Where the steam rises from (the coffee's surface), and whether it may (not mid-sip).
+var _steam_top: float = COFFEE_FULL_TOP
+var _steaming: bool = true
 var _thermos: Node3D
 var _gauge: MeshInstance3D
 var _gauge_mesh: BoxMesh
@@ -77,6 +81,7 @@ func set_look(thermos: bool, big: bool) -> void:
 	_thermos.visible = thermos
 	var grow: float = BIG_MUG_SCALE if _is_big else 1.0
 	_mug.scale = Vector3.ONE * grow
+	_update_steam()
 
 
 ## How tall it stands now (for the click box).
@@ -95,6 +100,7 @@ func show_level(level: float) -> void:
 	var empty: bool = MugFill.looks_empty(level)
 	_coffee.visible = not empty
 	_crema.visible = not empty
+	_update_steam()
 	_gauge.visible = not empty
 	if empty:
 		return
@@ -107,9 +113,23 @@ func show_level(level: float) -> void:
 	_crema_mesh.top_radius = _inner_radius(top) * CREMA_SHARE
 	_crema_mesh.bottom_radius = _inner_radius(top) * CREMA_SHARE
 	_crema.position.y = top - CREMA_THICKNESS * 0.5 + 0.0005
+	_steam_top = top
+	_update_steam()
 	var gauge_room: float = WINDOW_SIZE.y - GAUGE_MARGIN * 2.0
 	_gauge_mesh.size.y = gauge_room * level
 	_gauge.position.y = WINDOW_BOTTOM + GAUGE_MARGIN + gauge_room * level * 0.5
+
+
+## Turns the steam on or off (off right in front of the eyes, during a sip).
+func set_steaming(on: bool) -> void:
+	_steaming = on
+	_update_steam()
+
+
+## Steam only over coffee in an open mug (the thermos has a lid).
+func _update_steam() -> void:
+	_steam.visible = _steaming and _coffee.visible and not _is_thermos
+	_steam.position.y = _steam_top * _mug.scale.y
 
 
 ## How deep the coffee stands at `level` (0 .. 1), from the inside bottom.
@@ -188,6 +208,9 @@ func _build_mug() -> void:
 	_crema_mesh.height = CREMA_THICKNESS
 	_crema_mesh.material = _material(CREMA_COLOR)
 	_crema = _add(_mug, _crema_mesh, Vector3.ZERO)
+	_steam = CoffeeSteam.new()
+	_steam.name = "Steam"
+	add_child(_steam)
 
 
 func _build_thermos() -> void:

@@ -9,8 +9,8 @@ const SHADE_COLOR := Color(0.22, 0.42, 0.35)
 const BULB_COLOR := Color(1.0, 0.9, 0.65)
 const BULB_GLOW: float = 3.0
 const LIGHT_COLOR := Color(1.0, 0.82, 0.55)
-const LIGHT_ENERGY: float = 0.7
-const LIGHT_RANGE: float = 1.0
+const LIGHT_ENERGY: float = 0.9
+const LIGHT_RANGE: float = 1.3
 const LIGHT_ANGLE_DEG: float = 45.0
 ## The shade's middle: up and leaning in over the desk (toward -x, +z: the teacher's side).
 const SHADE_AT := Vector3(-0.13, 0.27, 0.06)

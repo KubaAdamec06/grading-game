@@ -7,11 +7,15 @@ extends RefCounted
 
 enum Category {
 	COFFEE, PENS, KEYS, QUICK_MAFFS, BONUSES, SPELLING_HELP, GEOGRAPHY_HELP, MATCHING_HELP, TRUE_FALSE_HELP,
+	HISTORY_HELP, BIOLOGY_HELP,  # (Added later: new categories go at the end, so old saves still load.)
 }
-## The "Knowledge" section of the shop: help with each subject that has no key, like Quick Maffs.
+## The "Knowledge" section of the shop: help with each subject, like Quick Maffs for math.
 const KNOWLEDGE: Array[Category] = [
-	Category.SPELLING_HELP, Category.GEOGRAPHY_HELP, Category.MATCHING_HELP, Category.TRUE_FALSE_HELP,
+	Category.SPELLING_HELP, Category.GEOGRAPHY_HELP, Category.HISTORY_HELP, Category.BIOLOGY_HELP,
+	Category.MATCHING_HELP, Category.TRUE_FALSE_HELP,
 ]
+## The knowledge help for each multiple-choice quiz subject (Strings.QUIZ_SUBJECTS order).
+const QUIZ_SUBJECT_HELP: Array[Category] = [Category.GEOGRAPHY_HELP, Category.HISTORY_HELP, Category.BIOLOGY_HELP]
 ## The stamps: a grade stamp per letter (in LetterGrade order), the check and cross stamps,
 ## and the auto-stamp (only once every letter is owned).
 enum Stamp { A, B, C, D, F, CHECK, CROSS, AUTO }
@@ -113,9 +117,26 @@ static func stamp_price(stamp: Stamp) -> int:
 	return Config.STAMP_LETTER_PRICE
 
 
-## What `stamp` costs in this year (stamp_price scaled).
+## What `stamp` costs now in this year: stamp_price, a letter put up for every letter stamp
+## already owned (Config.STAMP_LETTER_PRICE_STEP), then scaled for the year.
 func stamp_cost(stamp: Stamp) -> int:
+	if is_letter_stamp(stamp):
+		return _scaled(roundi(stamp_price(stamp) * (1.0 + Config.STAMP_LETTER_PRICE_STEP * letter_stamps_owned())))
 	return _scaled(stamp_price(stamp))
+
+
+## Whether `stamp` is a grade letter's (A to F).
+static func is_letter_stamp(stamp: Stamp) -> bool:
+	return stamp < LetterGrade.COUNT
+
+
+## How many grade letter stamps are owned.
+func letter_stamps_owned() -> int:
+	var owned: int = 0
+	for letter in LetterGrade.COUNT:
+		if _stamps[letter]:
+			owned += 1
+	return owned
 
 
 ## A full-year price `base` in this year: scaled and rounded, never below 1 point.
@@ -183,6 +204,10 @@ static func prices(category: Category) -> Array[int]:
 			return Config.MATCHING_HELP_PRICES
 		Category.TRUE_FALSE_HELP:
 			return Config.TRUE_FALSE_HELP_PRICES
+		Category.HISTORY_HELP:
+			return Config.HISTORY_HELP_PRICES
+		Category.BIOLOGY_HELP:
+			return Config.BIOLOGY_HELP_PRICES
 	return []
 
 
@@ -207,6 +232,10 @@ static func names(category: Category) -> PackedStringArray:
 			return Strings.MATCHING_HELP_NAMES
 		Category.TRUE_FALSE_HELP:
 			return Strings.TRUE_FALSE_HELP_NAMES
+		Category.HISTORY_HELP:
+			return Strings.HISTORY_HELP_NAMES
+		Category.BIOLOGY_HELP:
+			return Strings.BIOLOGY_HELP_NAMES
 	return PackedStringArray()
 
 
@@ -229,6 +258,10 @@ static func descriptions(category: Category) -> PackedStringArray:
 			return Strings.MATCHING_HELP_DESCRIPTIONS
 		Category.TRUE_FALSE_HELP:
 			return Strings.TRUE_FALSE_HELP_DESCRIPTIONS
+		Category.HISTORY_HELP:
+			return Strings.HISTORY_HELP_DESCRIPTIONS
+		Category.BIOLOGY_HELP:
+			return Strings.BIOLOGY_HELP_DESCRIPTIONS
 		Category.BONUSES:
 			var bonuses := Strings.BONUS_UPGRADE_DESCRIPTIONS
 			return PackedStringArray([
@@ -290,10 +323,11 @@ func has_key_ring() -> bool:
 
 
 ## The help for spotting wrong answers on a test of this kind: Quick Maffs for math, the
-## knowledge upgrades for spelling, capitals and matching, the see-through key for quizzes
-## (which shows the right letter, like the top math tier) and the punch card for true/false.
+## knowledge upgrades for spelling, capitals, matching and each multiple-choice quiz subject
+## (`quiz_subject`: a quiz's key_id), the see-through key for keyed quizzes (which shows the
+## right letter, like the top math tier) and the punch card for true/false; the stronger wins.
 ## `max_quick_maffs_level` caps the Quick Maffs level used (-1 = no cap).
-func hint_for(kind: StudentTest.Kind, max_quick_maffs_level: int = -1) -> Hint:
+func hint_for(kind: StudentTest.Kind, max_quick_maffs_level: int = -1, quiz_subject: int = -1) -> Hint:
 	if kind == StudentTest.Kind.MATH:
 		var maffs: int = level(Category.QUICK_MAFFS)
 		if max_quick_maffs_level >= 0:
@@ -310,6 +344,10 @@ func hint_for(kind: StudentTest.Kind, max_quick_maffs_level: int = -1) -> Hint:
 		StudentTest.Kind.TRUE_FALSE:
 			var punch: Hint = PUNCH_CARD_HINT if level(Category.TRUE_FALSE_HELP) > 0 else Hint.NONE
 			return maxi(punch, overlay) as Hint  # (The stronger help: the see-through key shows answers.)
+		StudentTest.Kind.QUIZ:
+			if quiz_subject >= 0 and quiz_subject < QUIZ_SUBJECT_HELP.size():
+				var knowledge: Hint = KNOWLEDGE_HINTS[level(QUIZ_SUBJECT_HELP[quiz_subject])]
+				return maxi(knowledge, overlay) as Hint
 	return overlay
 
 
@@ -345,6 +383,14 @@ func save_state() -> Dictionary:
 
 
 func load_state(data: Dictionary, reader: SaveReader) -> void:
+	var saved = data.get("levels")
+	if saved is Array and (saved as Array).size() < Category.size():
+		# A save from before the newer categories: they start unbought.
+		var padded: Array = (saved as Array).duplicate()
+		while padded.size() < Category.size():
+			padded.append(0)
+		data = data.duplicate()
+		data["levels"] = padded
 	var levels: Array[int] = reader.integers(data, "levels", 0, 99, Category.size())
 	var stamps: Array[bool] = reader.booleans(data, "stamps", Stamp.size())
 	if not reader.ok:

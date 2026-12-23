@@ -52,6 +52,14 @@ const CARRIED_STACK_AT := Vector3(0.0, -0.34, -0.48)
 const CARRIED_STACK_COLOR := Color(0.95, 0.95, 0.92)
 ## The mug carried to the coffee machine and back (in view, bottom right).
 const HELD_MUG_AT := Vector3(0.26, -0.29, -0.5)
+## A sip: the mug comes up to the mouth and tips toward it. One taken at the desk comes up from
+## (and goes back down) out of view.
+const SIP_MUG_AT := Vector3(0.03, -0.15, -0.23)
+const SIP_TILT: float = 0.85
+const SIP_FROM_DESK := Vector3(0.0, -0.2, 0.0)
+## Where a paper plane is thrown from (over the student) and where it lands (on the desk).
+const PLANE_THROW_AT := Vector3(0.0, 1.3, 0.2)
+const PLANE_LAND_AT := Vector3(0.235, 0.785, 0.08)
 ## Where the mug goes back down: a coaster under it.
 const COASTER_RADIUS: float = 0.065
 const COASTER_HEIGHT: float = 0.006
@@ -79,6 +87,12 @@ const POINTS_FLOAT_FONT_SIZE: int = 26
 const POINTS_FLOAT_OUTLINE: int = 6
 const POINTS_FLOAT_FROM := Vector2(150.0, 0.0)
 const POINTS_FLOAT_RISE: float = 36.0
+## The index cards under the piles' labels.
+const PILE_TAG_SIZE := Vector3(0.2, 0.002, 0.07)
+const PILE_TAG_PAPER := Color(0.96, 0.95, 0.9)
+const PILE_TAG_INK := Color(0.2, 0.22, 0.45)
+const PILE_TAG_FONT_SIZE: int = 40
+const PILE_TAG_TILT: float = 0.08
 const POINTS_GAIN_COLOR := Color(0.55, 1.0, 0.5)
 const POINTS_SPEND_COLOR := Color(1.0, 0.75, 0.4)
 
@@ -109,6 +123,11 @@ var _carried_stack: MeshInstance3D
 ## the desk coffee machine.
 var _held_mug: CoffeeMug
 var _desk_mug: CoffeeMug
+## Seconds since the sip being drunk started, or -1 with none.
+var _sip_elapsed: float = -1.0
+## Seconds since the class started hopping for a perfect streak, or -1 when seated.
+var _hop_elapsed: float = -1.0
+var _plane: PaperPlane
 ## How full the mug looks (eased after a drink or a fill).
 var _mug_fill := MugFill.new()
 var _mug_height: float
@@ -137,6 +156,8 @@ var _eyelids: ColorRect
 @onready var _sounds: SoundPlayer = $Sounds
 var _music: MusicPlayer
 @onready var _shop: ShopPanel = $HUD/Shop
+## The snack machine's menu (made in _ready, over the catalog in the HUD).
+var _snacks: SnackPanel
 ## Which clickable body is which target.
 @onready var _targets: Dictionary = {
 	$Desk/UngradedTarget: DeskState.Target.UNGRADED_PILE,
@@ -211,6 +232,13 @@ var _season_shown: float = -1.0
 
 func _ready() -> void:
 	InputSetup.ensure_actions()
+	# The scene's wood (desk, chair, coffee counter) shares one material: give it grain.
+	SurfaceLook.apply((_desk_top.mesh as PrimitiveMesh).material as StandardMaterial3D, SurfaceLook.Kind.WOOD)
+	HudStyle.sticky_note(_points_label)
+	HudStyle.tag(_result_label, HudStyle.NOTE_TEXT)
+	HudStyle.hint_line(_hint)
+	for label: Label3D in [_ungraded_label, _graded_label]:
+		_pile_tag(label)
 	_settings_panel = SettingsPanel.new()
 	_settings_panel.name = "Settings"
 	$HUD.add_child(_settings_panel)
@@ -231,6 +259,7 @@ func _ready() -> void:
 	for part in _station:
 		_station_base.append(part.position)
 	_targets[_school.catalog_target()] = DeskState.Target.CATALOG
+	_targets[_school.snack_target()] = DeskState.Target.SNACK_MACHINE
 	_carried_stack = _make_carried_stack()
 	_make_mug_props()
 	_make_key_sheets()
@@ -238,6 +267,10 @@ func _ready() -> void:
 	_bribe_props.name = "LooseBribes"
 	add_child(_bribe_props)
 	_bribe_props.setup($Desk, _camera)
+	_plane = PaperPlane.new()
+	_plane.name = "PaperPlane"
+	add_child(_plane)
+	_targets[_plane.body] = DeskState.Target.PLANE
 	var lamp := DeskLamp.new()
 	lamp.name = "DeskLamp"
 	lamp.position = DESK_LAMP_AT
@@ -260,6 +293,11 @@ func _ready() -> void:
 	_coffee_sign.text = Strings.COFFEE_MACHINE_SIGN
 	_shop.buy_pressed.connect(_on_shop_buy)
 	_shop.close_pressed.connect(close_shop)
+	_snacks = SnackPanel.new()
+	_shop.get_parent().add_child(_snacks)
+	_shop.get_parent().move_child(_snacks, _shop.get_index() + 1)
+	_snacks.buy_pressed.connect(_on_snack_buy)
+	_snacks.close_pressed.connect(close_snacks)
 	_paper_panel.mark_chosen.connect(_on_mark_chosen)
 	_paper_panel.grade_chosen.connect(_on_grade_chosen)
 	_paper_panel.stamp_pressed.connect(_on_stamp_pressed)
@@ -293,8 +331,12 @@ func _process(delta: float) -> void:
 	var awake_time: float = delta if MenuFlow.is_time_running(_screen, _marking, captured) else 0.0
 	_drowsiness.tick(awake_time, _desk.coffee.tiredness())
 	_school.show_time(_desk.lesson.clock_minutes(), _desk.lesson.bell_minutes())
+	# The corridor chatter goes quiet behind menus (but dies down as usual in the ending).
+	_school.pause_sounds(awake_time <= 0.0 and _screen != MenuFlow.Screen.ENDING)
 	_show_classes(awake_time)
 	_update_class()
+	_show_plane()
+	_animate_hop(awake_time)
 	# The bell waits while a menu is open, so it is never missed.
 	if _screen == MenuFlow.Screen.PLAYING and not _desk.is_year_over() and _desk.take_bell():
 		ring_bell()
@@ -324,6 +366,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if _screen == MenuFlow.Screen.SETTINGS and event.is_action_pressed("pause"):
 		_settings_panel.close()
+		get_viewport().set_input_as_handled()
+		return
+	if _screen == MenuFlow.Screen.SNACKS and event.is_action_pressed("pause"):
+		close_snacks()
 		get_viewport().set_input_as_handled()
 		return
 	if _screen == MenuFlow.Screen.SHOP and event.is_action_pressed("pause"):
@@ -365,7 +411,8 @@ func _world_input(event: InputEvent) -> void:
 		toggle_standing()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("eat"):
-		eat_bribe()
+		if not eat_bribe():  # (Food in the other hand goes first.)
+			drink_in_hand()
 		get_viewport().set_input_as_handled()
 
 
@@ -379,6 +426,8 @@ func interact(target: DeskState.Target) -> DeskState.Action:
 		accuse(_looked_seat)
 		return DeskState.Action.WATCH_STUDENT
 	var in_hand: Transform3D = _held_paper.global_transform  # (Where a filed paper flies from.)
+	var caught_in_air: bool = _desk.planes.is_flying()
+	var points_before: int = _desk.points
 	var done: DeskState.Action = _desk.interact(target, _looked_item(target), _surface_spot)
 	_sounds.play(SoundSynth.sound_for_action(done))
 	if done == DeskState.Action.PUT_DOWN_STACKS:
@@ -386,12 +435,21 @@ func interact(target: DeskState.Target) -> DeskState.Action:
 		_show_note(TextFormat.lesson_start_text(_desk.lesson, _desk.room))
 	elif done == DeskState.Action.OPEN_SHOP:
 		open_shop()
+	elif done == DeskState.Action.OPEN_SNACKS:
+		open_snacks()
+	elif done == DeskState.Action.DRINK or done == DeskState.Action.REFILL_COFFEE:
+		_start_sip()
+	elif done == DeskState.Action.CATCH_PLANE:
+		_show_note((Strings.PLANE_CAUGHT_IN_AIR_FORMAT if caught_in_air else Strings.PLANE_CAUGHT_FORMAT)
+			% [Strings.PLANE_NOTES[_desk.planes.note], _desk.points - points_before])
+		_show_plane()
 	var fallen: int = _desk.take_fallen_bribe()
 	if fallen != StudentTest.NO_BRIBE:
 		_show_note(Strings.BRIBE_FELL_OUT_FORMAT % Strings.BRIBE_ITEMS[fallen])
 	if done == DeskState.Action.PUT_DOWN:
 		_file_paper(in_hand)
 		_show_result(_desk.last_result)
+		_celebrate_streak(_desk.last_result)
 		if _desk.take_colleague_thanks():
 			_show_note(Strings.COLLEAGUE_THANKS)
 			_sounds.play(SoundSynth.Sound.MUG)  # (He left a coffee.)
@@ -410,8 +468,75 @@ func eat_bribe() -> bool:
 	if _marking or _screen != MenuFlow.Screen.PLAYING or not _desk.eat_bribe():
 		return false
 	_sounds.play(SoundSynth.sound_for_action(DeskState.Action.EAT_BRIBE))
+	_show_note(Strings.BRIBE_EATEN_NOTE)
 	_refresh()
 	return true
+
+
+## Drinks a cup from the mug in hand (F), wherever the teacher is. Public for tests.
+func drink_in_hand() -> bool:
+	if _marking or _screen != MenuFlow.Screen.PLAYING or not _desk.drink_in_hand():
+		return false
+	_start_sip()
+	_refresh()
+	return true
+
+
+## The mug comes up for a sip, with a slurp and a remark.
+func _start_sip() -> void:
+	_sip_elapsed = 0.0
+	_sounds.play(SoundSynth.Sound.SIP)
+	_show_note(Strings.SIP_NOTES[posmod(_desk.cups_drunk - 1, Strings.SIP_NOTES.size())])
+
+
+## Whether the mug is up for a sip (for tests).
+func is_sipping() -> bool:
+	return _sip_elapsed >= 0.0
+
+
+## The paper plane that is out (see PaperPlanes): gliding over from its thrower, or on the desk.
+func _show_plane() -> void:
+	var planes: PaperPlanes = _desk.planes
+	if planes.take_launch():
+		_sounds.play(SoundSynth.Sound.WHOOSH)
+	if not planes.is_out():
+		_plane.put_away()
+		return
+	_plane.show_flight(_classroom.student(planes.seat).global_position + PLANE_THROW_AT,
+		$Desk.to_global(PLANE_LAND_AT), planes.flight_share())
+
+
+## A streak of perfect tests at a milestone: a banner, a fanfare, and from
+## Config.CLASS_HOP_STREAK on the class hops along. Not over the end of the year.
+func _celebrate_streak(result: Scoring.Result) -> void:
+	var cheer: String = DeskJuice.streak_cheer(result.streak)
+	if cheer.is_empty() or _desk.is_year_over():
+		return
+	var banner := StreakBanner.new(cheer)
+	banner.name = "StreakBanner"
+	_hint.get_parent().add_child(banner)
+	_sounds.play(SoundSynth.Sound.STREAK)
+	if result.streak >= Config.CLASS_HOP_STREAK and _classroom.is_present():
+		_hop_elapsed = 0.0
+
+
+## Plays the class's hop (see _celebrate_streak) on by `delta` seconds.
+func _animate_hop(delta: float) -> void:
+	if _hop_elapsed < 0.0 or delta <= 0.0:
+		return
+	_hop_elapsed += delta
+	var over: bool = _hop_elapsed >= DeskJuice.hop_seconds(_classroom.seat_count())
+	for seat in _classroom.seat_count():
+		_classroom.student(seat).cheer(0.0 if over else DeskJuice.hop_lift(seat, _hop_elapsed))
+	if over:
+		_hop_elapsed = -1.0
+
+
+## Everyone back on their chairs at once (the bell, another year).
+func _stop_hop() -> void:
+	if _hop_elapsed >= 0.0:
+		_hop_elapsed = INF
+		_animate_hop(1.0)
 
 
 ## Which key sheet or bribe `target` is (they are told apart by number).
@@ -478,6 +603,7 @@ func start_marking() -> bool:
 	if _marking or not _desk.can_mark() or not _player.is_seated():
 		return false
 	_marking = true
+	_sip_elapsed = -1.0  # (The mug is put down: the hands hold the test.)
 	_looked_at = DeskState.Target.NONE
 	_player.set_look_enabled(false)
 	_desk.begin_marking()  # (A key in hand goes on top of the key stack on the desk.)
@@ -512,6 +638,8 @@ func toggle_standing() -> bool:
 
 ## Swaps in a different desk state (tests use a tiny pile). Call before playing.
 func use_desk_state(desk: DeskState) -> void:
+	_stop_hop()
+	_sip_elapsed = -1.0
 	_desk = desk
 	_mug_fill.snap(desk.mug_share())  # (A loaded mug shows its level at once.)
 	_points_seen = -1  # (A loaded year's points aren't a change.)
@@ -550,7 +678,7 @@ func _seat_class() -> void:
 ## the frame time while time runs (0 when paused).
 func _show_classes(moving_time: float) -> void:
 	_school.show_classes(_desk.class_room(), _desk.lesson.break_left,
-		SchoolLayout.room_at(_player.global_position), moving_time)
+		SchoolLayout.room_at(_player.global_position), moving_time, get_process_delta_time())
 
 
 ## The pen stand in the classroom corner, with the desk's pen cup moved onto it. It moves
@@ -749,14 +877,24 @@ func _update_mug() -> void:
 	(shape.shape as BoxShape3D).size = _mug_click_size + Vector3(0.0, maxf(taller, 0.0), 0.0)
 	shape.position.y = maxf(taller, 0.0) * 0.5
 	var in_hand: bool = _desk.is_mug_in_hand()
-	_mug.visible = not in_hand  # (Its click target stays: the spot to put it back.)
+	_mug.visible = not in_hand and not is_sipping()  # (Its click target stays: the spot to put it back.)
 	# Out of view while a test is held up or the year is over.
-	_held_mug.visible = in_hand and not _marking and _screen == MenuFlow.Screen.PLAYING
+	_held_mug.visible = (in_hand or is_sipping()) and not _marking and _screen == MenuFlow.Screen.PLAYING
 	_desk_machine.visible = _desk.upgrades.has_desk_coffee_machine()
 
 
 ## The coffee in the mug (and in the thermos window) sinks after a drink and rises when filled.
 func _animate_mug(delta: float) -> void:
+	if is_sipping() and _screen == MenuFlow.Screen.PLAYING:
+		_sip_elapsed += delta
+		if _sip_elapsed >= Config.SIP_SECONDS:
+			_sip_elapsed = -1.0
+			_update_mug()  # (One drunk at the desk is back on its coaster.)
+	var lift: float = DeskJuice.sip_lift(DeskJuice.progress(_sip_elapsed, Config.SIP_SECONDS))
+	var rest: Vector3 = HELD_MUG_AT if _desk.is_mug_in_hand() else HELD_MUG_AT + SIP_FROM_DESK
+	_held_mug.position = rest.lerp(SIP_MUG_AT, lift)
+	_held_mug.rotation.x = SIP_TILT * lift
+	_held_mug.set_steaming(not is_sipping())
 	_mug_fill.aim(_desk.mug_share())
 	var level: float = _mug_fill.advance(delta)
 	_desk_mug.show_level(level)
@@ -842,9 +980,21 @@ func _file_paper(from: Transform3D) -> void:
 	flying.name = "FlyingPaper"
 	add_child(flying)
 	flying.fly(from, _graded_pile.top())
+	var stars: int = DeskJuice.star_count(_desk.last_result.streak) if _desk.last_result.is_perfect() else 0
 	flying.landed.connect(func() -> void:
 		_sounds.play(SoundSynth.Sound.SLAP)
-		_graded_pile.bounce())
+		_graded_pile.bounce()
+		if stars > 0:
+			_throw_stars(stars))
+
+
+## A perfect test: gold stars pop off the graded pile.
+func _throw_stars(count: int) -> void:
+	var burst := StarBurst.new()
+	burst.name = "StarBurst"
+	add_child(burst)
+	burst.global_position = _graded_pile.top().origin
+	burst.burst(count)
 
 
 ## The last test is filed: the ending scene plays, then the year's stats.
@@ -854,7 +1004,11 @@ func _end_year() -> void:
 	stop_marking()
 	_screen = MenuFlow.Screen.ENDING
 	_hint.visible = false
+	_sip_elapsed = -1.0
 	_update_mug()  # The mug in hand is put away.
+	_stop_hop()
+	_desk.planes.clear()
+	_show_plane()
 	_result_label.visible = false
 	_player.set_look_enabled(false)
 	_desk.lesson.break_left = 0.0  # (Everyone in their seat to cheer, even mid walk-in.)
@@ -973,9 +1127,13 @@ func ring_bell() -> void:
 	stop_marking()
 	_sounds.play(SoundSynth.Sound.BELL)
 	_music.duck_for_bell()
+	_stop_hop()  # (Before the class changes over.)
 	_seat_class()
 	_show_note(TextFormat.bell_text(_desk.lesson))
 	_show_note(TextFormat.lesson_report(_desk))
+	var scandal: String = TextFormat.scandal_text(_desk.take_scandal())
+	if not scandal.is_empty():
+		_show_note(scandal)
 	if _desk.take_shop_note():
 		_show_note(Strings.BELL_SHOP_NOTE, Config.SHOP_NOTE_SHOW_SECONDS)
 	save_game()
@@ -997,6 +1155,32 @@ func close_shop() -> void:
 		return
 	_shop.visible = false
 	start_game()
+
+
+## Opens the snack machine (in the teachers' room; not over a menu).
+func open_snacks() -> void:
+	if _screen != MenuFlow.Screen.PLAYING or _marking:
+		return
+	_screen = MenuFlow.Screen.SNACKS
+	_hint.visible = false
+	_player.set_look_enabled(false)
+	_snacks.show_machine(_desk)
+
+
+## Walks away from the snack machine.
+func close_snacks() -> void:
+	if _screen != MenuFlow.Screen.SNACKS:
+		return
+	_snacks.visible = false
+	start_game()
+
+
+func _on_snack_buy(item: SnackMachine.Item) -> void:
+	if _screen != MenuFlow.Screen.SNACKS or not _desk.buy_snack(item):
+		return
+	_sounds.play(SoundSynth.Sound.PURCHASE)
+	_snacks.refresh(_desk)
+	_refresh()
 
 
 func _on_shop_buy(item: int) -> void:
@@ -1096,6 +1280,7 @@ func _show_note(text: String, seconds: float = Config.RESULT_SHOW_SECONDS) -> vo
 		lines = _result_label.text.split("\n")
 	lines.append(text)
 	_result_label.text = "\n".join(lines.slice(maxi(lines.size() - Config.RESULT_MAX_LINES, 0)))
+	_result_label.reset_size()
 	_result_label.visible = true
 	_result_time_left = maxf(_result_time_left, seconds)
 
@@ -1152,13 +1337,20 @@ func _update_points(delta: float) -> void:
 	if _desk.upgrades.has_streak_bonus():
 		points_text += "\n" + Strings.HUD_STREAK_FORMAT % [_desk.perfect_streak,
 			_desk.upgrades.streak_multiplier(_desk.perfect_streak)]
-	if _desk.can_afford_any_upgrade():
+	if _desk.shows_can_buy():
 		points_text += "\n" + Strings.HUD_CAN_BUY
+	var wallet: PackedStringArray = TextFormat.wallet_lines(_desk)
+	if not wallet.is_empty():
+		points_text += "\n" + "\n".join(wallet)
+	var boosted: bool = _desk.boosts.any(func(left: float) -> bool: return left > 0.0)
+	if boosted:
+		_points_show_left = maxf(_points_show_left, Config.POINTS_FADE_SECONDS)  # (Timers stay up.)
 	_points_label.visible = _points_show_left > 0.0 and not _marking and not _showing_year_end()
 	_points_label.modulate.a = clampf(_points_show_left / Config.POINTS_FADE_SECONDS, 0.0, 1.0)
 	if _points_label.text == points_text:
 		return
 	_points_label.text = points_text
+	_points_label.reset_size()
 	# The result line sits just under the points block, however many lines that has.
 	_result_label.position.y = _points_label.position.y + _points_label.get_combined_minimum_size().y \
 		+ HUD_LINE_GAP
@@ -1180,6 +1372,26 @@ func _float_points(change: int) -> void:
 	tween.tween_property(label, "position:y", label.position.y - POINTS_FLOAT_RISE, Config.POINTS_FLOAT_SECONDS)
 	tween.tween_property(label, "modulate:a", 0.0, Config.POINTS_FLOAT_SECONDS).set_ease(Tween.EASE_IN)
 	tween.chain().tween_callback(label.queue_free)
+
+
+## A pile's label written on a little index card lying on the desk, not printed on the wood.
+func _pile_tag(label: Label3D) -> void:
+	label.font = PaperFonts.handwriting()
+	label.font_size = PILE_TAG_FONT_SIZE
+	label.outline_size = 0
+	label.modulate = PILE_TAG_INK
+	var card := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = PILE_TAG_SIZE
+	var paper := StandardMaterial3D.new()
+	paper.albedo_color = PILE_TAG_PAPER
+	box.material = paper
+	card.mesh = box
+	card.name = label.name + "Card"
+	card.position = label.position - Vector3(0.0, PILE_TAG_SIZE.y * 0.5 + 0.0005, 0.0)
+	card.rotation.y = PILE_TAG_TILT if label == _graded_label else -PILE_TAG_TILT
+	label.get_parent().add_child(card)
+	label.rotation.z = card.rotation.y
 
 
 func _update_panel_buttons() -> void:
@@ -1226,8 +1438,14 @@ func _update_hud(delta: float = 0.0) -> void:
 	if _marking and _desk.upgrades.has_mark_stamps():
 		text = Strings.HINT_MARKING_STAMPS
 	var lasting: bool = TextFormat.is_lasting_hint(text)  # (Before any tip is added in front.)
-	if not _marking and captured and BribeItems.is_food(_desk.bribes.kind_in_hand()):
-		text = Strings.HINT_EAT_BRIBE + Strings.HINT_SEPARATOR + text
+	var food: bool = BribeItems.is_food(_desk.bribes.kind_in_hand())
+	if food and _desk.bribes.is_pending_in_hand() and _desk.can_drink_in_hand():
+		food = false  # (It can't be eaten yet, so F drinks.)
+	if not _marking and captured and food:
+		var eat: String = Strings.HINT_BRIBE_ON_HOLD if _desk.bribes.is_pending_in_hand() else Strings.HINT_EAT_BRIBE
+		text = eat + Strings.HINT_SEPARATOR + text
+	elif not _marking and captured and _desk.can_drink_in_hand():
+		text = Strings.HINT_DRINK_IN_HAND + Strings.HINT_SEPARATOR + text
 	if _marking and _paper_panel.is_key_in_front():
 		text = Strings.HINT_KEY_IN_FRONT
 		if _desk.keys.desk.size() > 1:
@@ -1257,6 +1475,7 @@ func _show_hint(text: String, lasting: bool = false, delta: float = 0.0) -> void
 	var shown: String = TextFormat.with_keys(text, _key_words)
 	if _hint.text != shown:
 		_hint.text = shown
+		_hint.reset_size()
 	_hint.visible = _screen == MenuFlow.Screen.PLAYING and _hint_on
 
 

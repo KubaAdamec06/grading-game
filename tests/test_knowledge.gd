@@ -152,3 +152,54 @@ func test_every_category_has_a_name_and_no_knowledge_tier_outruns_its_hints() ->
 		assert_lt(Upgrades.prices(category).size(), Upgrades.KNOWLEDGE_HINTS.size())
 		assert_eq(Upgrades.names(category).size(), Upgrades.prices(category).size())
 		assert_eq(Upgrades.descriptions(category).size(), Upgrades.prices(category).size())
+
+
+func test_history_biology_and_geography_help_their_own_quizzes() -> void:
+	var expected: Array[Upgrades.Hint] = [Upgrades.Hint.NONE, Upgrades.Hint.FLASH,
+		Upgrades.Hint.HIGHLIGHT, Upgrades.Hint.ANSWER]
+	for subject in Upgrades.QUIZ_SUBJECT_HELP.size():
+		var upgrades := Upgrades.new()
+		var help: Upgrades.Category = Upgrades.QUIZ_SUBJECT_HELP[subject]
+		for level in expected.size():
+			assert_eq(upgrades.hint_for(StudentTest.Kind.QUIZ, -1, subject), expected[level],
+				"%s level %d" % [Strings.QUIZ_SUBJECTS[subject], level])
+			for other in Upgrades.QUIZ_SUBJECT_HELP.size():
+				if other != subject:
+					assert_eq(upgrades.hint_for(StudentTest.Kind.QUIZ, -1, other), Upgrades.Hint.NONE,
+						"%s doesn't help %s" % [Strings.QUIZ_SUBJECTS[subject], Strings.QUIZ_SUBJECTS[other]])
+			upgrades.buy(help)
+	var upgrades := Upgrades.new()
+	upgrades.buy(Upgrades.Category.HISTORY_HELP)
+	while upgrades.buy(Upgrades.Category.KEYS):
+		pass
+	assert_eq(upgrades.hint_for(StudentTest.Kind.QUIZ, -1, 1), Upgrades.Hint.ANSWER, "the see-through key still wins")
+	assert_eq(Upgrades.QUIZ_SUBJECT_HELP[0], Upgrades.Category.GEOGRAPHY_HELP, "the atlas helps geography quizzes too")
+
+
+func test_the_held_quiz_gets_its_subjects_help() -> void:
+	var desk := DeskState.new(4, 200)
+	desk.points = 100000
+	for index in 200:
+		var paper: StudentTest = desk.generator.generate(index)
+		if paper.kind == StudentTest.Kind.QUIZ and paper.key_id == 2:
+			desk.held_paper = paper
+			break
+	assert_eq(desk.held_paper.key_id, 2, "found a biology quiz")
+	assert_eq(desk.marking_hint(), Upgrades.Hint.NONE)
+	assert_true(desk.buy_upgrade(Upgrades.Category.BIOLOGY_HELP))
+	assert_eq(desk.marking_hint(), Upgrades.Hint.FLASH)
+
+
+func test_a_save_from_before_history_and_biology_help_still_loads() -> void:
+	var upgrades := Upgrades.new()
+	upgrades.buy(Upgrades.Category.SPELLING_HELP)
+	var data: Dictionary = upgrades.save_state()
+	var old_levels: Array = data["levels"].slice(0, Upgrades.Category.HISTORY_HELP)
+	data["levels"] = old_levels
+	var loaded := Upgrades.new()
+	var reader := SaveReader.new()
+	loaded.load_state(data, reader)
+	assert_true(reader.ok, "loads")
+	assert_eq(loaded.level(Upgrades.Category.SPELLING_HELP), 1)
+	assert_eq(loaded.level(Upgrades.Category.HISTORY_HELP), 0)
+	assert_eq(loaded.level(Upgrades.Category.BIOLOGY_HELP), 0)

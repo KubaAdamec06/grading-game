@@ -31,6 +31,36 @@ static func bounce_scale(t: float) -> float:
 	return 1.0 - Config.PILE_BOUNCE_SQUASH * sin(PI * t)
 
 
+## How far up to the mouth the mug is during a sip (0: at rest .. 1: drinking).
+static func sip_lift(t: float) -> float:
+	if t <= 0.0 or t >= 1.0:
+		return 0.0
+	return smoothstep(0.0, 0.3, t) * (1.0 - smoothstep(0.7, 1.0, t))
+
+
+## How many gold stars a perfect test throws at this `streak`.
+static func star_count(streak: int) -> int:
+	return mini(Config.STARS_BASE + maxi(streak, 0), Config.STARS_MAX)
+
+
+## What to shout at a `streak` of perfect tests, or "" if it isn't one of the milestones.
+static func streak_cheer(streak: int) -> String:
+	var index: int = Config.STREAK_MILESTONES.find(streak)
+	return "" if index < 0 else Strings.STREAK_BANNER_FORMAT % [streak, Strings.STREAK_CHEERS[index]]
+
+
+## How high (m) the student in `seat` is `elapsed` seconds into the class's hop: one after
+## another, like a wave.
+static func hop_lift(seat: int, elapsed: float) -> float:
+	var t: float = progress(elapsed - seat * Config.CLASS_HOP_DELAY, Config.CLASS_HOP_SECONDS)
+	return Config.CLASS_HOP_HEIGHT * sin(PI * t) if t < 1.0 else 0.0
+
+
+## How long the whole hop of `seats` students takes (s).
+static func hop_seconds(seats: int) -> float:
+	return maxi(seats - 1, 0) * Config.CLASS_HOP_DELAY + Config.CLASS_HOP_SECONDS
+
+
 ## How far the paper is pushed (pixels) while it shakes from a stamp: wobbles that die down.
 static func shake_offset(t: float) -> Vector2:
 	if t <= 0.0 or t >= 1.0:

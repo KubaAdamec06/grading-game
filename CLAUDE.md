@@ -53,6 +53,12 @@ Build the game in small milestones (one feature at a time). For each milestone:
 ## Current status (handoff, 2026-12-18)
 - Milestones 1–55 are done, committed and pushed (last: "Milestone 55: release packaging").
   All 707 tests passed at the M55 commit.
+- M56 in short: F ("eat") also drinks from the mug in hand (`DeskState.drink_in_hand`, food first);
+  every drink plays a sip (`main._start_sip`, `DeskJuice.sip_lift`). `HeldPaper` cuts every line to
+  the sheet. `PaperPlanes` (logic: when, flight, points) shown by `PaperPlane`; the optional save key is
+  "planes_caught". Perfect tests: `StarBurst`, `StreakBanner` at Config.STREAK_MILESTONES, class hop.
+- The suite is quick in parts: run 8 Godot processes at once, each with some of the test files
+  (-gtest=a,b,c) and its own APPDATA folder, so their user:// test saves don't collide (~30 s).
 - M55 in short: the game is called **Teachers Duty** (the user's choice, spelled so). The
   user folder stays "Godot/app_userdata/Grading Game" (project.godot custom_user_dir_name) on
   purpose so old saves load: don't "fix" it. Music is ~112 kbps .ogg (ffmpeg, installed via

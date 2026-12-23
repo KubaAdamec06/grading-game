@@ -12,7 +12,7 @@ func _rich_desk() -> DeskState:
 	return desk
 
 
-func test_every_letter_stamp_costs_the_same() -> void:
+func test_every_letter_stamp_has_the_same_base_price() -> void:
 	for letter in LetterGrade.COUNT:
 		assert_eq(Upgrades.stamp_price(letter as Upgrades.Stamp), Config.STAMP_LETTER_PRICE)
 	assert_gt(Config.STAMP_CHECK_PRICE, Config.STAMP_CROSS_PRICE, "checks come up more: worth more")
@@ -20,6 +20,24 @@ func test_every_letter_stamp_costs_the_same() -> void:
 		if stamp != Upgrades.Stamp.AUTO:
 			assert_gt(Config.STAMP_AUTO_PRICE, Upgrades.stamp_price(stamp), "the auto-stamp costs most")
 	assert_gte(Config.STAMP_AUTO_PRICE, 700)
+
+
+func test_each_letter_stamp_owned_puts_the_next_one_up() -> void:
+	var desk := _rich_desk()
+	var base: int = Config.STAMP_LETTER_PRICE
+	var expected: Array[int] = []
+	for owned in LetterGrade.COUNT:
+		expected.append(roundi(base * (1.0 + Config.STAMP_LETTER_PRICE_STEP * owned)))
+	assert_eq(expected[0], base, "the first one at the plain price")
+	var order: Array[Upgrades.Stamp] = [Upgrades.Stamp.C, Upgrades.Stamp.B, Upgrades.Stamp.F,
+		Upgrades.Stamp.A, Upgrades.Stamp.D]
+	for i in order.size():
+		for other in order.slice(i):
+			assert_eq(desk.upgrades.stamp_cost(other), expected[i], "every letter left costs the same")
+		var before: int = desk.points
+		assert_true(desk.buy_stamp(order[i]))
+		assert_eq(before - desk.points, expected[i], "letter %d paid its price" % (i + 1))
+	assert_eq(desk.upgrades.stamp_cost(Upgrades.Stamp.CROSS), Config.STAMP_CROSS_PRICE, "mark stamps don't go up")
 
 
 func test_buying_a_stamp_takes_its_price_once() -> void:

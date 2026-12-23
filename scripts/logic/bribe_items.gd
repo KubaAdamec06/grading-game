@@ -2,15 +2,21 @@ class_name BribeItems
 extends RefCounted
 ## The bribes out of their tests and not yet in the drawer or eaten. Each lies on the teacher's
 ## desk (where it fell out, or put back there), is in the teacher's hand (one at a time), or
-## lies somewhere else in the school exactly where it was put down. No effect on the game.
+## lies somewhere else in the school exactly where it was put down. The newest is on hold
+## (`pending`) until its test is filed: it can be moved about but not eaten or kept in the
+## drawer, since it isn't the teacher's yet (see DeskState: the grade decides).
 
 enum Place { DESK, HAND, WORLD }
+## The $5 bill (a Strings.BRIBE_ITEMS index): taken, it goes into the wallet (Config.BRIBE_CASH_VALUE).
+const CASH: int = 0
 
 ## Per item: its kind (a Strings.BRIBE_ITEMS index), where it is (a Place), and where it lies
 ## when in the WORLD (global position; unused otherwise).
 var kinds: Array[int] = []
 var places: Array[int] = []
 var spots: Array[Vector3] = []
+## The item whose test hasn't been filed yet (on hold), or -1.
+var pending: int = -1
 
 
 ## Whether a bribe of `kind` can be eaten (the chocolate bar, the cupcake, the apple).
@@ -26,11 +32,36 @@ func is_valid(item: int) -> bool:
 	return item >= 0 and item < kinds.size()
 
 
-## A bribe falls out of its test onto the desk.
+## A bribe falls out of its test onto the desk, on hold until the test is filed.
 func appear(kind: int) -> void:
 	kinds.append(kind)
 	places.append(Place.DESK)
 	spots.append(Vector3.ZERO)
+	pending = kinds.size() - 1
+
+
+## Whether the item in hand is the one on hold.
+func is_pending_in_hand() -> bool:
+	return pending >= 0 and in_hand() == pending
+
+
+## The item on hold goes back with its test (wherever it is). Returns whether it was still
+## there to go back.
+func give_back_pending() -> bool:
+	if pending < 0:
+		return false
+	_remove(pending)
+	return true
+
+
+func _remove(item: int) -> void:
+	kinds.remove_at(item)
+	places.remove_at(item)
+	spots.remove_at(item)
+	if pending == item:
+		pending = -1
+	elif pending > item:
+		pending -= 1
 
 
 ## The item in hand, or -1.
@@ -82,9 +113,7 @@ func let_go() -> int:
 	if item < 0:
 		return StudentTest.NO_BRIBE
 	var kind: int = kinds[item]
-	kinds.remove_at(item)
-	places.remove_at(item)
-	spots.remove_at(item)
+	_remove(item)
 	return kind
 
 
@@ -101,7 +130,7 @@ func save_state() -> Dictionary:
 	var where: Array = []
 	for item in kinds.size():
 		where.append(SaveReader.from_vector3(spots[item]))
-	return {"kinds": kinds.duplicate(), "places": places.duplicate(), "spots": where}
+	return {"kinds": kinds.duplicate(), "places": places.duplicate(), "spots": where, "pending": pending}
 
 
 ## Loads what save_state wrote. A broken entry is reported to `reader` and nothing is loaded.
@@ -123,6 +152,12 @@ func load_state(data: Dictionary, reader: SaveReader) -> void:
 		loaded_spots.append(reader.vector3(raw, "bribe"))
 	if not reader.ok:
 		return
+	# (Saves from before bribes were on hold have none on hold.)
+	var loaded_pending: int = reader.integer(data, "pending", -1, loaded_kinds.size() - 1) \
+		if data.has("pending") else -1
+	if not reader.ok:
+		return
 	kinds = loaded_kinds
 	places = loaded_places
 	spots = loaded_spots
+	pending = loaded_pending

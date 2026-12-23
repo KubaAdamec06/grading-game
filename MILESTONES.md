@@ -2,7 +2,7 @@
 
 Each milestone is small, tested, reviewed and committed on its own (see CLAUDE.md workflow).
 
-**Next milestone: none planned (all of 1–55 are done; ask the user what's next).** Done: 1–55. Update this line whenever a
+**Next milestone: none planned (all of 1–56 are done; ask the user what's next).** Done: 1–56. Update this line whenever a
 milestone is committed. Each milestone starts in a fresh conversation, so this line and
 CLAUDE.md are what carry over.
 
@@ -302,3 +302,9 @@ strings.gd. The plan is no big refactor: change only what each milestone needs.
     TeachersDuty.exe); music re-encoded to ~112 kbps .ogg (Web index.pck 9.1 -> 5.4 MB);
     build/store/ holds teachers_duty.gif and the Web/Windows zips (not in git);
     tests/test_release.gd plays a whole Short term from the title to the stats screen.
+
+56. **Little joys** — the user's fixes and a free hand: F drinks from the mug in hand; Mr. Novak's
+    tests no longer run off the sheet in hand; steam, sips, streak celebrations, paper planes.
+    Done: `DeskState.drink_in_hand`, `HeldPaper._cut` (every line fitted, the title's class on its
+    own line), `CoffeeSteam`, `StarBurst`, `StreakBanner`, `PaperPlanes` (logic) and `PaperPlane`;
+    curves in `DeskJuice`; tests in tests/test_sauce.gd.

@@ -5,7 +5,7 @@ extends RefCounted
 ## What the player is looking at.
 enum Target {
 	NONE, UNGRADED_PILE, GRADED_PILE, DRAWER, PEN_CUP, COFFEE_MACHINE, MUG, ADVANCED_PILE, STUDENT,
-	CATALOG, NEXT_DESK, OTHER_DESK, KEY_SHEET, SURFACE, BRIBE,
+	CATALOG, NEXT_DESK, OTHER_DESK, KEY_SHEET, SURFACE, BRIBE, SNACK_MACHINE, PLANE,
 }
 ## What using it (E) would do (also picks the hint text).
 enum Action {
@@ -15,7 +15,8 @@ enum Action {
 	PICK_UP_STACKS, PUT_DOWN_STACKS, CARRYING, WRONG_ROOM, OPEN_SHOP,
 	TAKE_MUG, PUT_DOWN_MUG, DRINK, FILL_MUG, MUG_FULL, NEED_MUG,
 	RETURN_KEY, PUT_DOWN_KEY, BURY_KEY, DIG_KEY, DIGGING, LEAFING,
-	TAKE_BRIBE, PUT_DOWN_BRIBE, STASH_BRIBE, EAT_BRIBE,
+	TAKE_BRIBE, PUT_DOWN_BRIBE, STASH_BRIBE, EAT_BRIBE, BRIBE_ON_HOLD, OPEN_SNACKS,
+	CATCH_PLANE,
 }
 
 ## The teacher's own things (desk, mug, the pen stand in the corner): out of reach while carrying
@@ -96,6 +97,21 @@ var bribe_stash: Array[int] = []
 var bribes := BribeItems.new()
 ## How many bribes were eaten.
 var bribes_eaten: int = 0
+## Bribes taken (the A they asked for written), handed back with an honest grade, and how
+## many taken ones the principal found when re-checking.
+var bribe_deals: int = 0
+var bribes_returned: int = 0
+var bribes_caught: int = 0
+## Bribed papers filed this lesson, which the principal may re-check at the bell (the
+## suspicion: see _principal_check).
+var deals_unchecked: int = 0
+## What the principal's last re-check found (deals, points off), until taken: see take_scandal().
+var _scandal_deals: int = 0
+var _scandal_penalty: int = 0
+## Cash for the snack machine (from cheaters caught and cash bribes taken), and the seconds
+## each boost (SnackMachine.Boost) still lasts.
+var cash: int = 0
+var boosts: Array[float] = [0.0, 0.0, 0.0, 0.0]
 ## The kind of the bribe that just fell out of a test onto the desk (until taken), or
 ## StudentTest.NO_BRIBE.
 var _fallen_bribe: int = StudentTest.NO_BRIBE
@@ -107,6 +123,8 @@ var teacher_present: bool = true
 var carrying: bool = false
 ## The class in front of the desk (who is cheating).
 var class_watch: ClassWatch
+## The paper planes the class throws at the desk.
+var planes: PaperPlanes
 ## Cheats that got away since main last showed a note; see take_missed_cheats().
 var _missed_cheats: int = 0
 ## The lesson clock; see take_bell().
@@ -123,6 +141,7 @@ func _init(seed_of_year: int, total_tests: int = Config.PILE_SIZE) -> void:
 	pile = PileState.new(total_tests)
 	generator = TestGenerator.new(seed_of_year, pile.total)
 	class_watch = ClassWatch.new(seed_of_year)
+	planes = PaperPlanes.new(seed_of_year)
 
 
 ## A new year of `length`: its pile size and its upgrade prices.
@@ -147,6 +166,10 @@ func action_for(target: Target, key: int = StudentTest.NO_KEY) -> Action:
 	match target:
 		Target.CATALOG:
 			return Action.OPEN_SHOP
+		Target.SNACK_MACHINE:
+			return Action.OPEN_SNACKS
+		Target.PLANE:
+			return Action.CATCH_PLANE if planes.is_out() else Action.NONE
 		Target.NEXT_DESK:
 			return Action.PUT_DOWN_STACKS if carrying else Action.NONE
 		Target.OTHER_DESK:
@@ -180,7 +203,7 @@ func action_for(target: Target, key: int = StudentTest.NO_KEY) -> Action:
 			if keys.in_hand() != StudentTest.NO_KEY:
 				return Action.RETURN_KEY
 			if bribes.in_hand() >= 0:
-				return Action.STASH_BRIBE
+				return Action.BRIBE_ON_HOLD if bribes.is_pending_in_hand() else Action.STASH_BRIBE
 			return Action.CLOSE_DRAWER
 		Target.KEY_SHEET:
 			if is_leafing():
@@ -239,13 +262,34 @@ func take_fallen_bribe() -> int:
 	return kind
 
 
-## Eats the bribe in hand if it is food. Returns whether it was eaten.
+## Eats the bribe in hand if it is food and the teacher's (not on hold): it tops up the coffee.
+## Returns whether it was eaten.
 func eat_bribe() -> bool:
-	if not BribeItems.is_food(bribes.kind_in_hand()):
+	if not BribeItems.is_food(bribes.kind_in_hand()) or bribes.is_pending_in_hand():
 		return false
-	bribes.let_go()
+	var kind: int = bribes.let_go()
 	bribes_eaten += 1
+	coffee.level = minf(coffee.level + Config.BRIBE_FOOD_COFFEE.get(kind, 0.0), 1.0)
 	return true
+
+
+## Whether there is coffee in the mug in hand to drink (and room for it), wherever the teacher is.
+func can_drink_in_hand() -> bool:
+	return is_mug_in_hand() and mug_cups > 0 and not coffee.is_full()
+
+
+## Drinks a cup from the mug in hand. Returns whether there was one to drink.
+func drink_in_hand() -> bool:
+	if not can_drink_in_hand():
+		return false
+	_drink_cup()
+	return true
+
+
+func _drink_cup() -> void:
+	mug_cups -= 1
+	coffee.refill()
+	cups_drunk += 1
 
 
 ## Points at the student in `seat`: a cheater is caught (bonus points), an innocent student
@@ -257,8 +301,7 @@ func accuse(seat: int) -> ClassWatch.Cheat:
 	if kind == ClassWatch.Cheat.NONE:
 		points = maxi(points - Config.CHEAT_FALSE_ACCUSATION_PENALTY, 0)
 	else:
-		points += Config.CHEAT_CATCH_POINTS
-		points_earned += Config.CHEAT_CATCH_POINTS
+		cash += Config.CHEAT_CATCH_CASH
 	return kind
 
 
@@ -336,12 +379,17 @@ func tick(seconds: float, paused: bool) -> void:
 		if _dig_left <= 0.0:
 			_dug_out = keys.dig_out(_digging)
 			_digging = StudentTest.NO_KEY
-	coffee.drain(seconds * upgrades.coffee_drain_multiplier())
+	for boost in boosts.size():
+		boosts[boost] = maxf(boosts[boost] - seconds, 0.0)
+	if not is_boosted(SnackMachine.Boost.NO_DRAIN):
+		coffee.drain(seconds * upgrades.coffee_drain_multiplier())
+	class_watch.hold_cheats = is_boosted(SnackMachine.Boost.QUIET_CLASS)
 	if lesson.ringing:
 		lesson.tick(seconds)  # Break time: the classes are out (the break runs on).
 		return
 	if SchoolBreak.phase(lesson.break_left) == SchoolBreak.Phase.SEATED:  # (Not while walking in.)
 		class_watch.tick(seconds, teacher_present)
+		planes.tick(seconds, teacher_present)
 		var got_away: int = class_watch.take_missed()
 		if got_away > 0:
 			points = maxi(points - got_away * Config.CHEAT_MISSED_PENALTY, 0)
@@ -349,6 +397,8 @@ func tick(seconds: float, paused: bool) -> void:
 	if lesson.tick(seconds):
 		_bell = true
 		class_watch.calm_down()
+		planes.clear()
+		_principal_check()
 
 
 ## True while the teacher is digging a key sheet out of the graded pile (see Action.DIG_KEY).
@@ -395,6 +445,8 @@ func is_leafing() -> bool:
 
 ## How far (pixels) the pen's line wobbles: a tired hand shakes (less with a smooth nib).
 func pen_shake() -> float:
+	if is_boosted(SnackMachine.Boost.STEADY_HAND):
+		return 0.0
 	return coffee.pen_shake() * upgrades.pen_shake_multiplier()
 
 
@@ -439,7 +491,7 @@ func marking_hint(max_quick_maffs_level: int = -1) -> Upgrades.Hint:
 	if held_paper.is_advanced:
 		cap = Config.ADVANCED_QUICK_MAFFS_MAX_LEVEL if cap < 0 \
 			else mini(cap, Config.ADVANCED_QUICK_MAFFS_MAX_LEVEL)
-	return upgrades.hint_for(held_paper.kind, cap)
+	return upgrades.hint_for(held_paper.kind, cap, held_paper.key_id)
 
 
 ## True if the key read while marking (see marking_key_id) is the one for the quiz in hand.
@@ -595,6 +647,13 @@ func is_out_of_ink() -> bool:
 
 
 ## True if at least one upgrade in the shop is affordable right now.
+## Whether the HUD reminds the player that they can afford an upgrade: only once the first
+## lesson's bell has rung (the shop is in the cabinet, and leaving the first lesson to go
+## shopping would leave the class alone before the player has learnt the room).
+func shows_can_buy() -> bool:
+	return (lesson.number > 1 or lesson.ringing) and can_afford_any_upgrade()
+
+
 func can_afford_any_upgrade() -> bool:
 	for item in Upgrades.all_items():
 		var price: int = upgrades.item_price(item)
@@ -681,6 +740,11 @@ func _score_held_paper() -> void:
 		last_result.streak = perfect_streak
 	else:
 		perfect_streak = 0
+	if is_boosted(SnackMachine.Boost.LUCKY) and last_result.points > 0:
+		var extra: int = roundi(last_result.points * (Config.LUCKY_POINTS_MULTIPLIER - 1.0))
+		last_result.points += extra
+		last_result.bonus += extra
+	_settle_bribe(last_result)
 	points += last_result.points
 	points_earned += last_result.points
 	if last_result.is_perfect():
@@ -689,6 +753,94 @@ func _score_held_paper() -> void:
 	decisions_total += marks + 1
 	decisions_right += marks - last_result.wrong_marks + (1 if last_result.grade_right else 0)
 	held_paper = null
+
+
+## What the grade on the paper being filed decided about its bribe (if any): the deal keeps
+## it (and adds to the suspicion), an honest grade hands it back for a bonus, any other grade
+## hands it back too; a gift is simply the teacher's.
+func _settle_bribe(result: Scoring.Result) -> void:
+	match result.bribe:
+		Scoring.Bribe.DEAL:
+			bribe_deals += 1
+			deals_unchecked += 1
+			_keep_pending_bribe(result)
+		Scoring.Bribe.HONEST:
+			if bribes.give_back_pending():
+				result.honesty_bonus = Config.BRIBE_HONESTY_BONUS
+				result.points += result.honesty_bonus
+				bribes_returned += 1
+		Scoring.Bribe.RETURNED:
+			bribes.give_back_pending()
+		Scoring.Bribe.GIFT:
+			_keep_pending_bribe(result)
+
+
+## The bribe on hold is the teacher's now: cash goes into the wallet, anything else stays put.
+func _keep_pending_bribe(result: Scoring.Result) -> void:
+	if bribes.pending >= 0 and bribes.kinds[bribes.pending] == BribeItems.CASH:
+		bribes.give_back_pending()  # (Off the desk: into the wallet.)
+		cash += Config.BRIBE_CASH_VALUE
+		result.cash = Config.BRIBE_CASH_VALUE
+	bribes.pending = -1
+
+
+# --- The snack machine ---
+
+## Whether there's cash enough for `item`.
+func can_buy_snack(item: SnackMachine.Item) -> bool:
+	return cash >= SnackMachine.price(item)
+
+
+## Buys `item`: a snack tops up the coffee meter, a boost starts (or lasts longer). Returns
+## whether it was bought.
+func buy_snack(item: SnackMachine.Item) -> bool:
+	if not can_buy_snack(item):
+		return false
+	cash -= SnackMachine.price(item)
+	coffee.level = minf(coffee.level + SnackMachine.coffee(item), 1.0)
+	var boost: int = SnackMachine.boost(item)
+	if boost >= 0:
+		var length: float = SnackMachine.boost_seconds(item)
+		boosts[boost] = minf(boosts[boost] + length, length * Config.SNACK_BOOST_MAX_STACK)
+	return true
+
+
+## Whether `boost` (SnackMachine.Boost) is on now.
+func is_boosted(boost: int) -> bool:
+	return boosts[boost] > 0.0
+
+
+## At the bell the principal may re-check this lesson's bribed papers (see
+## Config.BRIBE_SUSPICION_PER_DEAL): found out, points come off for each. Either way they are
+## behind the teacher after that: each deal is a single gamble. Seeded, so a year plays the same.
+func _principal_check() -> void:
+	if deals_unchecked <= 0:
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([game_seed, lesson.number, "principal"])
+	var chance: float = minf(deals_unchecked * Config.BRIBE_SUSPICION_PER_DEAL, Config.BRIBE_SUSPICION_MAX)
+	if rng.randf() >= chance:
+		deals_unchecked = 0  # (Got away with it.)
+		return
+	_scandal_deals = deals_unchecked
+	_scandal_penalty = deals_unchecked * Config.BRIBE_CAUGHT_PENALTY
+	points = maxi(points - _scandal_penalty, 0)
+	bribes_caught += deals_unchecked
+	deals_unchecked = 0
+
+
+## How likely the principal is to re-check at the next bell (0 to 1).
+func suspicion() -> float:
+	return minf(deals_unchecked * Config.BRIBE_SUSPICION_PER_DEAL, Config.BRIBE_SUSPICION_MAX)
+
+
+## What the principal's re-check at the last bell found, once: [bribed papers, points off], or
+## [0, 0] if nothing.
+func take_scandal() -> Array[int]:
+	var found: Array[int] = [_scandal_deals, _scandal_penalty]
+	_scandal_deals = 0
+	_scandal_penalty = 0
+	return found
 
 
 ## Clicks on `target`. Returns the action that actually happened (NONE if nothing did).
@@ -738,6 +890,8 @@ func interact(target: Target, key: int = StudentTest.NO_KEY, spot: Vector3 = Vec
 		Action.OPEN_SHOP:
 			shop_note_done = true  # (Found the catalog already.)
 			return Action.OPEN_SHOP
+		Action.OPEN_SNACKS:
+			return Action.OPEN_SNACKS
 		Action.OPEN_DRAWER:
 			drawer_open = true
 			return Action.OPEN_DRAWER
@@ -803,10 +957,13 @@ func interact(target: Target, key: int = StudentTest.NO_KEY, spot: Vector3 = Vec
 			_mug_in_hand = false
 			return Action.PUT_DOWN_MUG
 		Action.DRINK:
-			mug_cups -= 1
-			coffee.refill()
-			cups_drunk += 1
+			_drink_cup()
 			return Action.DRINK
+		Action.CATCH_PLANE:
+			var earned: int = planes.catch_plane()
+			points += earned
+			points_earned += earned
+			return Action.CATCH_PLANE
 		Action.FILL_MUG:
 			mug_cups = mug_capacity()
 			return Action.FILL_MUG
@@ -839,7 +996,10 @@ func save_state() -> Dictionary:
 		"colleague": colleague.save_state(), "colleague_thanks": _colleague_thanks,
 		"bribes_found": bribes_found, "bribe_stash": bribe_stash.duplicate(),
 		"bribes": bribes.save_state(), "bribes_eaten": bribes_eaten,
-		"shop_note_done": shop_note_done,
+		"bribe_deals": bribe_deals, "bribes_returned": bribes_returned, "bribes_caught": bribes_caught,
+		"deals_unchecked": deals_unchecked, "cash": cash,
+		"boosts": boosts.duplicate(),
+		"shop_note_done": shop_note_done, "planes_caught": planes.caught,
 		"room": room, "carrying": carrying, "class": class_watch.save_state(),
 		"lesson": lesson.save_state(),
 	}
@@ -891,8 +1051,24 @@ func _load_state(data: Dictionary, reader: SaveReader) -> void:
 	if data.has("bribes"):
 		bribes.load_state(reader.dict(data, "bribes"), reader)
 	bribes_eaten = reader.integer(data, "bribes_eaten", 0, 1 << 30) if data.has("bribes_eaten") else 0
+	# (Saves from before the bribes asked for anything have no deals.)
+	bribe_deals = reader.integer(data, "bribe_deals", 0, 1 << 30) if data.has("bribe_deals") else 0
+	bribes_returned = reader.integer(data, "bribes_returned", 0, 1 << 30) if data.has("bribes_returned") else 0
+	bribes_caught = reader.integer(data, "bribes_caught", 0, 1 << 30) if data.has("bribes_caught") else 0
+	deals_unchecked = reader.integer(data, "deals_unchecked", 0, 1 << 30) if data.has("deals_unchecked") else 0
+	# (Saves from before the snack machine have nothing to spend there.)
+	cash = reader.integer(data, "cash", 0, 1 << 30) if data.has("cash") else 0
+	if data.has("boosts"):
+		var saved_boosts = data.get("boosts")
+		if not saved_boosts is Array or (saved_boosts as Array).size() != boosts.size():
+			reader.fail("boosts")
+		else:
+			for boost in boosts.size():
+				boosts[boost] = reader.number({"boosts": saved_boosts[boost]}, "boosts", 0.0, 1.0e5)
 	# (Saves from before the note have played on already: no note for them.)
 	shop_note_done = reader.boolean(data, "shop_note_done") if data.has("shop_note_done") else true
+	# (Saves from before the paper planes have none.)
+	planes.caught = reader.integer(data, "planes_caught", 0, 1 << 30) if data.has("planes_caught") else 0
 	room = reader.integer(data, "room", 0, SchoolLayout.ROOM_COUNT - 1)
 	carrying = reader.boolean(data, "carrying")
 	class_watch.load_state(reader.dict(data, "class"), reader)

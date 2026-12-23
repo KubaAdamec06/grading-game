@@ -21,7 +21,9 @@ func show_paper(paper: StudentTest) -> void:
 	if paper == null:
 		_text.text = ""
 		return
-	var lines: PackedStringArray = TextFormat.held_paper_header(paper)
+	var lines := PackedStringArray()
+	for line in TextFormat.held_paper_header(paper):
+		lines.append(_cut(line))
 	for i in paper.questions.size():
 		lines.append(_fitting_line(paper.questions[i], i))
 	_text.text = "\n".join(lines)
@@ -46,7 +48,17 @@ func _fitting_line(question: Question, index: int) -> String:
 	while _width(line) > LINE_WIDTH and chars > 0:
 		chars -= 1
 		line = TextFormat.held_question_line(question, index, chars)
-	return line
+	return _cut(line)  # (A long answer can be too wide all by itself.)
+
+
+## `line`, cut short with "…" if it is wider than the sheet.
+func _cut(line: String) -> String:
+	var cut: String = line
+	var chars: int = line.length()
+	while _width(cut) > LINE_WIDTH and chars > 0:
+		chars -= 1
+		cut = line.left(chars).strip_edges(false) + Strings.PAPER_SHORTENED
+	return cut
 
 
 func _width(line: String) -> float:

@@ -114,11 +114,12 @@ func test_stats_come_from_the_desk() -> void:
 	desk.bribes_found = 5
 	desk.bribes_eaten = 2
 	desk.bribe_stash.append(0)
+	desk.bribe_deals = 3
 	desk.play_seconds = 900.0
 	var stats := AnnualReview.stats_of(desk)
 	assert_eq(stats.graded, 40)
 	assert_eq(stats.cups, 6)
-	assert_eq(stats.bribes_taken, 3, "eaten and kept")
+	assert_eq(stats.bribes_taken, 3, "the deals taken")
 	assert_eq(stats.bribes_found, 5)
 	assert_eq(stats.play_seconds, 900.0)
 	assert_eq(stats.accuracy_percent, desk.accuracy_percent())

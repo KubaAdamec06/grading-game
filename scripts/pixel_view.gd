@@ -8,13 +8,14 @@ extends CanvasLayer
 ## At least this many rows of world pixels, whatever the window size. Each world pixel is a whole
 ## number of screen pixels wide (so nothing shimmers): 2 at 720p, 3 at 1080p, 4 at 1440p.
 const TARGET_ROWS: int = 360
-## Colour steps per channel and dither strength for the palette shader.
-const COLOR_LEVELS: float = 12.0
-const DITHER_STRENGTH: float = 0.35
+## How strongly the palette shader dithers between neighbouring palette colours.
+const DITHER_STRENGTH: float = 0.22
 ## Runs after the player and HeldPaper have moved this frame.
 const FOLLOW_PRIORITY: int = 1000
 
 const PALETTE_SHADER: Shader = preload("res://shaders/pixel_palette.gdshader")
+## The world's one palette as a nearest-colour lookup (tools/make_palette.py makes it).
+const PALETTE_LUT: Texture2D = preload("res://assets/palette/palette_lut.png")
 
 ## The camera whose view is shown (set in the scene).
 @export var source_camera: Camera3D
@@ -53,7 +54,7 @@ func _ready() -> void:
 	_screen.texture = _viewport.get_texture()
 	var material := ShaderMaterial.new()
 	material.shader = PALETTE_SHADER
-	material.set_shader_parameter("color_levels", COLOR_LEVELS)
+	material.set_shader_parameter("palette_lut", PALETTE_LUT)
 	material.set_shader_parameter("dither_strength", DITHER_STRENGTH)
 	_screen.material = material
 	add_child(_screen)

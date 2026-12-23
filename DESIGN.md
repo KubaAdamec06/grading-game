@@ -71,7 +71,7 @@ Accurate grading earns points: a perfect test pays in full, each wrong mark cost
 | Category | Upgrade path |
 | --- | --- |
 | Coffee | Slower drain, bigger mug (2 cups), thermos (4 cups), coffee machine on the desk (no more getting up) |
-| Stamps | Bought one by one: a grade stamp per letter A, B, C, D, F (all the same price; with 5 questions B and C come up most, F almost never: which ones are worth it is for the player to find out), a check stamp and a cross stamp (a click in an answer's mark spot stamps it, no ink), and the auto-stamp last (the grade stamps itself; only once every letter is owned, the most expensive). A click in the grade circle stamps the grade only if that letter's stamp is owned. A stamp rack on the desk fills up as they are bought. Drawing by hand always still works |
+| Stamps | Bought one by one: a grade stamp per letter A, B, C, D, F (any letter costs the same, but each letter stamp owned makes the next one 50% of the base price dearer, so the first pick matters; B and C come up a little more than the others: which ones are worth it is for the player to find out), a check stamp and a cross stamp (a click in an answer's mark spot stamps it, no ink), and the auto-stamp last (the grade stamps itself; only once every letter is owned, the most expensive). A click in the grade circle stamps the grade only if that letter's stamp is owned. A stamp rack on the desk fills up as they are bought. Drawing by hand always still works |
 | Keys | Labelled dividers (the drawer is sorted: the right key lights up and is taken at once), key ring (keys left away from the desk snap back to the drawer, never lost; the desk stack and the graded pile keep theirs), see-through key (shows which answers don't match). ("Mostly A" answers: maybe later) |
 | Pens | More ink, a smooth nib (a steady line even when tired), pen holder with spares within reach |
 | Quick Maffs | Hint flashes on wrong answers, faint highlight on wrong answers, instant result at a glance |
@@ -94,6 +94,31 @@ A colleague knocks 3 to 4 times throughout the game and asks for help with their
 ### Bribes
 
 Now and then a test arrives with something taped inside (cash, a candy bar) and a funny note. Bribes have no gameplay effect: anything pocketed goes into a desk drawer that slowly fills up. (Milestone 44: each bribe is a real object on the desk: pick it up with E, eat it if it's food, put it down anywhere or keep it in the drawer.)
+
+Every bribe hopes for an A, and the grade decides (playtest, after milestone 55):
+- **The deal**: write the A and the bribe is yours (no wrong-grade penalty: that's the deal). Food tops up the coffee meter when eaten (chocolate, cupcake, apple); cash and the rest are only trophies for the drawer (cash gives no points).
+- **Honest**: write the grade the paper deserves and the bribe goes back with it, for a small honesty bonus. Any other wrong grade sends it back too, without the bonus.
+- **A gift**: on a paper that earns its A anyway, the bribe is simply yours.
+- Until the test is filed the bribe is on hold: it can be picked up and moved, not eaten or put in the drawer.
+- **The principal**: at every bell, that lesson's bribed papers might be re-checked: the chance grows with each (20% each, up to 80%). Found out, each costs 40 points; not found, they are safe for good. One deal a lesson is a small gamble, a greedy lesson is asking for it.
+
+### The snack machine (teachers' room)
+
+Everything costs **cash**, a currency apart from points (which only grading earns). Cash comes from:
+- **Catching cheaters**: $1 each (catching earns no points; a cheater who gets away still costs points).
+- **Bribes taken**: 40% of bribes are a $5 bill; taken (the deal, or a gift) it goes straight into the wallet. Handing a bribe back earns points instead.
+
+Snacks top up the coffee meter (candy bar, crisps, an iced coffee can). Boosts last a while: an energy drink (coffee doesn't run down), mint gum (no pen shake), a fortune cookie (nobody starts cheating), a lucky pretzel (+50% points per test). Buying a boost again while it lasts adds its time, up to twice its length. The cash and running boosts show on the points sticky note.
+
+### Cheaters (playtest tuning)
+
+Fewer of them (one every 45-90 s). One that gets away costs 25 points; catching one pays $1 for the snack machine. The innocent noises were slowed to match, so a noise is still as likely to be a false alarm.
+
+### Little joys (milestone 56)
+
+- **Coffee anywhere**: F drinks from the mug in hand, wherever the teacher is (food in the other hand is eaten first). Every cup comes with a sip animation and a remark.
+- **Perfect streaks**: each perfect test pops gold stars off the graded pile; milestones (3, 5, 10, 15... in a row) get a banner and a fanfare, and from 10 on the class hops along. No points in it: that's the streak chart's job.
+- **Paper planes**: every minute or two of class someone throws a plane at the desk with a note on it. Caught in mid-air it pays 8 points, picked up off the desk 3; left alone it is swept away.
 
 ## Ending
 

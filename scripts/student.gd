@@ -56,6 +56,23 @@ const NOTE_LEAN: float = 0.2
 const NOTE_HEAD_TURN: float = 0.7
 const NOTE_REACH := Vector3(0.4, 0.78, 0.15)
 const POSE_SECONDS: float = 0.35
+## Following another teacher's lesson (see follow): how far a head turns to watch the teacher,
+## looking up at them or down at the paper, how much of the time is spent copying notes (while
+## the teacher writes, while they talk), how long one look-up-and-copy takes, and how quickly
+## heads move (share of the way per frame).
+const FOLLOW_MAX_TURN: float = 0.9
+const FOLLOW_LOOK_UP_TILT: float = -0.08
+const FOLLOW_COPY_TILT: float = 0.45
+const FOLLOW_COPY_WHILE_WRITING: float = 0.55
+const FOLLOW_COPY_WHILE_TALKING: float = 0.2
+const FOLLOW_COPY_PERIOD: float = 4.5
+const FOLLOW_EASE: float = 0.12
+## The arm that goes up for a question.
+const HAND_ARM_RADIUS: float = 0.045
+const HAND_ARM_LENGTH: float = 0.42
+const HAND_FORWARD: float = 0.25
+const HAND_WAVE_ANGLE: float = 0.25
+const HAND_WAVE_SPEED: float = 6.0
 
 # Out of the seat (the break): standing up on two legs that swing while walking.
 const STAND_HIP_HEIGHT: float = 0.8
@@ -92,6 +109,8 @@ var _brows: Array[MeshInstance3D] = []
 var _face: StudentLooks.Face = StudentLooks.Face.CALM
 ## True for a moment after being caught cheating (wide-eyed).
 var _caught: bool = false
+## The arm that goes up for a question (built the first time it is needed).
+var _hand_arm: Node3D
 var _caught_tween: Tween
 
 
@@ -233,6 +252,8 @@ func set_clickable(clickable: bool) -> void:
 
 ## Lifts the student `lift` metres off the chair (cheering at the end of the year).
 func cheer(lift: float) -> void:
+	if _away:
+		return  # (Up and walking: not on the chair.)
 	_upper.position.y = HIP_HEIGHT + lift
 
 
@@ -268,6 +289,70 @@ func cheat() -> ClassWatch.Cheat:
 	return _cheat
 
 
+## Following another teacher's lesson: watching `teacher_at` (world space), copying notes from
+## the board now and then (more while `teacher_writing`), a hand up if `hand_up`. `seconds`:
+## this student's own clock (for the rhythm of looking up and down). Not while away or cheating.
+func follow(teacher_at: Vector3, teacher_writing: bool, hand_up: bool, seconds: float) -> void:
+	if _away or _cheat != ClassWatch.Cheat.NONE:
+		_raise_hand(false, seconds)
+		return
+	var look: Vector3 = to_local(teacher_at) - _upper.position - _head.position
+	var turn: float = clampf(atan2(look.x, look.z), -FOLLOW_MAX_TURN, FOLLOW_MAX_TURN)
+	var copy_share: float = FOLLOW_COPY_WHILE_WRITING if teacher_writing else FOLLOW_COPY_WHILE_TALKING
+	var copying: bool = not hand_up and fposmod(seconds, FOLLOW_COPY_PERIOD) < FOLLOW_COPY_PERIOD * copy_share
+	var tilt: float = FOLLOW_COPY_TILT if copying else FOLLOW_LOOK_UP_TILT
+	if copying:
+		turn *= 0.2  # (Eyes on their own paper.)
+	_head.rotation.y = lerpf(_head.rotation.y, turn, FOLLOW_EASE)
+	_head.rotation.x = lerpf(_head.rotation.x, tilt, FOLLOW_EASE)
+	_raise_hand(hand_up, seconds)
+
+
+## Sitting still again, facing the front, hand down.
+func sit_still() -> void:
+	_head.rotation = Vector3.ZERO
+	_raise_hand(false, 0.0)
+	if _cheat != ClassWatch.Cheat.NONE:
+		var was: ClassWatch.Cheat = _cheat
+		_cheat = ClassWatch.Cheat.NONE
+		set_cheat(was)
+
+
+## Whether this student has a hand up (a question in another teacher's lesson).
+func is_hand_up() -> bool:
+	return _hand_arm != null and _hand_arm.visible
+
+
+func _raise_hand(up: bool, seconds: float) -> void:
+	if not up:
+		if _hand_arm != null:
+			_hand_arm.visible = false
+		return
+	if _hand_arm == null:
+		_hand_arm = Node3D.new()
+		_hand_arm.position = Vector3(TORSO_RADIUS + HAND_ARM_RADIUS, TORSO_HEIGHT * 0.85, 0.0)
+		_upper.add_child(_hand_arm)
+		var sleeve := CapsuleMesh.new()
+		sleeve.radius = HAND_ARM_RADIUS
+		sleeve.height = HAND_ARM_LENGTH
+		sleeve.material = _shirt
+		var arm := MeshInstance3D.new()
+		arm.mesh = sleeve
+		arm.position = Vector3(0.0, -HAND_ARM_LENGTH * 0.5, 0.0)
+		_hand_arm.add_child(arm)
+		var palm := SphereMesh.new()
+		palm.radius = HAND_ARM_RADIUS * 1.2
+		palm.height = HAND_ARM_RADIUS * 2.4
+		palm.material = _skin
+		var hand := MeshInstance3D.new()
+		hand.mesh = palm
+		hand.position = Vector3(0.0, -HAND_ARM_LENGTH, 0.0)
+		_hand_arm.add_child(hand)
+	_hand_arm.visible = true
+	# Straight up, leaning a little forward, waving eagerly.
+	_hand_arm.rotation = Vector3(-PI + HAND_FORWARD, 0.0, sin(seconds * HAND_WAVE_SPEED) * HAND_WAVE_ANGLE)
+
+
 func _build_furniture() -> void:
 	_add_mesh(self, _box(DESK_SIZE), WOOD_COLOR, DESK_TOP)
 	for x: float in [-1.0, 1.0]:
@@ -299,6 +384,8 @@ static func _box(size: Vector3) -> BoxMesh:
 static func _add_mesh(parent: Node3D, mesh: PrimitiveMesh, color: Color, at: Vector3) -> MeshInstance3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
+	if color == WOOD_COLOR:
+		SurfaceLook.apply(material, SurfaceLook.Kind.WOOD)
 	mesh.material = material
 	var instance := MeshInstance3D.new()
 	instance.mesh = mesh

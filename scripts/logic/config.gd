@@ -15,14 +15,18 @@ const PILE_MAX_VISIBLE_SHEETS: int = 60
 
 # --- Student tests (the papers) ---
 const QUESTIONS_PER_TEST: int = 5
-## Chance that a student answers any one question correctly.
-const STUDENT_CORRECT_CHANCE: float = 0.7
+## How many of a paper's answers are right, as weights for 0, 1, ... QUESTIONS_PER_TEST right:
+## the spread of grades over the year. Each paper first gets its number of right answers, then
+## which ones are right is random. (With every answer right at the same chance, four right
+## (a B) came up on over a third of the papers.) Here: F 13%, D 17%, C 25%, B 25%, A 20%: B and
+## C still come up most (their stamps are worth a little more), just not by far.
+const RIGHT_ANSWER_WEIGHTS: Array[float] = [0.04, 0.09, 0.17, 0.25, 0.25, 0.20]
 ## Choices per multiple-choice question (A, B, C, D).
 const QUIZ_CHOICES: int = 4
 
 # --- Pen ink ---
 ## Ink in a fresh pen. Each mark and each written grade uses some.
-const PEN_INK_CAPACITY: int = 60
+const PEN_INK_CAPACITY: int = 35
 const INK_PER_MARK: int = 1
 const INK_PER_GRADE: int = 1
 ## At or below this fraction the ink meter warns that the pen is running low.
@@ -39,7 +43,7 @@ const PEN_SHAKE_MAX_PIXELS: float = 1.6
 ## How many pixels of line one wobble takes (a slow, hand-like waver, not jitter).
 const PEN_SHAKE_WAVELENGTH: float = 30.0
 ## How strong the blur gets on an empty mug, in screen pixels.
-const COFFEE_BLUR_MAX_PIXELS: float = 6.0
+const COFFEE_BLUR_MAX_PIXELS: float = 3.0
 
 # --- Points ---
 ## A perfectly graded paper: every mark right and the right final grade.
@@ -144,13 +148,15 @@ const PEN_INK_CAPACITIES: Array[int] = [PEN_INK_CAPACITY, PEN_INK_CAPACITY * 2,
 const PEN_SHAKE_MULTIPLIERS: Array[float] = [1.0, 1.0, 0.3, 0.3]
 ## From this pen level on, an empty pen is swapped for a spare automatically.
 const PEN_AUTO_SPARE_LEVEL: int = 3
-## Stamps are bought one by one (see Upgrades.Stamp): a grade stamp per letter, all the same
-## price (finding out which letters are worth it is up to the player: with 5 questions B and C
-## come up most), the check and cross stamps, and the auto-stamp last, once every letter is
-## owned. A click stamps (no ink); drawing by hand always still works.
-const STAMP_LETTER_PRICE: int = 50
-const STAMP_CHECK_PRICE: int = 250
-const STAMP_CROSS_PRICE: int = 150
+## Stamps are bought one by one (see Upgrades.Stamp): a grade stamp per letter, the check and
+## cross stamps, and the auto-stamp last, once every letter is owned. A click stamps (no ink);
+## drawing by hand always still works. Every letter costs the same, but each letter already
+## owned puts the next one up by STAMP_LETTER_PRICE_STEP of the price (35, 53, 70, 88, 105):
+## so which letter comes first is a real choice (B and C come up most, see RIGHT_ANSWER_WEIGHTS).
+const STAMP_LETTER_PRICE: int = 35
+const STAMP_LETTER_PRICE_STEP: float = 0.5
+const STAMP_CHECK_PRICE: int = 180
+const STAMP_CROSS_PRICE: int = 120
 const STAMP_AUTO_PRICE: int = 700
 const KEY_UPGRADE_PRICES: Array[int] = [25, 160, 380]
 ## Key levels: labelled dividers (the right key in the drawer is highlighted), a key ring
@@ -161,10 +167,12 @@ const KEY_RING_LEVEL: int = 2
 const KEY_OVERLAY_LEVEL: int = 3
 const QUICK_MAFFS_UPGRADE_PRICES: Array[int] = [30, 200, 420]
 ## Knowledge upgrades (flash, highlight, right answer; the punch card highlights true/false).
-const SPELLING_HELP_PRICES: Array[int] = [20, 90, 200]
-const GEOGRAPHY_HELP_PRICES: Array[int] = [20, 90, 200]
-const MATCHING_HELP_PRICES: Array[int] = [20, 90, 200]
+const SPELLING_HELP_PRICES: Array[int] = [15, 45, 90]
+const GEOGRAPHY_HELP_PRICES: Array[int] = [15, 45, 90]
+const MATCHING_HELP_PRICES: Array[int] = [15, 45, 90]
 const TRUE_FALSE_HELP_PRICES: Array[int] = [30]
+const HISTORY_HELP_PRICES: Array[int] = [15, 45, 90]
+const BIOLOGY_HELP_PRICES: Array[int] = [15, 45, 90]
 ## The knowledge tiers that put something on the desk.
 const SPELLING_DESK_DICTIONARY_LEVEL: int = 3
 const GEOGRAPHY_DESK_GLOBE_LEVEL: int = 3
@@ -270,22 +278,25 @@ const HINT_COUNT_SECONDS: float = 1.0
 ## Students sit in rows in front of the teacher's desk.
 const CLASS_ROWS: int = 3
 const CLASS_COLUMNS: int = 4
-## Seconds between one cheat attempt starting and the next (random in this range).
-const CHEAT_INTERVAL_MIN: float = 24.0
-const CHEAT_INTERVAL_MAX: float = 56.0
+## Seconds between one cheat attempt starting and the next (random in this range). Playtest:
+## fewer, so each one matters more (see CHEAT_MISSED_PENALTY).
+const CHEAT_INTERVAL_MIN: float = 45.0
+const CHEAT_INTERVAL_MAX: float = 90.0
 ## Seconds between innocent noises (a whisper, a beep, a rustle with no cheating behind it),
 ## while the teacher is in the room. With the cheats they sound about as often as cheats
 ## alone used to, so a sound may be a false alarm. (Keep it at the cheat interval.)
-const DECOY_INTERVAL_MIN: float = 24.0
-const DECOY_INTERVAL_MAX: float = 56.0
+const DECOY_INTERVAL_MIN: float = 45.0
+const DECOY_INTERVAL_MAX: float = 90.0
 ## How long a cheat lasts before the student gets away with it.
 const CHEAT_SECONDS: float = 8.0
 ## While the teacher is out of the room, new cheats start this many times as often.
 const CHEAT_ABSENT_SPEEDUP: float = 3.0
 ## At most this many students cheat at the same time.
 const CHEAT_MAX_AT_ONCE: int = 2
-const CHEAT_CATCH_POINTS: int = 15
-const CHEAT_MISSED_PENALTY: int = 10
+## Catching a cheater pays cash, not points (for the snack machine).
+const CHEAT_CATCH_CASH: int = 1
+## (A cheater who gets away costs points; catching one pays cash: watching the class matters.)
+const CHEAT_MISSED_PENALTY: int = 25
 const CHEAT_FALSE_ACCUSATION_PENALTY: int = 5
 ## How far the teacher can point at a student (desk things use INTERACT_REACH).
 const WATCH_REACH: float = 9.0
@@ -330,6 +341,39 @@ const INK_RING_SECONDS: float = 0.4
 const INK_RING_START: float = 0.55
 const INK_RING_END: float = 1.1
 
+## A sip: the mug goes up to the mouth and back down again in this long (s).
+const SIP_SECONDS: float = 1.5
+## A perfect test landing on the graded pile throws this many gold stars, one more for each
+## perfect test in a row (up to the max), for this long (s).
+const STARS_BASE: int = 5
+const STARS_MAX: int = 20
+const STAR_BURST_SECONDS: float = 0.9
+## Perfect tests in a row that are celebrated (a banner from Strings.STREAK_CHEERS, one each),
+## and how long the banner stays (s).
+const STREAK_MILESTONES: Array[int] = [3, 5, 10, 15, 20, 30, 40, 50, 75, 100]
+const STREAK_BANNER_SECONDS: float = 1.4
+## From this streak on the class hops along with a milestone: how high (m), for how long (s)
+## each student, and how much later each next seat starts (s).
+const CLASS_HOP_STREAK: int = 10
+const CLASS_HOP_HEIGHT: float = 0.14
+const CLASS_HOP_SECONDS: float = 0.45
+const CLASS_HOP_DELAY: float = 0.07
+
+# --- Paper planes (PaperPlanes) ---
+## Someone throws a paper plane at the desk this often (seconds of class).
+const PLANE_INTERVAL_MIN: float = 70.0
+const PLANE_INTERVAL_MAX: float = 140.0
+## How long it flies, and how long it then lies on the desk before it's swept away (s).
+const PLANE_FLIGHT_SECONDS: float = 4.0
+const PLANE_REST_SECONDS: float = 45.0
+## Points for picking it up off the desk, and for catching it in mid-air.
+const PLANE_POINTS: int = 3
+const PLANE_POINTS_IN_AIR: int = 8
+## Its flight: how high the arc goes (m), and how often and how far (m) it sways.
+const PLANE_ARC_HEIGHT: float = 0.45
+const PLANE_SWAYS: float = 1.5
+const PLANE_SWAY_WIDTH: float = 0.3
+
 # --- Recurring students (TestGenerator.Recurring) ---
 ## Each recurring student hands in this share of the pile (0.024: 12 papers in a full year,
 ## 4 in a short term; none in a tiny test pile). Their papers are spread through the year.
@@ -348,6 +392,34 @@ const BRIBE_STASH_MAX_VISIBLE: int = 32
 ## The bribes that can be eaten (Strings.BRIBE_ITEMS indexes): the chocolate bar, the cupcake
 ## and the apple.
 const BRIBE_FOOD_KINDS: Array[int] = [1, 2, 3]
+## Every bribe hopes for an A. Writing it keeps the bribe (no wrong-grade penalty: that's the
+## deal); writing the honest grade hands it back, for this bonus. Until the test is filed the
+## bribe is on hold: it can't be eaten or put in the drawer.
+const BRIBE_HONESTY_BONUS: int = 10
+## Eating a bribe tops up the coffee meter by this much (per BRIBE_FOOD_KINDS kind: the
+## chocolate bar, the cupcake, the apple). Cash and the rest are only for the drawer.
+const BRIBE_FOOD_COFFEE: Dictionary = {1: 0.3, 2: 0.45, 3: 0.2}
+## At every bell the principal may re-check that lesson's bribed papers: the chance grows by
+## this much for each (up to the max). Caught: this many points off for each. Either way, they
+## are never checked again.
+const BRIBE_SUSPICION_PER_DEAL: float = 0.2
+const BRIBE_SUSPICION_MAX: float = 0.8
+const BRIBE_CAUGHT_PENALTY: int = 40
+## Cash: this share of the bribes are a $5 bill (the rest any other item). Cash taken (the deal,
+## or a gift) goes straight into the teacher's wallet, for the snack machine.
+const BRIBE_CASH_SHARE: float = 0.4
+const BRIBE_CASH_VALUE: int = 5
+
+# --- The snack machine (teachers' room) ---
+## Per SnackMachine.Item: the price (in cash), how much a snack fills the coffee meter, and
+## how long a boost lasts (seconds of play).
+const SNACK_PRICES: Array[int] = [2, 3, 5, 4, 4, 6, 8]
+const SNACK_COFFEE: Array[float] = [0.25, 0.4, 1.0, 0.0, 0.0, 0.0, 0.0]
+const SNACK_BOOST_SECONDS: Array[float] = [0.0, 0.0, 0.0, 120.0, 120.0, 90.0, 120.0]
+## A boost bought again while it lasts adds its time, up to this many times its length.
+const SNACK_BOOST_MAX_STACK: float = 2.0
+## The lucky pretzel: points for tests filed while it lasts are multiplied by this.
+const LUCKY_POINTS_MULTIPLIER: float = 1.5
 
 # --- Sound ---
 const SOUND_MIX_RATE: int = 22050
